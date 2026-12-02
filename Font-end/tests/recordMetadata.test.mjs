@@ -41,3 +41,32 @@ test('Projects use the public slug endpoint; private documents never qualify', a
   assert.equal(publicRecord('/product/id/extra'), null);
   assert.equal(publicRecord('/projets/%2f%2fhost').valid, false);
 });
+
+test('Product previews reuse the public documentary summary and the first safe catalogue image', async () => {
+  const content = {
+    summary: 'Marquage constructeur et précautions de remplacement.',
+    paragraphs: [], applications: [], integration: [], replacement: [], missing: [], faq: [], documents: [],
+  };
+  const image = 'https://res.cloudinary.com/newoteg/image/upload/produits/original.webp';
+  const result = await recordMetadata(publicRecord('/product/' + id), async () => json({
+    ...product, documentationProduit: { schemaVersion: 1, locales: { fr: content } },
+    imageUrl: 'https://private.example/photo.webp?token=test-only', imageUrl2: image,
+  }));
+  const html = renderFallbackMetadata('<head></head>', result.metadata);
+  assert.ok(html.includes('property="og:type" content="product"'));
+  assert.ok(html.includes('property="og:image" content="' + image + '"'));
+  assert.ok(html.includes('name="twitter:image" content="' + image + '"'));
+  assert.ok(html.includes('property="og:description" content="' + content.summary + '"'));
+  assert.ok(!html.includes('test-only'));
+});
+
+test('Product previews resolve stored paths and fall back to the shop logo when needed', async () => {
+  const render = async imageUrl => {
+    const result = await recordMetadata(publicRecord('/product/' + id), async () => json({ ...product, imageUrl }));
+    return renderFallbackMetadata('<head></head>', result.metadata);
+  };
+  assert.ok((await render('/uploads/example.webp')).includes('property="og:image" content="https://newoteg.com/uploads/example.webp"'));
+  const invalid = await render('//other.example/photo.webp');
+  assert.ok(invalid.includes('property="og:image" content="https://newoteg.com/logo.png"'));
+  assert.ok(!invalid.includes('twitter:image'));
+});

@@ -31,6 +31,7 @@ import ProductEditorial from './ProductEditorial.jsx';
 import { isWebsiteHomepage } from './productEditorial.js';
 import { useJourneyObservation } from "./useJourney.js";
 import { productSchemaJSON } from './productSchema.js';
+import { productPreviewDescription, productPreviewImage } from './productPreview.js';
 import { seoFamilies, familyPath } from './seoFamilies.js';
 const ProductViewer = lazy(() => import("./ProductViewer"));
 
@@ -91,7 +92,12 @@ function Detail({ product }) {
   );
   return (
     <>
-      <PageMeta title={`${name} — X-Electronic`} description={(content?.summary || product.description)?.slice(0, 155) || `${name} — X-Electronic, la boutique électronique de NEWOTEG.`} />
+      <PageMeta
+        title={`${name} — X-Electronic`}
+        description={productPreviewDescription(product.documentation, product.description, name, lang)}
+        image={product.images.map(productPreviewImage).find(Boolean)}
+        type="product"
+      />
       <script type="application/ld+json" data-product-schema="true" dangerouslySetInnerHTML={{ __html: productSchemaJSON(product, lang) }} />
       <div className="e-wrap e-product-page">
         <Crumbs title={name} />
