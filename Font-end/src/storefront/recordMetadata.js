@@ -1,4 +1,5 @@
 import { SITE_ORIGIN } from './routeMetadata.js';
+import { productPreviewDescription, productPreviewImage } from './productPreview.js';
 
 export function publicRecord(pathname) {
   const match = /^\/(product|projets)\/([^/]+)\/*$/i.exec(pathname);
@@ -32,7 +33,12 @@ export async function recordMetadata(record, fetchPublic = fetch) {
     const title = product ? value.nomProduit : value.titre;
     if ((product ? value.id?.toLowerCase() !== record.key.toLowerCase() || value.estActif !== true : value.slug !== record.key) ||
         typeof title !== 'string' || !title.trim()) return failed(503);
-    const description = product ? value.description : value.resume;
+    const description = product
+      ? productPreviewDescription(value.documentationProduit, value.description, title.trim())
+      : value.resume;
+    const image = product
+      ? [value.imageUrl, value.imageUrl2, value.imageUrl3].map(productPreviewImage).find(Boolean)
+      : null;
     return { status: 200, metadata: {
       title: title.trim().slice(0, 160) + ' — X-Electronic',
       description: typeof description === 'string' && description.trim()
@@ -40,6 +46,7 @@ export async function recordMetadata(record, fetchPublic = fetch) {
         : title.trim().slice(0, 120) + ' — X-Electronic, la boutique électronique de NEWOTEG.',
       canonical: SITE_ORIGIN + '/' + record.type + '/' + encodeURIComponent(product ? value.id : value.slug),
       robots: 'index, follow',
+      ...(product ? { type: 'product', image } : {}),
     } };
   } catch { return failed(503); }
 }

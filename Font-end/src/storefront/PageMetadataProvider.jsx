@@ -26,6 +26,7 @@ export default function PageMetadataProvider({ children }) {
       ? "noindex, follow"
       : base.robots;
   const canonical = page.noindex ? null : base.canonical;
+  const image = !base.private && !page.noindex ? page.image : null;
 
   return (
     <MetadataContext.Provider value={context}>
@@ -35,7 +36,7 @@ export default function PageMetadataProvider({ children }) {
       <meta name="robots" content={robots} />
       {base.private && <meta name="referrer" content="no-referrer" />}
       {canonical && <link rel="canonical" href={canonical} />}
-      <meta property="og:type" content="website" />
+      <meta property="og:type" content={canonical ? page.type || "website" : "website"} />
       <meta property="og:site_name" content="X-Electronic / NEWOTEG" />
       <meta property="og:locale" content={lang === "en" ? "en_CM" : "fr_CM"} />
       <meta property="og:title" content={title} />
@@ -43,10 +44,11 @@ export default function PageMetadataProvider({ children }) {
       {!base.private && canonical && (
         <meta property="og:url" content={canonical} />
       )}
-      <meta property="og:image" content={`${SITE_ORIGIN}/logo.png`} />
+      <meta property="og:image" content={image || `${SITE_ORIGIN}/logo.png`} />
       <meta name="twitter:card" content="summary" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
+      {image && <meta name="twitter:image" content={image} />}
       {children}
     </MetadataContext.Provider>
   );

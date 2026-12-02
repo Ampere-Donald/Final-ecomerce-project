@@ -22,18 +22,20 @@ export function renderFallbackMetadata(html, meta) {
     .replace(/<title\b[^>]*\bdata-newoteg-fallback[^>]*>[\s\S]*?<\/title>/gi, '')
     .replace(/<(?:meta|link)\b[^>]*\bdata-newoteg-fallback[^>]*>/gi, '');
   const tag = (attribute, key, value) => `<meta data-newoteg-fallback ${attribute}="${key}" content="${escape(value)}" />`;
+  const image = meta.image || `${SITE_ORIGIN}/logo.png`;
   const tags = [
     `<title data-newoteg-fallback>${escape(meta.title)}</title>`,
     tag('name', 'description', meta.description), tag('name', 'robots', meta.robots),
-    tag('property', 'og:type', 'website'), tag('property', 'og:site_name', 'X-Electronic / NEWOTEG'),
+    tag('property', 'og:type', meta.type || 'website'), tag('property', 'og:site_name', 'X-Electronic / NEWOTEG'),
     tag('property', 'og:locale', 'fr_CM'), tag('property', 'og:title', meta.title),
-    tag('property', 'og:description', meta.description), tag('property', 'og:image', `${SITE_ORIGIN}/logo.png`),
+    tag('property', 'og:description', meta.description), tag('property', 'og:image', image),
     tag('name', 'twitter:card', 'summary'), tag('name', 'twitter:title', meta.title),
     tag('name', 'twitter:description', meta.description),
+    ...(meta.image ? [tag('name', 'twitter:image', image)] : []),
   ];
   if (meta.canonical) tags.push(
     `<link data-newoteg-fallback rel="canonical" href="${escape(meta.canonical)}" />`,
     tag('property', 'og:url', meta.canonical),
   );
-  return clean.replace('</head>', tags.join('\n') + '\n</head>');
+  return clean.replace('</head>', () => tags.join('\n') + '\n</head>');
 }
