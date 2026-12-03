@@ -53,6 +53,40 @@ describe('Saisie collective des prix manquants', () => {
     );
   });
 
+  it.each([
+    ['SUPER_ADMIN', true],
+    ['ADMIN', true],
+    ['MANAGER', false],
+    ['VENDEUR', false],
+    ['CAISSIER', false],
+    ['CLIENT', false],
+  ])('limite la lecture du dernier coût d’achat pour %s', async (role, canSeeCost) => {
+    const findMany = jest.fn().mockImplementation(({ select }) =>
+      Promise.resolve(select.dernierCoutAchatFcfa
+        ? [{ ...product, dernierCoutAchatFcfa: '600.00' }]
+        : [product]),
+    );
+    const db = {
+      produit: { findMany, count: jest.fn().mockResolvedValue(1), groupBy: jest.fn().mockResolvedValue([]) },
+      categorie: { findMany: jest.fn().mockResolvedValue([]) },
+      activityLog: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const controller = new ProductPricingController(new ProductPricingService(db as any));
+    const result = await controller.list(
+      { page: 1, limit: 18, recentPurchases: 'true' },
+      { user: { role: role as string } },
+    );
+
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+      select: expect.objectContaining({ dernierCoutAchatFcfa: canSeeCost }),
+      where: expect.objectContaining({
+        dernierAchatAt: { gte: expect.any(Date), lte: expect.any(Date) },
+      }),
+    }));
+    if (canSeeCost) expect(result.data[0]).toHaveProperty('dernierCoutAchatFcfa', '600.00');
+    else expect(result.data[0]).not.toHaveProperty('dernierCoutAchatFcfa');
+  });
+
   it.each(PRICING_STAFF_ROLES)(
     'permet une saisie initiale tracée par %s',
     async (role) => {

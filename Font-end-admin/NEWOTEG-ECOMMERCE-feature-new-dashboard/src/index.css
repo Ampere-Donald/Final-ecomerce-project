@@ -197,8 +197,8 @@
     .admin-workspace .fixed.inset-0.z-50 button { min-height: 44px; }
   }
   @media (max-width: 359px) {
-    .pricing-product-form > div:first-child { flex-wrap: wrap; }
-    .pricing-product-form > div:first-child > label { flex-basis: 100%; }
+    .pricing-sale-entry { flex-wrap: wrap; }
+    .pricing-sale-entry > label { flex-basis: 100%; }
     .pricing-product-form .admin-button-primary { width: 100%; }
   }
 }

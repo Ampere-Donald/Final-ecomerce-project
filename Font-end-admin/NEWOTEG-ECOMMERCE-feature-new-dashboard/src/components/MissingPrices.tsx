@@ -29,12 +29,82 @@ import {
   type PricingResult,
 } from '../services/cataloguePricing';
 import { getApiErrorMessage } from '../services/api';
+import { useAdminAuth } from '../context/AdminAuthContext';
 import { useCataloguePricing } from '../context/CataloguePricingContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useToast } from './ui/Toast';
 
 type PriceDraft = { detail: string; demi: string; gros: string };
 const EMPTY_DRAFT: PriceDraft = { detail: '', demi: '', gros: '' };
+const formatPurchaseCost = (cost: number) =>
+  new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(cost) + ' FCFA';
+
+const PurchaseCost = ({
+  cost,
+  canCalculate,
+  onUsePrice,
+  disabled,
+}: {
+  cost: number | null;
+  canCalculate: boolean;
+  onUsePrice: (value: string) => void;
+  disabled: boolean;
+}) => {
+  const [percentage, setPercentage] = useState('');
+  const amount = /^\d+(?:[.,]\d{1,2})?$/.test(percentage.trim())
+    ? Number(percentage.replace(',', '.'))
+    : NaN;
+  const price = cost !== null ? Math.round(cost * (1 + amount / 100)) : NaN;
+  const valid = Number.isSafeInteger(price) && price > 0 && price <= 1_000_000_000;
+
+  return (
+    <div className="mb-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm text-slate-700">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span>Dernier prix d’achat / unité</span>
+        <strong className="tabular-nums">
+          {cost === null ? 'Non renseigné' : formatPurchaseCost(cost)}
+        </strong>
+      </div>
+      {canCalculate && cost !== null && (
+        <details className="mt-1">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary">
+            Calculer par majoration
+          </summary>
+          <div className="grid gap-2 sm:grid-cols-2 sm:items-end">
+            <label className="block text-xs font-semibold">
+              Majoration sur le coût (%)
+              <input
+                className="field mt-1"
+                name="majoration"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                maxLength={14}
+                placeholder="Ex. 30…"
+                value={percentage}
+                disabled={disabled}
+                onChange={(event) => setPercentage(event.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="admin-button-secondary"
+              disabled={disabled || !valid}
+              onClick={() => onUsePrice(String(price))}
+            >
+              Utiliser ce prix de vente
+            </button>
+          </div>
+          <p className="mt-2 tabular-nums" aria-live="polite">
+            {valid ? `Prix de vente proposé : ${formatFcfa(price)}` :
+              percentage.trim() ? 'Indiquez une majoration positive ou nulle donnant un prix valide.' :
+              'Le prix est arrondi au franc et reste modifiable.'}
+          </p>
+        </details>
+      )}
+    </div>
+  );
+};
 
 const PriceRow = ({
   product,
@@ -42,8 +112,10 @@ const PriceRow = ({
   online,
   draft,
   onDraft,
+  role,
 }: {
   product: PricingProduct;
+  role?: string;
   draft: PriceDraft;
   onDraft: (draft: PriceDraft) => void;
   onSave: (
@@ -59,6 +131,8 @@ const PriceRow = ({
   const [expanded, setExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const canSeePurchaseCost = role === 'SUPER_ADMIN' || role === 'ADMIN';
+  const cost = Number(product.dernierCoutAchatFcfa);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (saving || !online) return;
@@ -130,10 +204,22 @@ const PriceRow = ({
         </div>
       </div>
       <form onSubmit={submit} className="pricing-product-form">
-        <div className="flex items-end gap-2">
+        {canSeePurchaseCost && (
+          <PurchaseCost
+            cost={Number.isFinite(cost) && cost > 0 ? cost : null}
+            canCalculate={role === 'SUPER_ADMIN'}
+            disabled={saving}
+            onUsePrice={(value) => {
+              setDetail(value);
+              setError('');
+              document.getElementById(`price-${product.id}`)?.focus();
+            }}
+          />
+        )}
+        <div className="pricing-sale-entry flex items-end gap-2">
           <label className="min-w-0 flex-1" htmlFor={`price-${product.id}`}>
             <span className="mb-1.5 block text-xs font-semibold text-slate-600">
-              Prix détail <span className="font-normal">/ unité</span>
+              Prix de vente détail <span className="font-normal">/ unité</span>
             </span>
             <span className="relative block">
               <input
@@ -246,11 +332,13 @@ const PriceRow = ({
 };
 
 export const MissingPrices = () => {
+  const { admin } = useAdminAuth();
   const [result, setResult] = useState<PricingResult | null>(null);
   const [query, setQuery] = useState(''),
     [search, setSearch] = useState(''),
     [category, setCategory] = useState(''),
     [inStock, setInStock] = useState(false),
+    [recentPurchases, setRecentPurchases] = useState(false),
     [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true),
     [error, setError] = useState(''),
@@ -282,6 +370,7 @@ export const MissingPrices = () => {
           search: search || undefined,
           categoryId: category || undefined,
           inStock: inStock ? 'true' : undefined,
+          recentPurchases: recentPurchases ? 'true' : undefined,
         },
         controller.signal,
       );
@@ -305,7 +394,7 @@ export const MissingPrices = () => {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [page, search, category, inStock]);
+  }, [page, search, category, inStock, recentPurchases]);
   const latestLoad = useRef(load);
   latestLoad.current = load;
   useEffect(() => {
@@ -368,7 +457,7 @@ export const MissingPrices = () => {
     percentage = summary?.totalCount
       ? Math.round((summary.pricedCount / summary.totalCount) * 100)
       : 0;
-  const filtered = Boolean(search || category || inStock);
+  const filtered = Boolean(search || category || inStock || recentPurchases);
   const displayCategories = [...(result?.categories || [])];
   // Keep the active filter visible when its last missing price has just been saved.
   if (category && !displayCategories.some(item => item.id === category)) {
@@ -565,6 +654,18 @@ export const MissingPrices = () => {
               />
               En stock
             </label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={recentPurchases}
+                onChange={(event) => {
+                  setRecentPurchases(event.target.checked);
+                  setPage(1);
+                }}
+                className="h-4 w-4 accent-primary"
+              />
+              Arrivages des 30 derniers jours
+            </label>
           </div>
           <div className="mb-3 mt-4 flex items-center justify-between gap-3 text-xs text-slate-500">
             <p>
@@ -607,6 +708,7 @@ export const MissingPrices = () => {
                 <PriceRow
                   key={product.id}
                   product={product}
+                  role={admin?.role}
                   onSave={save}
                   online={online}
                   draft={drafts[product.id] || EMPTY_DRAFT}
@@ -644,6 +746,7 @@ export const MissingPrices = () => {
                       setSearch('');
                       setCategory('');
                       setInStock(false);
+                      setRecentPurchases(false);
                       setPage(1);
                     }}
                   >

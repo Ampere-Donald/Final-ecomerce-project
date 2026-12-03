@@ -9,6 +9,7 @@ export interface PricingProduct {
   codeFamille?: string | null;
   imageUrl?: string | null;
   prixDetail: number | null;
+  dernierCoutAchatFcfa?: string | number | null;
   prixDemiGros: number | null;
   prixGros: number | null;
   estActif: boolean;
@@ -44,6 +45,7 @@ export const cataloguePricingApi = {
       search?: string;
       categoryId?: string;
       inStock?: string;
+      recentPurchases?: 'true';
       visibility?: string;
     } = {},
     signal?: AbortSignal,

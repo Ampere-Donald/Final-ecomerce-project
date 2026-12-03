@@ -38,6 +38,10 @@ export class MissingPricingQueryDto {
   @IsOptional()
   @IsIn(['active', 'draft'])
   visibility?: string;
+
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  recentPurchases?: string;
 }
 
 export class CompleteProductPricingDto {

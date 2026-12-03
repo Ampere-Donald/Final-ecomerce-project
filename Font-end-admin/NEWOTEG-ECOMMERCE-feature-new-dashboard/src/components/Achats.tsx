@@ -498,9 +498,7 @@ export const Achats = () => {
       rows.push({
         produitId: produit.id,
         quantite: Number.isFinite(qte) && qte > 0 ? qte : 1,
-        prixUnitaireDevise: Number.isFinite(prix) && prix >= 0
-          ? prix
-          : Number(produit.dernierCoutAchatFcfa ?? produit.prixGros ?? 0),
+        prixUnitaireDevise: Number.isFinite(prix) && prix > 0 ? prix : 0,
         poids:  Number.isFinite(poids)  && poids  >= 0 ? poids  : undefined,
         volume: Number.isFinite(volume) && volume >= 0 ? volume : undefined,
       });
@@ -553,14 +551,11 @@ export const Achats = () => {
     updateForm({ lignes: form.lignes.filter((_, idx) => idx !== i) });
 
   const updateLigne = (i: number, patch: Partial<LigneForme>) => {
-    const next = form.lignes.map((l, idx) => idx === i ? { ...l, ...patch } : l);
-    // Si le produit change, on peut pré-remplir le prix avec le dernier coût connu
-    if (patch.produitId) {
-      const p = produits.find(p => p.id === patch.produitId);
-      if (p && !next[i].prixUnitaireDevise) {
-        next[i].prixUnitaireDevise = Number(p.dernierCoutAchatFcfa ?? p.prixGros ?? 0);
-      }
-    }
+    const ligne = form.lignes[i];
+    const produitChange = patch.produitId !== undefined && patch.produitId !== ligne.produitId;
+    const next = form.lignes.map((l, idx) => idx === i
+      ? { ...l, ...patch, ...(produitChange ? { prixUnitaireDevise: 0 } : {}) }
+      : l);
     updateForm({ lignes: next });
   };
 
@@ -887,7 +882,7 @@ export const Achats = () => {
                     {statutPaiementBadge(selectedAchat.statutPaiement)}
                   </div>
                 </div>
-                <button onClick={() => setSelectedAchat(null)} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
+                <button type="button" aria-label="Fermer le détail de l’achat" onClick={() => setSelectedAchat(null)} className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-500 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-primary"><X size={24} aria-hidden="true" /></button>
               </div>
               <div className="p-6 overflow-y-auto space-y-5">
                 {/* Infos générales */}
@@ -896,9 +891,11 @@ export const Achats = () => {
                     ['Fournisseur', selectedAchat.fournisseur?.nomEntreprise ?? 'N/A'],
                     ['Date', new Date(selectedAchat.dateAchat).toLocaleDateString('fr-FR')],
                     ['Devise', selectedAchat.devise ?? 'FCFA'],
-                    ['Taux', selectedAchat.devise === 'FCFA' ? '1.000000' : fmt(selectedAchat.tauxChange)],
-                    ['Total devise', `${fmt(selectedAchat.montantTotalDevise ?? selectedAchat.montantTotal)} ${selectedAchat.devise ?? 'FCFA'}`],
-                    ['Total FCFA', `${fmt(selectedAchat.montantTotalFcfa ?? selectedAchat.montantTotal)} FCFA`],
+                    selectedAchat.devise && selectedAchat.devise !== 'FCFA'
+                      ? ['Taux', fmt(selectedAchat.tauxChange)] : null,
+                    selectedAchat.devise && selectedAchat.devise !== 'FCFA' && selectedAchat.montantTotalDevise != null
+                      ? ['Total devise', `${fmt(selectedAchat.montantTotalDevise)} ${selectedAchat.devise}`] : null,
+                    ['Total achat', `${fmt(selectedAchat.montantTotalFcfa ?? selectedAchat.montantTotal)} FCFA`],
                     selectedAchat.validatedAt ? ['Validé le', new Date(selectedAchat.validatedAt).toLocaleDateString('fr-FR')] : null,
                     selectedAchat.annuleeAt ? ['Annulé le', new Date(selectedAchat.annuleeAt).toLocaleDateString('fr-FR')] : null,
                   ].filter(Boolean).map(([label, val], i) => (
@@ -1009,39 +1006,46 @@ export const Achats = () => {
                 {selectedAchat.lignesAchat?.length > 0 && (() => {
                   const isValide = (selectedAchat.statutAchat ?? 'VALIDE') === 'VALIDE';
                   const hasPrix  = isValide && selectedAchat.lignesAchat.some((l: any) => l.prixDetailFinal != null);
+                  const deviseAchat = selectedAchat.devise ?? 'FCFA';
+                  const achatEnDevise = deviseAchat !== 'FCFA';
                   const methodeL: MethodeRepartition = selectedAchat.methodeRepartition ?? 'POIDS';
                   const uniteL   = methodeL === 'POIDS' ? 'kg' : 'cm³';
                   const tauxTotalL = Number(selectedAchat.fraisTransport ?? 0) + Number(selectedAchat.fraisDouane ?? 0);
                   const hasCharge  = hasPrix && tauxTotalL > 0;
                   return (
                   <div>
-                    <h3 className="font-bold text-slate-800 mb-2 flex items-center gap-2"><Package size={15} />Produits</h3>
-                    <div className="border border-slate-200 rounded-xl overflow-x-auto">
-                      <table className="w-full text-left text-sm">
+                    <h3 id="achat-produits" className="font-bold text-slate-800 mb-2 flex items-center gap-2"><Package size={15} aria-hidden="true" />Produits achetés</h3>
+                    <div role="region" aria-labelledby="achat-produits" tabIndex={0} className="border border-slate-200 rounded-xl overflow-x-auto focus-visible:ring-2 focus-visible:ring-primary">
+                      <table className="w-full text-left text-sm tabular-nums">
                         <thead><tr className="bg-slate-50 text-slate-500 text-xs uppercase font-bold">
                           <th className="px-4 py-2">Produit</th>
                           <th className="px-4 py-2 text-center">Qté</th>
-                          <th className="px-4 py-2 text-right">P.U. devise</th>
-                          <th className="px-4 py-2 text-right">P.U. FCFA</th>
+                          <th scope="col" className="px-4 py-2 text-right">Prix d’achat / unité (FCFA)</th>
+                          {achatEnDevise && <th scope="col" className="px-4 py-2 text-right">Prix d’achat / unité ({deviseAchat})</th>}
+                          <th scope="col" className="px-4 py-2 text-right">Total ligne (FCFA)</th>
                           <th className="px-4 py-2 text-right">CMUP avant</th>
                           <th className="px-4 py-2 text-right">CMUP après</th>
                           {hasCharge && <th className="px-4 py-2 text-right">{uniteL}/unité</th>}
                           {hasCharge && <th className="px-4 py-2 text-right">Charge/unité</th>}
                           {hasPrix && <th className="px-4 py-2 text-right">Coefficients</th>}
-                          {hasPrix && <th className="px-4 py-2 text-right">Prix détail</th>}
-                          {hasPrix && <th className="px-4 py-2 text-right">Prix D-gros</th>}
-                          {hasPrix && <th className="px-4 py-2 text-right">Prix gros</th>}
+                          {hasPrix && <th scope="col" className="px-4 py-2 text-right">Vente détail (FCFA)</th>}
+                          {hasPrix && <th scope="col" className="px-4 py-2 text-right">Vente demi-gros (FCFA)</th>}
+                          {hasPrix && <th scope="col" className="px-4 py-2 text-right">Vente gros (FCFA)</th>}
                         </tr></thead>
                         <tbody className="divide-y divide-slate-100">
                           {selectedAchat.lignesAchat.map((l: any, i: number) => {
                             const pv = methodeL === 'POIDS' ? (l.poidsUtilise ?? null) : (l.volumeUtilise ?? null);
                             const chargeUnitCalc = pv != null ? tauxTotalL * pv : null;
+                            // Les anciens tickets utilisaient uniquement les champs FCFA historiques.
+                            const prixAchatFcfa = Number(l.prixUnitaireFcfa) > 0 ? l.prixUnitaireFcfa : l.prixUnitaire;
+                            const totalAchatFcfa = Number(l.sousTotalFcfa) > 0 ? l.sousTotalFcfa : l.sousTotal;
                             return (
                             <tr key={l.id ?? i}>
-                              <td className="px-4 py-2 font-medium text-slate-900">{l.produit?.nomProduit ?? '—'}</td>
+                              <th scope="row" className="px-4 py-2 font-medium text-slate-900">{l.produit?.nomProduit ?? '—'}</th>
                               <td className="px-4 py-2 text-center">{l.quantite}</td>
-                              <td className="px-4 py-2 text-right">{fmt(l.prixUnitaireDevise ?? l.prixUnitaire)}</td>
-                              <td className="px-4 py-2 text-right">{fmt(l.prixUnitaireFcfa ?? l.prixUnitaire)}</td>
+                              <td className="px-4 py-2 text-right font-semibold whitespace-nowrap">{prixAchatFcfa != null ? fmt(prixAchatFcfa) : '—'}</td>
+                              {achatEnDevise && <td className="px-4 py-2 text-right whitespace-nowrap">{Number(l.prixUnitaireDevise) > 0 ? fmt(l.prixUnitaireDevise) : '—'}</td>}
+                              <td className="px-4 py-2 text-right whitespace-nowrap">{totalAchatFcfa != null ? fmt(totalAchatFcfa) : '—'}</td>
                               <td className="px-4 py-2 text-right text-slate-500">{l.cmupAvant != null ? fmt(l.cmupAvant) : '—'}</td>
                               <td className="px-4 py-2 text-right font-semibold text-primary">{l.cmupApres != null ? fmt(l.cmupApres) : '—'}</td>
                               {hasCharge && (
@@ -1254,10 +1258,11 @@ export const Achats = () => {
                                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary/20 outline-none" />
                               </div>
                               <div className="col-span-5 sm:col-span-3">
-                                {i === 0 && <label className="block text-xs text-slate-500 mb-1">Prix unit. ({form.devise})</label>}
-                                <input type="number" min="0" step="0.01" value={ligne.prixUnitaireDevise}
-                                  onChange={e => updateLigne(i, { prixUnitaireDevise: parseFloat(e.target.value) || 0 })}
-                                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary/20 outline-none" />
+                                <label htmlFor={`prix-achat-unite-${i}`} className="block text-xs text-slate-600 mb-1">Prix d’achat / unité ({form.devise})</label>
+                                <input id={`prix-achat-unite-${i}`} name={`prix-achat-unite-${i}`} type="number" min="0.01" step="0.01" inputMode="decimal" autoComplete="off" required
+                                  value={ligne.prixUnitaireDevise || ''}
+                                  onChange={e => updateLigne(i, { prixUnitaireDevise: e.target.valueAsNumber || 0 })}
+                                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus-visible:ring-2 focus-visible:ring-primary outline-none" />
                               </div>
                               <div className="col-span-12 sm:col-span-2 text-right">
                                 {i === 0 && <div className="text-xs text-slate-500 mb-1">S-total FCFA</div>}
@@ -1433,7 +1438,7 @@ export const Achats = () => {
                     <td className="px-5 py-3">{statutPaiementBadge(a.statutPaiement)}</td>
                     <td className="px-5 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => setSelectedAchat(a)} title="Détails"
+                        <button type="button" onClick={() => setSelectedAchat(a)} aria-label={`Voir le détail de l’achat ${a.id.substring(0, 8)}`} title="Détails"
                           className="p-1.5 text-slate-400 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors">
                           <Eye size={15} />
                         </button>
@@ -1491,7 +1496,7 @@ export const Achats = () => {
                     <p className="text-xs text-slate-500 font-mono">{a.id.substring(0, 8)}</p>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button onClick={() => setSelectedAchat(a)} className="p-1.5 text-slate-400 hover:text-primary hover:bg-primary/10 rounded-lg"><Eye size={14} /></button>
+                    <button type="button" onClick={() => setSelectedAchat(a)} aria-label={`Voir le détail de l’achat ${a.id.substring(0, 8)}`} className="grid min-h-11 min-w-11 place-items-center text-slate-500 hover:text-primary hover:bg-primary/10 rounded-lg focus-visible:ring-2 focus-visible:ring-primary"><Eye size={16} aria-hidden="true" /></button>
                     {statut === 'BROUILLON' && canValider && (
                       <button onClick={() => setConfirmAction({ type: 'valider', achat: a })} className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg"><CheckCircle size={14} /></button>
                     )}

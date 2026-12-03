@@ -20,6 +20,7 @@ export const PRICING_STAFF_ROLES: AdminRole[] = [
   'CAISSIER',
 ];
 export const INITIAL_PRICE_ACTION = 'INITIAL_PRODUCT_PRICE_SET';
+const RECENT_PURCHASE_DAYS = 30;
 const missingPrice: Prisma.ProduitWhereInput = {
   OR: [{ prixDetail: null }, { prixDetail: { lte: 0 } }],
 };
@@ -43,13 +44,19 @@ const productSelect = {
 export class ProductPricingService {
   constructor(private readonly db: DatabaseService) {}
 
-  async list(query: MissingPricingQueryDto) {
+  async list(query: MissingPricingQueryDto, role?: string) {
+    const canSeePurchaseCost = role === 'SUPER_ADMIN' || role === 'ADMIN';
+    const now = new Date();
+    const recentSince = new Date(now.getTime() - RECENT_PURCHASE_DAYS * 86_400_000);
     const search = query.search?.trim();
     const where: Prisma.ProduitWhereInput = {
       AND: [missingPrice],
       ...(query.visibility ? { estActif: query.visibility === 'active' } : {}),
       ...(query.categoryId ? { categorieId: query.categoryId } : {}),
       ...(query.inStock === 'true' ? { quantiteStock: { gt: 0 } } : {}),
+      ...(query.recentPurchases === 'true'
+        ? { dernierAchatAt: { gte: recentSince, lte: now } }
+        : {}),
     };
     if (search)
       (where.AND as Prisma.ProduitWhereInput[]).push({
@@ -70,8 +77,9 @@ export class ProductPricingService {
     ] = await Promise.all([
       this.db.produit.findMany({
         where,
-        select: productSelect,
+        select: { ...productSelect, dernierCoutAchatFcfa: canSeePurchaseCost },
         orderBy: [
+          ...(query.recentPurchases === 'true' ? [{ dernierAchatAt: 'desc' as const }] : []),
           { estActif: 'desc' },
           { quantiteStock: 'desc' },
           { nomProduit: 'asc' },
