@@ -46,7 +46,7 @@ interface LotLigne {
 interface LigneForme {
   produitId: string;
   quantite: number;
-  prixUnitaireDevise: number;
+  prixUnitaireDevise: number | null;
   poids?: number;
   volume?: number;
 }
@@ -86,7 +86,7 @@ const FORM_INITIAL: FormState = {
   tauxAlerte: '',
   sourceTaux: 'MANUEL',
   statutPaiement: 'NON_PAYE',
-  lignes: [{ produitId: '', quantite: 1, prixUnitaireDevise: 0 }],
+  lignes: [{ produitId: '', quantite: 1, prixUnitaireDevise: null }],
 };
 
 const fmt = (n: number | string) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -316,7 +316,7 @@ export const Achats = () => {
     if (previewTimer.current) clearTimeout(previewTimer.current);
 
     const lignesValides = f.lignes.filter(
-      l => l.produitId && l.quantite > 0 && l.prixUnitaireDevise > 0,
+      l => l.produitId && l.quantite > 0 && l.prixUnitaireDevise !== null && l.prixUnitaireDevise > 0,
     );
     if (!lignesValides.length || !f.tauxVersFcfa) {
       setCmupPreview(null);
@@ -329,7 +329,7 @@ export const Achats = () => {
         const result = await cmupApi.preview({
           devise: f.devise,
           tauxVersFcfa: f.tauxVersFcfa,
-          lignes: lignesValides,
+          lignes: lignesValides.map(l => ({ ...l, prixUnitaireDevise: Number(l.prixUnitaireDevise) })),
         });
         setCmupPreview(result);
       } catch { setCmupPreview(null); }
@@ -385,7 +385,7 @@ export const Achats = () => {
         produitId: l.produitId,
         quantite: l.quantite,
         prixUnitaireDevise: Number(l.prixUnitaireDevise ?? l.prixUnitaire ?? 0),
-      })) ?? [{ produitId: '', quantite: 1, prixUnitaireDevise: 0 }],
+      })) ?? [{ produitId: '', quantite: 1, prixUnitaireDevise: null }],
     });
     setCmupPreview(null);
     setIsFormOpen(true);
@@ -400,7 +400,7 @@ export const Achats = () => {
 
   // ─── Gestion des lignes ──────────────────────────────────────────
   const addLigne = () =>
-    updateForm({ lignes: [...form.lignes, { produitId: '', quantite: 1, prixUnitaireDevise: 0 }] });
+    updateForm({ lignes: [...form.lignes, { produitId: '', quantite: 1, prixUnitaireDevise: null }] });
 
   // ─── Import CSV des lignes produits ──────────────────────────────
   // Colonnes (insensible accents/casse) :
@@ -421,7 +421,7 @@ export const Achats = () => {
   interface CsvRow {
     produitId: string;
     quantite: number;
-    prixUnitaireDevise: number;
+    prixUnitaireDevise: number | null;
     poids?: number;
     volume?: number;
   }
@@ -472,7 +472,8 @@ export const Achats = () => {
       const fam  = get(map.fam).trim();
       const code = get(map.code).trim();
       const qte  = parseInt(get(map.qte), 10);
-      const prix = num(get(map.prix));
+      const prixCell = get(map.prix).replace(/\s/g, '').replace(',', '.');
+      const prix = prixCell ? Number(prixCell) : NaN;
       const poids  = num(get(map.poids));
       const volume = num(get(map.volume));
       if (!fam && !code) continue; // ligne vide
@@ -498,7 +499,7 @@ export const Achats = () => {
       rows.push({
         produitId: produit.id,
         quantite: Number.isFinite(qte) && qte > 0 ? qte : 1,
-        prixUnitaireDevise: Number.isFinite(prix) && prix > 0 ? prix : 0,
+        prixUnitaireDevise: Number.isFinite(prix) && prix >= 0 ? prix : null,
         poids:  Number.isFinite(poids)  && poids  >= 0 ? poids  : undefined,
         volume: Number.isFinite(volume) && volume >= 0 ? volume : undefined,
       });
@@ -554,7 +555,7 @@ export const Achats = () => {
     const ligne = form.lignes[i];
     const produitChange = patch.produitId !== undefined && patch.produitId !== ligne.produitId;
     const next = form.lignes.map((l, idx) => idx === i
-      ? { ...l, ...patch, ...(produitChange ? { prixUnitaireDevise: 0 } : {}) }
+      ? { ...l, ...patch, ...(produitChange ? { prixUnitaireDevise: null } : {}) }
       : l);
     updateForm({ lignes: next });
   };
@@ -567,6 +568,10 @@ export const Achats = () => {
       alert('Ajoutez au moins une ligne produit valide.');
       return;
     }
+    if (!editingAchat && lignesValides.some(l => l.prixUnitaireDevise === null)) {
+      alert('Renseignez le prix d’achat de chaque produit sélectionné.');
+      return;
+    }
     try {
       setIsSubmitting(true);
       const payload = {
@@ -575,7 +580,7 @@ export const Achats = () => {
         tauxVersFcfa: form.tauxVersFcfa,
         sourceTaux: form.sourceTaux,
         statutPaiement: form.statutPaiement,
-        lignesAchat: lignesValides,
+        lignesAchat: lignesValides.map(l => ({ ...l, prixUnitaireDevise: Number(l.prixUnitaireDevise) })),
       };
       if (editingAchat) {
         await achatApi.update(editingAchat.id, { fournisseurId: payload.fournisseurId, statutPaiement: payload.statutPaiement });
@@ -1239,7 +1244,7 @@ export const Achats = () => {
                       <div className="space-y-2">
                         {form.lignes.map((ligne, i) => {
                           const produit = produits.find(p => p.id === ligne.produitId);
-                          const sousTotalDevise = ligne.prixUnitaireDevise * ligne.quantite;
+                          const sousTotalDevise = (ligne.prixUnitaireDevise ?? 0) * ligne.quantite;
                           const sousTotalFcfa = form.devise === 'FCFA' ? sousTotalDevise : sousTotalDevise * form.tauxVersFcfa;
                           return (
                             <div key={i} className="grid grid-cols-12 gap-2 items-end bg-slate-50 rounded-xl p-3">
@@ -1259,9 +1264,9 @@ export const Achats = () => {
                               </div>
                               <div className="col-span-5 sm:col-span-3">
                                 <label htmlFor={`prix-achat-unite-${i}`} className="block text-xs text-slate-600 mb-1">Prix d’achat / unité ({form.devise})</label>
-                                <input id={`prix-achat-unite-${i}`} name={`prix-achat-unite-${i}`} type="number" min="0.01" step="0.01" inputMode="decimal" autoComplete="off" required
-                                  value={ligne.prixUnitaireDevise || ''}
-                                  onChange={e => updateLigne(i, { prixUnitaireDevise: e.target.valueAsNumber || 0 })}
+                                <input id={`prix-achat-unite-${i}`} name={`prix-achat-unite-${i}`} type="number" min="0" step="0.01" inputMode="decimal" autoComplete="off" required={Boolean(ligne.produitId)}
+                                  value={ligne.prixUnitaireDevise ?? ''}
+                                  onChange={e => updateLigne(i, { prixUnitaireDevise: e.target.value ? e.target.valueAsNumber : null })}
                                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus-visible:ring-2 focus-visible:ring-primary outline-none" />
                               </div>
                               <div className="col-span-12 sm:col-span-2 text-right">
