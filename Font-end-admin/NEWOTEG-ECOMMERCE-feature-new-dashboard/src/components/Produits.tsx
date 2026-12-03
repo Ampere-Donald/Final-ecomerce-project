@@ -9,6 +9,7 @@ import { BarcodeLabelFormat, exportProductBarcodeLabels } from '../utils/exportB
 import { localPromotionDate, promotionDatePayload } from '../utils/promotionForm';
 import { PricingProgressCard } from './PricingProgressCard';
 import { resolveProductImageUrl } from '../services/apiBaseUrl';
+import { cataloguePricingApi, formatPurchaseCost, purchaseCost } from '../services/cataloguePricing';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Categorie {
@@ -76,8 +77,12 @@ export const Produits = () => {
   const canManageProducts = can.modifierProduits(admin?.role);
   const canDelete = can.deleteEntities(admin?.role);
   const canEditPrices = can.peutModifierPrixProduit(admin?.role);
+  const canSeePurchaseCost = can.voirPrixAchat(admin?.role);
   // ─── State liste & recherche (état global stable) ─────────────────────────
   const [produits, setProduits] = useState<Produit[]>([]);
+  const [purchaseCosts, setPurchaseCosts] = useState<Record<string, number | null>>({});
+  const costLabel = (productId: string) =>
+    Object.hasOwn(purchaseCosts, productId) ? formatPurchaseCost(purchaseCosts[productId]) : 'Indisponible';
   const [totalProducts, setTotalProducts] = useState(0);
   const [categories, setCategories] = useState<Categorie[]>([]);
   const [loading, setLoading] = useState(true);
@@ -125,6 +130,19 @@ export const Produits = () => {
       if (requestId === productRequestRef.current) setLoading(false);
     }
   }, [categoryFilter, subCategoryFilter, codeFamilleFilter, codeFilter, currentPage, searchTerm, sortOrder]);
+
+  useEffect(() => {
+    setPurchaseCosts({});
+    if (!canSeePurchaseCost || !produits.length) return;
+    const request = new AbortController();
+    void cataloguePricingApi.purchaseCosts(produits.map(({ id }) => id), request.signal)
+      .then((rows) => {
+        if (!request.signal.aborted)
+          setPurchaseCosts(Object.fromEntries(rows.map(({ id, dernierCoutAchatFcfa }) => [id, purchaseCost(dernierCoutAchatFcfa)])));
+      })
+      .catch(() => { /* The catalogue remains available when costs cannot be loaded. */ });
+    return () => request.abort();
+  }, [canSeePurchaseCost, produits]);
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout | null = null;
@@ -964,6 +982,14 @@ export const Produits = () => {
                 </div>
 
                 {/* Prix & Stock */}
+                {canSeePurchaseCost && editingProduit && (
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg border border-indigo-100 bg-indigo-50/60 px-4 py-3 text-sm">
+                    <span className="text-slate-700">Dernier coût d’achat / unité</span>
+                    <strong className="tabular-nums text-slate-900">
+                      {costLabel(editingProduit.id)}
+                    </strong>
+                  </div>
+                )}
                 {!canEditPrices && (
                   <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
                     🔒 Les administrateurs peuvent modifier les prix. Proposez une correction depuis Révision du catalogue.
@@ -1294,6 +1320,11 @@ export const Produits = () => {
                       <td className="px-6 py-4 font-medium text-slate-700">{prod.marque}</td>
                       <td className="px-6 py-4 text-sm font-semibold text-emerald-600">
                         {prod.prixDetail != null ? `${prod.prixDetail.toLocaleString('fr-FR')} FCFA` : '—'}
+                        {canSeePurchaseCost && (
+                          <span className="mt-1 block text-xs font-normal text-slate-600">
+                            Achat / unité · {costLabel(prod.id)}
+                          </span>
+                        )}
                       </td>
                       <td className="px-6 py-4 text-sm font-medium text-slate-600">
                         {prod.prixGros != null ? `${prod.prixGros.toLocaleString('fr-FR')} FCFA` : '—'}
@@ -1439,6 +1470,11 @@ export const Produits = () => {
                       )}
                       {prod.prixGros != null && (
                         <span className="text-xs text-slate-500">Gros: {prod.prixGros.toLocaleString('fr-FR')}</span>
+                      )}
+                      {canSeePurchaseCost && (
+                        <span className="text-xs text-slate-600">
+                          Achat / unité · {costLabel(prod.id)}
+                        </span>
                       )}
                     </div>
                     <div className="flex flex-wrap gap-1 mt-1">

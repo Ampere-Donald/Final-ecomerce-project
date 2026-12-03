@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MissingPrices } from './MissingPrices';
 import {
@@ -43,6 +44,10 @@ const makeResult = (): PricingResult => ({
   recentActivity: [],
 });
 
+const renderPrices = (path = '/prix-a-renseigner') => render(
+  <MemoryRouter initialEntries={[path]}><MissingPrices /></MemoryRouter>,
+);
+
 describe('Prix à renseigner', () => {
   let result: PricingResult;
   beforeEach(() => {
@@ -64,16 +69,16 @@ describe('Prix à renseigner', () => {
   it.each(['ADMIN', 'SUPER_ADMIN'])('affiche le prix d’achat en lecture seule pour %s', async (role) => {
     auth.role = role;
     result.data[0].dernierCoutAchatFcfa = '600.50';
-    render(<MissingPrices />);
+    renderPrices();
     const article = await screen.findByRole('article', { name: item.nomProduit });
     expect(within(article).getByText(/600,5 FCFA/)).toBeTruthy();
-    expect(Boolean(within(article).queryByText('Calculer par majoration'))).toBe(role === 'SUPER_ADMIN');
+    expect(within(article).getByText('Calculer par majoration')).toBeTruthy();
   });
 
   it.each(['VENDEUR', 'CAISSIER', 'MANAGER'])('garde le coût hors de l’écran pour %s', async (role) => {
     auth.role = role;
     result.data[0].dernierCoutAchatFcfa = '600';
-    render(<MissingPrices />);
+    renderPrices();
     const article = await screen.findByRole('article', { name: item.nomProduit });
     expect(within(article).queryByText('Dernier prix d’achat / unité')).toBeNull();
     expect(within(article).getByLabelText(/Prix de vente détail/)).toBeTruthy();
@@ -83,7 +88,7 @@ describe('Prix à renseigner', () => {
     auth.role = 'SUPER_ADMIN';
     result.data[0].dernierCoutAchatFcfa = '600';
     const user = userEvent.setup();
-    render(<MissingPrices />);
+    renderPrices();
     const article = await screen.findByRole('article', { name: item.nomProduit });
     await user.click(screen.getByLabelText('Arrivages des 30 derniers jours'));
     await waitFor(() => expect(cataloguePricingApi.list).toHaveBeenLastCalledWith(
@@ -91,8 +96,8 @@ describe('Prix à renseigner', () => {
       expect.any(AbortSignal),
     ));
     await user.click(within(article).getByText('Calculer par majoration'));
-    await user.type(within(article).getByLabelText('Majoration sur le coût (%)'), '30');
-    await user.click(within(article).getByRole('button', { name: 'Utiliser ce prix de vente' }));
+    await user.type(within(article).getByLabelText('Détail (%)'), '30');
+    await user.click(within(article).getByRole('button', { name: 'Utiliser ces prix' }));
     const field = within(article).getByLabelText(/Prix de vente détail/) as HTMLInputElement;
     expect(field.value).toBe('780');
     expect(cataloguePricingApi.complete).not.toHaveBeenCalled();
@@ -106,7 +111,7 @@ describe('Prix à renseigner', () => {
 
   it('enregistre un prix, retire l’article de la file et affiche la fin du travail', async () => {
     const user = userEvent.setup();
-    render(<MissingPrices />);
+    renderPrices();
     const article = await screen.findByRole('article', {
       name: item.nomProduit,
     });
@@ -125,9 +130,36 @@ describe('Prix à renseigner', () => {
     expect(toast.success).toHaveBeenCalled();
   });
 
+  it('applique les trois pourcentages au coût du lot choisi avec validation explicite', async () => {
+    auth.role = 'ADMIN';
+    result.lot = { id: 'lot', fournisseur: 'Fournisseur', dateAchat: '2026-11-28T12:00:00.000Z' };
+    result.data[0] = { ...item, dernierCoutAchatFcfa: '900', coutAchatLotFcfa: 600 };
+    const user = userEvent.setup();
+    renderPrices('/prix-a-renseigner?achatId=lot');
+    const article = await screen.findByRole('article', { name: item.nomProduit });
+    const rates = within(screen.getByRole('region', { name: 'Majorations du lot' }));
+    expect(cataloguePricingApi.list).toHaveBeenCalledWith(expect.objectContaining({ achatId: 'lot' }), expect.any(AbortSignal));
+    expect(within(article).getByText('600 FCFA')).toBeTruthy();
+    await user.type(rates.getByLabelText('Détail (%)'), '30');
+    await user.type(rates.getByLabelText('Demi-gros (%)'), '20,5');
+    await user.type(rates.getByLabelText('Gros (%)', { exact: true }), '40');
+    const applyPrices = within(article).getByRole('button', { name: 'Utiliser ces prix' });
+    expect((applyPrices as HTMLButtonElement).disabled).toBe(true);
+    await user.clear(rates.getByLabelText('Gros (%)', { exact: true }));
+    await user.type(rates.getByLabelText('Gros (%)', { exact: true }), '10');
+    await user.click(applyPrices);
+    expect(cataloguePricingApi.complete).not.toHaveBeenCalled();
+    expect((within(article).getByLabelText(/Prix de vente détail/) as HTMLInputElement).value).toBe('780');
+    expect((within(article).getByLabelText('Gros · FCFA', { exact: true }) as HTMLInputElement).value).toBe('660');
+    await user.click(within(article).getByRole('button', { name: /Enregistrer le prix/ }));
+    await waitFor(() => expect(cataloguePricingApi.complete).toHaveBeenCalledWith('p1', {
+      prixDetail: 780, prixDemiGros: 723, prixGros: 660, version: 4,
+    }));
+  });
+
   it('garde la catégorie choisie visible quand son dernier article reçoit un prix', async () => {
     const user = userEvent.setup();
-    render(<MissingPrices />);
+    renderPrices();
     await screen.findByRole('article', { name: item.nomProduit });
     await user.selectOptions(screen.getByRole('combobox', { name: 'Filtrer par catégorie' }), 'c1');
     await user.type(screen.getByLabelText(/Prix de vente détail/), '1500');
@@ -146,7 +178,7 @@ describe('Prix à renseigner', () => {
     vi.mocked(cataloguePricingApi.list).mockRejectedValueOnce({
       response: { status, data: { message: 'Cannot GET /api/catalogue-pricing?page=1&limit=18' } },
     });
-    render(<MissingPrices />);
+    renderPrices();
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('La rubrique des prix est temporairement indisponible.');
     expect(screen.queryByText(/Cannot GET/)).toBeNull();
@@ -163,7 +195,7 @@ describe('Prix à renseigner', () => {
 
   it('permet une recherche et une catégorie sans perdre les choix affichés', async () => {
     const user = userEvent.setup();
-    render(<MissingPrices />);
+    renderPrices();
     await screen.findByRole('article', { name: item.nomProduit });
     await user.type(screen.getByRole('searchbox'), 'COND');
     await waitFor(() =>
@@ -189,7 +221,7 @@ describe('Prix à renseigner', () => {
         data: { message: 'Un prix a déjà été renseigné.' },
       },
     });
-    render(<MissingPrices />);
+    renderPrices();
     const article = await screen.findByRole('article', {
       name: item.nomProduit,
     });
@@ -209,7 +241,7 @@ describe('Prix à renseigner', () => {
   it('retrouve une saisie non enregistrée après un changement de filtre', async () => {
     const user = userEvent.setup();
     vi.mocked(cataloguePricingApi.list).mockImplementation(async params => params?.search === 'autre' ? { ...result, data: [], total: 0 } : result);
-    render(<MissingPrices />);
+    renderPrices();
     const article = await screen.findByRole('article', { name: item.nomProduit });
     await user.type(within(article).getByLabelText(/Prix de vente détail/), '1500');
     await user.type(screen.getByRole('searchbox'), 'autre');
@@ -225,7 +257,7 @@ describe('Prix à renseigner', () => {
     vi.mocked(cataloguePricingApi.complete).mockRejectedValue(
       new Error('offline'),
     );
-    render(<MissingPrices />);
+    renderPrices();
     const article = await screen.findByRole('article', {
       name: item.nomProduit,
     });
@@ -245,7 +277,7 @@ describe('Prix à renseigner', () => {
 
   it('refuse un montant ambigu avant de contacter le serveur', async () => {
     const user = userEvent.setup();
-    render(<MissingPrices />);
+    renderPrices();
     const article = await screen.findByRole('article', {
       name: item.nomProduit,
     });

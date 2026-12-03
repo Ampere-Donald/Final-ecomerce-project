@@ -16,6 +16,7 @@ import { Roles } from '../admin-auth/roles.decorator';
 import {
   CompleteProductPricingDto,
   MissingPricingQueryDto,
+  ProductPurchaseCostsQueryDto,
 } from './dto/complete-product-pricing.dto';
 import {
   ProductPricingService,
@@ -32,6 +33,13 @@ export class ProductPricingController {
   @Header('Cache-Control', 'private, no-store')
   list(@Query() query: MissingPricingQueryDto, @Request() req: { user: { role: string } }) {
     return this.pricing.list(query, req.user.role);
+  }
+
+  @Get('purchase-costs')
+  @Header('Cache-Control', 'private, no-store')
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  purchaseCosts(@Query() query: ProductPurchaseCostsQueryDto, @Request() req: { user: { role: string } }) {
+    return this.pricing.purchaseCosts(query.ids, req.user.role);
   }
 
   @Patch(':id')
