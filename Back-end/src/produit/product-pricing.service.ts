@@ -21,6 +21,7 @@ export const PRICING_STAFF_ROLES: AdminRole[] = [
 ];
 export const INITIAL_PRICE_ACTION = 'INITIAL_PRODUCT_PRICE_SET';
 const RECENT_PURCHASE_DAYS = 30;
+const canReadPurchaseCost = (role?: string) => role === 'ADMIN' || role === 'SUPER_ADMIN';
 const missingPrice: Prisma.ProduitWhereInput = {
   OR: [{ prixDetail: null }, { prixDetail: { lte: 0 } }],
 };
@@ -45,12 +46,15 @@ export class ProductPricingService {
   constructor(private readonly db: DatabaseService) {}
 
   async list(query: MissingPricingQueryDto, role?: string) {
-    const canSeePurchaseCost = role === 'SUPER_ADMIN' || role === 'ADMIN';
+    const canSeePurchaseCost = canReadPurchaseCost(role);
+    const lot = query.achatId ? await this.readPricingLot(query.achatId, role) : undefined;
+    const scope = lot ? { id: { in: [...lot.costs.keys()] } } : {};
     const now = new Date();
     const recentSince = new Date(now.getTime() - RECENT_PURCHASE_DAYS * 86_400_000);
     const search = query.search?.trim();
     const where: Prisma.ProduitWhereInput = {
       AND: [missingPrice],
+      ...scope,
       ...(query.visibility ? { estActif: query.visibility === 'active' } : {}),
       ...(query.categoryId ? { categorieId: query.categoryId } : {}),
       ...(query.inStock === 'true' ? { quantiteStock: { gt: 0 } } : {}),
@@ -64,6 +68,7 @@ export class ProductPricingService {
           [key]: { contains: search, mode: 'insensitive' },
         })),
       });
+    const scopeSummary = lot ? scope : { estActif: true };
     const page = query.page || 1,
       limit = query.limit || 24;
     const [
@@ -89,15 +94,15 @@ export class ProductPricingService {
         take: limit,
       }),
       this.db.produit.count({ where }),
-      this.db.produit.count({ where: { estActif: true } }),
-      this.db.produit.count({ where: { AND: [missingPrice, { estActif: true }] } }),
+      this.db.produit.count({ where: scopeSummary }),
+      this.db.produit.count({ where: { AND: [missingPrice, scopeSummary] } }),
       this.db.produit.groupBy({
         by: ['categorieId'],
-        where: missingPrice,
+        where: lot ? { AND: [missingPrice], ...scope } : missingPrice,
         _count: { _all: true },
       }),
       this.db.categorie.findMany({
-        where: { produits: { some: missingPrice } },
+        where: { produits: { some: lot ? { AND: [missingPrice], ...scope } : missingPrice } },
         select: { id: true, nom: true },
         orderBy: { nom: 'asc' },
       }),
@@ -117,7 +122,11 @@ export class ProductPricingService {
       grouped.map((row) => [row.categorieId, row._count._all]),
     );
     return {
-      data,
+      data: lot ? data.map((product) => ({
+        ...product,
+        coutAchatLotFcfa: lot.costs.get(product.id) ?? null,
+      })) : data,
+      ...(lot ? { lot: lot.details } : {}),
       total,
       page,
       limit,
@@ -137,6 +146,44 @@ export class ProductPricingService {
         author: row.adminUser.nom,
         ...(row.details as Prisma.JsonObject),
       })),
+    };
+  }
+
+  async purchaseCosts(ids: string[], role?: string) {
+    if (!canReadPurchaseCost(role)) throw new ForbiddenException('Les coûts d’achat sont réservés aux administrateurs.');
+    return this.db.produit.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, dernierCoutAchatFcfa: true },
+    });
+  }
+
+  private async readPricingLot(achatId: string, role?: string) {
+    if (!canReadPurchaseCost(role)) throw new ForbiddenException('La tarification par lot est réservée aux administrateurs.');
+    const achat = await this.db.achat.findFirst({
+      where: { id: achatId, statutAchat: 'VALIDE' },
+      select: {
+        id: true,
+        dateAchat: true,
+        fournisseur: { select: { nomEntreprise: true } },
+        lignesAchat: {
+          select: { produitId: true, quantite: true, sousTotalFcfa: true, sousTotal: true, prixUnitaireFcfa: true, prixUnitaire: true },
+        },
+      },
+    });
+    if (!achat) throw new NotFoundException('Ce lot d’achat validé est introuvable.');
+
+    const totals = new Map<string, { quantity: number; total: Prisma.Decimal }>();
+    for (const line of achat.lignesAchat) {
+      if (line.quantite <= 0) continue;
+      const previous = totals.get(line.produitId) ?? { quantity: 0, total: new Prisma.Decimal(0) };
+      // Older receipts may only have the historical FCFA columns populated.
+      const total = [line.sousTotalFcfa, line.sousTotal].find((value) => value.gt(0))
+        ?? ([line.prixUnitaireFcfa, line.prixUnitaire].find((value) => value.gt(0)) ?? new Prisma.Decimal(0)).mul(line.quantite);
+      totals.set(line.produitId, { quantity: previous.quantity + line.quantite, total: previous.total.add(total) });
+    }
+    return {
+      details: { id: achat.id, dateAchat: achat.dateAchat, fournisseur: achat.fournisseur.nomEntreprise },
+      costs: new Map([...totals].map(([id, { quantity, total }]) => [id, total.div(quantity).toNumber()])),
     };
   }
 

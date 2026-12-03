@@ -10,6 +10,7 @@ export interface PricingProduct {
   imageUrl?: string | null;
   prixDetail: number | null;
   dernierCoutAchatFcfa?: string | number | null;
+  coutAchatLotFcfa?: number | null;
   prixDemiGros: number | null;
   prixGros: number | null;
   estActif: boolean;
@@ -27,6 +28,7 @@ export interface PricingResult {
   page: number;
   limit: number;
   totalPages: number;
+  lot?: { id: string; dateAchat: string; fournisseur: string };
   summary: PricingSummary;
   categories: { id: string; nom: string; count: number }[];
   recentActivity: {
@@ -38,6 +40,12 @@ export interface PricingResult {
   }[];
 }
 export const cataloguePricingApi = {
+  purchaseCosts: (ids: string[], signal: AbortSignal) => api
+    .get<{ id: string; dernierCoutAchatFcfa: string | number | null }[]>('/catalogue-pricing/purchase-costs', {
+      params: { ids: ids.join(',') },
+      signal,
+    })
+    .then(({ data }) => data),
   list: (
     params: {
       page?: number;
@@ -46,6 +54,7 @@ export const cataloguePricingApi = {
       categoryId?: string;
       inStock?: string;
       recentPurchases?: 'true';
+      achatId?: string;
       visibility?: string;
     } = {},
     signal?: AbortSignal,
@@ -80,3 +89,19 @@ export const parseFcfaInput = (value: string): number | null => {
     ? amount
     : null;
 };
+
+export const purchaseCost = (value?: string | number | null): number | null =>
+  value == null || value === '' || !Number.isFinite(Number(value)) || Number(value) < 0
+    ? null
+    : Number(value);
+
+export const formatPurchaseCost = (cost: number | null) =>
+  cost === null
+    ? 'Non renseigné'
+    : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(cost) + ' FCFA';
+
+export function priceWithMarkup(cost: number, markup: string): number | null {
+  if (cost <= 0 || !/^\d+(?:[.,]\d{1,2})?$/.test(markup.trim())) return null;
+  const amount = Math.round(cost * (100 + Number(markup.replace(',', '.'))) / 100);
+  return Number.isSafeInteger(amount) && amount > 0 && amount <= 1_000_000_000 ? amount : null;
+}

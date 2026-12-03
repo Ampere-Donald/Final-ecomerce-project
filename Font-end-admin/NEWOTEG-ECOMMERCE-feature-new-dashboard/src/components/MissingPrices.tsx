@@ -5,6 +5,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Check,
   CheckCheck,
@@ -24,7 +25,10 @@ import {
 import {
   cataloguePricingApi,
   formatFcfa,
+  formatPurchaseCost,
   parseFcfaInput,
+  priceWithMarkup,
+  purchaseCost,
   type PricingProduct,
   type PricingResult,
 } from '../services/cataloguePricing';
@@ -33,75 +37,119 @@ import { useAdminAuth } from '../context/AdminAuthContext';
 import { useCataloguePricing } from '../context/CataloguePricingContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useToast } from './ui/Toast';
+import { can } from '../utils/permissions';
 
 type PriceDraft = { detail: string; demi: string; gros: string };
 const EMPTY_DRAFT: PriceDraft = { detail: '', demi: '', gros: '' };
-const formatPurchaseCost = (cost: number) =>
-  new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(cost) + ' FCFA';
+const PRICE_TIERS = [
+  { key: 'detail', label: 'Détail', field: 'prixDetail' },
+  { key: 'demi', label: 'Demi-gros', field: 'prixDemiGros' },
+  { key: 'gros', label: 'Gros', field: 'prixGros' },
+] as const;
+
+function MarkupFields({ rates, onChange, disabled }: {
+  rates: PriceDraft;
+  onChange: (rates: PriceDraft) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <fieldset className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3" disabled={disabled}>
+      <legend className="mb-1 text-xs font-semibold text-slate-700">Majoration sur le coût</legend>
+      {PRICE_TIERS.map(({ key, label }) => (
+        <label key={key} className="block min-w-0 text-xs font-semibold text-slate-700">
+          {label} (%)
+          <input
+            className="field mt-1"
+            name={`majoration-${key}`}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            maxLength={14}
+            placeholder="—"
+            value={rates[key]}
+            onChange={(event) => onChange({ ...rates, [key]: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.preventDefault();
+            }}
+          />
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 const PurchaseCost = ({
   cost,
-  canCalculate,
-  onUsePrice,
+  product,
+  draft,
+  lotRates,
+  onUsePrices,
   disabled,
 }: {
   cost: number | null;
-  canCalculate: boolean;
-  onUsePrice: (value: string) => void;
+  product: PricingProduct;
+  draft: PriceDraft;
+  lotRates?: PriceDraft;
+  onUsePrices: (values: PriceDraft) => void;
   disabled: boolean;
 }) => {
-  const [percentage, setPercentage] = useState('');
-  const amount = /^\d+(?:[.,]\d{1,2})?$/.test(percentage.trim())
-    ? Number(percentage.replace(',', '.'))
-    : NaN;
-  const price = cost !== null ? Math.round(cost * (1 + amount / 100)) : NaN;
-  const valid = Number.isSafeInteger(price) && price > 0 && price <= 1_000_000_000;
+  const [rates, setRates] = useState<PriceDraft>(EMPTY_DRAFT);
+  const selectedRates = lotRates ?? rates;
+  const targets = PRICE_TIERS.filter(({ key, field }) => selectedRates[key].trim() && !(Number(product[field]) > 0));
+  const proposed = { ...draft };
+  let invalidRate = false;
+  for (const { key } of targets) {
+    const price = cost === null ? null : priceWithMarkup(cost, selectedRates[key]);
+    if (price === null) invalidRate = true;
+    else proposed[key] = String(price);
+  }
+  const [detail, demi, gros] = PRICE_TIERS.map(({ field, key }) => Number(product[field]) > 0
+    ? Number(product[field])
+    : parseFcfaInput(proposed[key]));
+  const wholesaleCap = demi ?? detail;
+  const outOfOrder = (detail !== null && demi !== null && demi > detail)
+    || (gros !== null && wholesaleCap !== null && gros > wholesaleCap);
+  const preview = (
+    <div className="mt-2 space-y-2" aria-live={lotRates ? undefined : 'polite'}>
+      {invalidRate ? (
+        <p>Indiquez une majoration positive ou nulle donnant un prix valide.</p>
+      ) : targets.length > 0 ? (
+        <div className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
+          {targets.map(({ key, label }) => <span key={key}>{label} · <strong>{formatFcfa(Number(proposed[key]))}</strong></span>)}
+        </div>
+      ) : null}
+      {outOfOrder && targets.length > 0 && (
+        <p className="text-red-700">Le prix de gros doit être inférieur ou égal au demi-gros, et le demi-gros au détail.</p>
+      )}
+      <button
+        type="button"
+        className="admin-button-secondary"
+        disabled={disabled || !targets.length || invalidRate || outOfOrder}
+        onClick={() => onUsePrices(proposed)}
+      >
+        Utiliser ces prix
+      </button>
+    </div>
+  );
 
   return (
     <div className="mb-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm text-slate-700">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span>Dernier prix d’achat / unité</span>
-        <strong className="tabular-nums">
-          {cost === null ? 'Non renseigné' : formatPurchaseCost(cost)}
-        </strong>
+        <span>{lotRates ? 'Prix d’achat du lot / unité' : 'Dernier prix d’achat / unité'}</span>
+        <strong className="tabular-nums">{formatPurchaseCost(cost)}</strong>
       </div>
-      {canCalculate && cost !== null && (
-        <details className="mt-1">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary">
+      {cost !== null && cost > 0 && (lotRates ? (
+        targets.length > 0 && preview
+      ) : (
+        <details className="group mt-1">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-primary">
+            <ChevronDown size={15} className="group-open:rotate-180" aria-hidden="true" />
             Calculer par majoration
           </summary>
-          <div className="grid gap-2 sm:grid-cols-2 sm:items-end">
-            <label className="block text-xs font-semibold">
-              Majoration sur le coût (%)
-              <input
-                className="field mt-1"
-                name="majoration"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={14}
-                placeholder="Ex. 30…"
-                value={percentage}
-                disabled={disabled}
-                onChange={(event) => setPercentage(event.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              className="admin-button-secondary"
-              disabled={disabled || !valid}
-              onClick={() => onUsePrice(String(price))}
-            >
-              Utiliser ce prix de vente
-            </button>
-          </div>
-          <p className="mt-2 tabular-nums" aria-live="polite">
-            {valid ? `Prix de vente proposé : ${formatFcfa(price)}` :
-              percentage.trim() ? 'Indiquez une majoration positive ou nulle donnant un prix valide.' :
-              'Le prix est arrondi au franc et reste modifiable.'}
-          </p>
+          <MarkupFields rates={rates} onChange={setRates} disabled={disabled} />
+          {preview}
         </details>
-      )}
+      ))}
     </div>
   );
 };
@@ -113,9 +161,11 @@ const PriceRow = ({
   draft,
   onDraft,
   role,
+  lotRates,
 }: {
   product: PricingProduct;
   role?: string;
+  lotRates?: PriceDraft;
   draft: PriceDraft;
   onDraft: (draft: PriceDraft) => void;
   onSave: (
@@ -131,14 +181,14 @@ const PriceRow = ({
   const [expanded, setExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const canSeePurchaseCost = role === 'SUPER_ADMIN' || role === 'ADMIN';
-  const cost = Number(product.dernierCoutAchatFcfa);
+  const canSeePurchaseCost = can.voirPrixAchat(role);
+  const cost = purchaseCost(lotRates ? product.coutAchatLotFcfa : product.dernierCoutAchatFcfa);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (saving || !online) return;
     const prixDetail = parseFcfaInput(detail),
-      prixDemiGros = demi.trim() ? parseFcfaInput(demi) : undefined,
-      prixGros = gros.trim() ? parseFcfaInput(gros) : undefined;
+      prixDemiGros = (product.prixDemiGros ?? 0) <= 0 && demi.trim() ? parseFcfaInput(demi) : undefined,
+      prixGros = (product.prixGros ?? 0) <= 0 && gros.trim() ? parseFcfaInput(gros) : undefined;
     if (!prixDetail || prixDemiGros === null || prixGros === null) {
       setError('Saisissez un montant positif en FCFA, sans décimales.');
       return;
@@ -206,11 +256,14 @@ const PriceRow = ({
       <form onSubmit={submit} className="pricing-product-form">
         {canSeePurchaseCost && (
           <PurchaseCost
-            cost={Number.isFinite(cost) && cost > 0 ? cost : null}
-            canCalculate={role === 'SUPER_ADMIN'}
+            cost={cost}
+            product={product}
+            draft={draft}
+            lotRates={lotRates}
             disabled={saving}
-            onUsePrice={(value) => {
-              setDetail(value);
+            onUsePrices={(values) => {
+              onDraft(values);
+              if (values.demi || values.gros) setExpanded(true);
               setError('');
               document.getElementById(`price-${product.id}`)?.focus();
             }}
@@ -332,7 +385,14 @@ const PriceRow = ({
 };
 
 export const MissingPrices = () => {
+  const [params] = useSearchParams();
+  const achatId = params.get('achatId') || undefined;
+  return <MissingPricesWorkspace key={achatId} achatId={achatId} />;
+};
+
+function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
   const { admin } = useAdminAuth();
+  const [lotRates, setLotRates] = useState<PriceDraft>(EMPTY_DRAFT);
   const [result, setResult] = useState<PricingResult | null>(null);
   const [query, setQuery] = useState(''),
     [search, setSearch] = useState(''),
@@ -371,6 +431,7 @@ export const MissingPrices = () => {
           categoryId: category || undefined,
           inStock: inStock ? 'true' : undefined,
           recentPurchases: recentPurchases ? 'true' : undefined,
+          achatId,
         },
         controller.signal,
       );
@@ -383,7 +444,7 @@ export const MissingPrices = () => {
       if (!controller.signal.aborted) {
         const status = (err as { response?: { status?: number } })?.response?.status;
         setError(
-          status === 404 || (status !== undefined && status >= 500)
+          (status === 404 && !achatId) || (status !== undefined && status >= 500)
             ? 'La rubrique des prix est temporairement indisponible. Réessayez dans quelques instants.'
             : getApiErrorMessage(
                 err,
@@ -394,7 +455,7 @@ export const MissingPrices = () => {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [page, search, category, inStock, recentPurchases]);
+  }, [page, search, category, inStock, recentPurchases, achatId]);
   const latestLoad = useRef(load);
   latestLoad.current = load;
   useEffect(() => {
@@ -470,11 +531,16 @@ export const MissingPrices = () => {
           <p className="admin-eyebrow">
             <Tags size={14} /> Chantier catalogue
           </p>
-          <h1 id="missing-prices-title" tabIndex={-1} className="admin-page-title">Prix à renseigner</h1>
-          <p className="mt-2 hidden max-w-2xl text-sm leading-relaxed text-slate-600 sm:block">
-            Le savoir de la boutique, dans le catalogue. Retrouvez un article,
-            indiquez son prix et passez au suivant.
-          </p>
+          <h1 id="missing-prices-title" tabIndex={-1} className="admin-page-title">{achatId ? 'Tarification du lot' : 'Prix à renseigner'}</h1>
+          {achatId ? (
+            <Link to="/prix-a-renseigner" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary">
+              Tous les articles sans prix
+            </Link>
+          ) : (
+            <p className="mt-2 hidden max-w-2xl text-sm leading-relaxed text-slate-600 sm:block">
+              Retrouvez un article et renseignez son prix de vente.
+            </p>
+          )}
         </div>
         <button
           className="admin-button-secondary"
@@ -486,9 +552,18 @@ export const MissingPrices = () => {
           <span className="hidden sm:inline">Actualiser</span>
         </button>
       </header>
+      {result?.lot && can.voirPrixAchat(admin?.role) && (
+        <section className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4" aria-label="Majorations du lot">
+          <div>
+            <h2 className="font-semibold text-slate-900">{result.lot.fournisseur} · {new Date(result.lot.dateAchat).toLocaleDateString('fr-FR')}</h2>
+            <p className="mt-1 text-sm text-slate-600">Les pourcentages s’appliquent au coût unitaire de chaque produit de cet achat. Utilisez la proposition sur chaque fiche, puis validez son prix.</p>
+          </div>
+          <MarkupFields rates={lotRates} onChange={setLotRates} />
+        </section>
+      )}
       <section
         className="pricing-overview"
-        aria-label="Avancement du catalogue"
+        aria-label={achatId ? 'Avancement du lot' : 'Avancement du catalogue'}
       >
         <div>
           <p className="text-xs font-medium text-slate-500">
@@ -503,7 +578,7 @@ export const MissingPrices = () => {
         </div>
         <div className="min-w-0">
           <div className="mb-3 flex items-center justify-between gap-4 text-sm">
-            <span className="font-medium text-slate-700">Catalogue tarifé</span>
+            <span className="font-medium text-slate-700">{achatId ? 'Lot tarifé' : 'Catalogue tarifé'}</span>
             <span className="font-semibold text-primary">
               {summary ? `${percentage} %` : '—'}
             </span>
@@ -530,7 +605,7 @@ export const MissingPrices = () => {
         <div className="hidden items-start gap-3 text-sm text-slate-600 sm:flex">
           <Users size={20} className="mt-0.5 shrink-0 text-primary" />
           <p>
-            Accessible à toute l’équipe.
+            {achatId ? 'Réservé aux administrateurs.' : 'Accessible à toute l’équipe.'}
             <br />
             <span className="text-xs text-slate-500">
               Chaque saisie est enregistrée avec son auteur.
@@ -654,7 +729,7 @@ export const MissingPrices = () => {
               />
               En stock
             </label>
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
+            {!achatId && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
               <input
                 type="checkbox"
                 checked={recentPurchases}
@@ -665,7 +740,7 @@ export const MissingPrices = () => {
                 className="h-4 w-4 accent-primary"
               />
               Arrivages des 30 derniers jours
-            </label>
+            </label>}
           </div>
           <div className="mb-3 mt-4 flex items-center justify-between gap-3 text-xs text-slate-500">
             <p>
@@ -709,6 +784,7 @@ export const MissingPrices = () => {
                   key={product.id}
                   product={product}
                   role={admin?.role}
+                  lotRates={result.lot ? lotRates : undefined}
                   onSave={save}
                   online={online}
                   draft={drafts[product.id] || EMPTY_DRAFT}
@@ -736,7 +812,7 @@ export const MissingPrices = () => {
                 <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
                   {filtered
                     ? 'Essayez une autre recherche ou revenez à l’ensemble du catalogue.'
-                    : 'Merci à toute l’équipe. Les prochains articles sans prix apparaîtront automatiquement ici.'}
+                    : achatId ? 'Tous les articles de ce lot ont un prix détail.' : 'Les prochains articles sans prix apparaîtront ici.'}
                 </p>
                 {filtered && (
                   <button

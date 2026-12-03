@@ -1,5 +1,8 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  IsArray,
   IsIn,
   IsInt,
   IsOptional,
@@ -9,6 +12,15 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+
+export class ProductPurchaseCostsQueryDto {
+  @Transform(({ value }) => typeof value === 'string' ? value.split(',') : value)
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(50)
+  @IsUUID(undefined, { each: true })
+  ids: string[];
+}
 
 export class MissingPricingQueryDto {
   @Type(() => Number)
@@ -30,6 +42,10 @@ export class MissingPricingQueryDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  achatId?: string;
 
   @IsOptional()
   @IsIn(['true', 'false'])

@@ -4,6 +4,7 @@ import {
   Package, Calendar, RefreshCw, CheckCircle, XCircle, AlertTriangle, Plus, Minus,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Link } from 'react-router-dom';
 import { achatApi, fournisseurApi, produitApi, tauxChangeApi, cmupApi } from '../services/api';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { can } from '../utils/permissions';
@@ -910,6 +911,11 @@ export const Achats = () => {
                     </div>
                   ))}
                 </div>
+                {can.voirPrixAchat(admin?.role) && (selectedAchat.statutAchat ?? 'VALIDE') === 'VALIDE' && (
+                  <Link className="admin-button-secondary w-fit" to={`/prix-a-renseigner?achatId=${selectedAchat.id}`}>
+                    Tarifer ce lot
+                  </Link>
+                )}
                 {/* Motif annulation */}
                 {selectedAchat.motifAnnulation && (
                   <div className="bg-red-50 border border-red-100 rounded-xl p-3 text-sm text-red-700">

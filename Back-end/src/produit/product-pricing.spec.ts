@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { Prisma } from '@prisma/client';
 import { ROLES_KEY } from '../admin-auth/roles.decorator';
 import { ProductPricingController } from './product-pricing.controller';
 import { CompleteProductPricingDto } from './dto/complete-product-pricing.dto';
@@ -121,6 +122,53 @@ describe('Saisie collective des prix manquants', () => {
       });
     },
   );
+
+  it('tarife uniquement les produits du lot validé et moyenne les lignes fractionnées', async () => {
+    const dateAchat = new Date('2026-11-28T00:00:00Z');
+    const line = (quantite: number, total: number, legacyTotal = 0) => ({
+      produitId: product.id, quantite,
+      sousTotalFcfa: new Prisma.Decimal(total),
+      sousTotal: new Prisma.Decimal(legacyTotal),
+      prixUnitaireFcfa: new Prisma.Decimal(0),
+      prixUnitaire: new Prisma.Decimal(0),
+    });
+    const db = {
+      achat: { findFirst: jest.fn().mockResolvedValue({
+        id: 'lot', dateAchat, fournisseur: { nomEntreprise: 'Fournisseur' },
+        lignesAchat: [line(2, 1200), line(1, 0, 601)],
+      }) },
+      produit: {
+        findMany: jest.fn().mockResolvedValue([{ ...product, dernierCoutAchatFcfa: '900' }]),
+        count: jest.fn().mockResolvedValue(1),
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
+      categorie: { findMany: jest.fn().mockResolvedValue([]) },
+      activityLog: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const service = new ProductPricingService(db as any);
+    await expect(service.list({ page: 1, limit: 18, achatId: 'lot' }, 'MANAGER')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(db.achat.findFirst).not.toHaveBeenCalled();
+    const result = await service.list({ page: 1, limit: 18, achatId: 'lot' }, 'ADMIN');
+    expect(db.achat.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'lot', statutAchat: 'VALIDE' } }));
+    expect(db.produit.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ id: { in: [product.id] }, AND: expect.any(Array) }),
+    }));
+    expect(result.lot).toEqual({ id: 'lot', dateAchat, fournisseur: 'Fournisseur' });
+    expect((result.data[0] as typeof product & { coutAchatLotFcfa: number }).coutAchatLotFcfa).toBeCloseTo(1801 / 3, 8);
+  });
+
+  it('expose seulement le dernier coût unitaire aux administrateurs sur le catalogue interne', async () => {
+    const findMany = jest.fn().mockResolvedValue([{ id: product.id, dernierCoutAchatFcfa: '600' }]);
+    const service = new ProductPricingService({ produit: { findMany } } as any);
+    expect(Reflect.getMetadata(ROLES_KEY, ProductPricingController.prototype.purchaseCosts)).toEqual(['ADMIN', 'SUPER_ADMIN']);
+    await expect(service.purchaseCosts([product.id], 'CAISSIER')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(findMany).not.toHaveBeenCalled();
+    await expect(service.purchaseCosts([product.id], 'ADMIN')).resolves.toHaveLength(1);
+    expect(findMany).toHaveBeenCalledWith({
+      where: { id: { in: [product.id] } },
+      select: { id: true, dernierCoutAchatFcfa: true },
+    });
+  });
 
   it('refuse les comptes externes avant toute écriture', async () => {
     const { service, db } = build();
