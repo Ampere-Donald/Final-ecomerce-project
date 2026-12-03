@@ -13,6 +13,8 @@ vi.mock('../services/cataloguePricing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/cataloguePricing')>()),
   cataloguePricingApi: { list: vi.fn(), complete: vi.fn() },
 }));
+const auth = vi.hoisted(() => ({ role: 'VENDEUR' }));
+vi.mock('../context/AdminAuthContext', () => ({ useAdminAuth: () => ({ admin: auth }) }));
 const toast = vi.hoisted(() => ({ success: vi.fn() }));
 vi.mock('./ui/Toast', () => ({ useToast: () => toast }));
 
@@ -45,6 +47,7 @@ describe('Prix à renseigner', () => {
   let result: PricingResult;
   beforeEach(() => {
     vi.clearAllMocks();
+    auth.role = 'VENDEUR';
     result = makeResult();
     vi.mocked(cataloguePricingApi.list).mockImplementation(async () => result);
     vi.mocked(cataloguePricingApi.complete).mockImplementation(async () => {
@@ -58,13 +61,56 @@ describe('Prix à renseigner', () => {
     });
   });
 
+  it.each(['ADMIN', 'SUPER_ADMIN'])('affiche le prix d’achat en lecture seule pour %s', async (role) => {
+    auth.role = role;
+    result.data[0].dernierCoutAchatFcfa = '600.50';
+    render(<MissingPrices />);
+    const article = await screen.findByRole('article', { name: item.nomProduit });
+    expect(within(article).getByText(/600,5 FCFA/)).toBeTruthy();
+    expect(Boolean(within(article).queryByText('Calculer par majoration'))).toBe(role === 'SUPER_ADMIN');
+  });
+
+  it.each(['VENDEUR', 'CAISSIER', 'MANAGER'])('garde le coût hors de l’écran pour %s', async (role) => {
+    auth.role = role;
+    result.data[0].dernierCoutAchatFcfa = '600';
+    render(<MissingPrices />);
+    const article = await screen.findByRole('article', { name: item.nomProduit });
+    expect(within(article).queryByText('Dernier prix d’achat / unité')).toBeNull();
+    expect(within(article).getByLabelText(/Prix de vente détail/)).toBeTruthy();
+  });
+
+  it('filtre les arrivages et suggère un prix de vente modifiable', async () => {
+    auth.role = 'SUPER_ADMIN';
+    result.data[0].dernierCoutAchatFcfa = '600';
+    const user = userEvent.setup();
+    render(<MissingPrices />);
+    const article = await screen.findByRole('article', { name: item.nomProduit });
+    await user.click(screen.getByLabelText('Arrivages des 30 derniers jours'));
+    await waitFor(() => expect(cataloguePricingApi.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ recentPurchases: 'true', page: 1 }),
+      expect.any(AbortSignal),
+    ));
+    await user.click(within(article).getByText('Calculer par majoration'));
+    await user.type(within(article).getByLabelText('Majoration sur le coût (%)'), '30');
+    await user.click(within(article).getByRole('button', { name: 'Utiliser ce prix de vente' }));
+    const field = within(article).getByLabelText(/Prix de vente détail/) as HTMLInputElement;
+    expect(field.value).toBe('780');
+    expect(cataloguePricingApi.complete).not.toHaveBeenCalled();
+    await user.clear(field);
+    await user.type(field, '800');
+    await user.click(within(article).getByRole('button', { name: /Enregistrer le prix/ }));
+    await waitFor(() => expect(cataloguePricingApi.complete).toHaveBeenCalledWith('p1', {
+      prixDetail: 800, version: 4,
+    }));
+  });
+
   it('enregistre un prix, retire l’article de la file et affiche la fin du travail', async () => {
     const user = userEvent.setup();
     render(<MissingPrices />);
     const article = await screen.findByRole('article', {
       name: item.nomProduit,
     });
-    await user.type(within(article).getByLabelText(/Prix détail/), '1 500');
+    await user.type(within(article).getByLabelText(/Prix de vente détail/), '1 500');
     await user.click(
       within(article).getByRole('button', {
         name: `Enregistrer le prix de ${item.nomProduit}`,
@@ -84,7 +130,7 @@ describe('Prix à renseigner', () => {
     render(<MissingPrices />);
     await screen.findByRole('article', { name: item.nomProduit });
     await user.selectOptions(screen.getByRole('combobox', { name: 'Filtrer par catégorie' }), 'c1');
-    await user.type(screen.getByLabelText(/Prix détail/), '1500');
+    await user.type(screen.getByLabelText(/Prix de vente détail/), '1500');
     vi.mocked(cataloguePricingApi.complete).mockImplementationOnce(async () => {
       result = { ...result, data: [], total: 0, categories: [] };
       return { prixDetail: 1500 };
@@ -147,7 +193,7 @@ describe('Prix à renseigner', () => {
     const article = await screen.findByRole('article', {
       name: item.nomProduit,
     });
-    await user.type(within(article).getByLabelText(/Prix détail/), '1500');
+    await user.type(within(article).getByLabelText(/Prix de vente détail/), '1500');
     await user.click(
       within(article).getByRole('button', {
         name: `Enregistrer le prix de ${item.nomProduit}`,
@@ -165,12 +211,12 @@ describe('Prix à renseigner', () => {
     vi.mocked(cataloguePricingApi.list).mockImplementation(async params => params?.search === 'autre' ? { ...result, data: [], total: 0 } : result);
     render(<MissingPrices />);
     const article = await screen.findByRole('article', { name: item.nomProduit });
-    await user.type(within(article).getByLabelText(/Prix détail/), '1500');
+    await user.type(within(article).getByLabelText(/Prix de vente détail/), '1500');
     await user.type(screen.getByRole('searchbox'), 'autre');
     await screen.findByText('Aucun article pour ces filtres');
     await user.clear(screen.getByRole('searchbox'));
     const restored = await screen.findByRole('article', { name: item.nomProduit });
-    expect((within(restored).getByLabelText(/Prix détail/) as HTMLInputElement).value).toBe('1500');
+    expect((within(restored).getByLabelText(/Prix de vente détail/) as HTMLInputElement).value).toBe('1500');
     expect(cataloguePricingApi.complete).not.toHaveBeenCalled();
   });
 
@@ -184,7 +230,7 @@ describe('Prix à renseigner', () => {
       name: item.nomProduit,
     });
     const input = within(article).getByLabelText(
-      /Prix détail/,
+      /Prix de vente détail/,
     ) as HTMLInputElement;
     await user.type(input, '1500');
     await user.click(
@@ -203,7 +249,7 @@ describe('Prix à renseigner', () => {
     const article = await screen.findByRole('article', {
       name: item.nomProduit,
     });
-    await user.type(within(article).getByLabelText(/Prix détail/), '1e3');
+    await user.type(within(article).getByLabelText(/Prix de vente détail/), '1e3');
     await user.click(
       within(article).getByRole('button', {
         name: `Enregistrer le prix de ${item.nomProduit}`,
