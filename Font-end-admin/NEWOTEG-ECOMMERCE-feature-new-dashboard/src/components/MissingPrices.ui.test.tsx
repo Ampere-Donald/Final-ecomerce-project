@@ -100,6 +100,7 @@ describe('Prix à renseigner', () => {
     await user.click(within(article).getByRole('button', { name: 'Utiliser ces prix' }));
     const field = within(article).getByLabelText(/Prix de vente détail/) as HTMLInputElement;
     expect(field.value).toBe('780');
+    await user.type(within(article).getByLabelText('Détail (%)'), '{Enter}');
     expect(cataloguePricingApi.complete).not.toHaveBeenCalled();
     await user.clear(field);
     await user.type(field, '800');

@@ -68,6 +68,9 @@ function MarkupFields({ rates, onChange, disabled }: {
             placeholder="—"
             value={rates[key]}
             onChange={(event) => onChange({ ...rates, [key]: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.preventDefault();
+            }}
           />
         </label>
       ))}
@@ -138,8 +141,9 @@ const PurchaseCost = ({
       {cost !== null && cost > 0 && (lotRates ? (
         targets.length > 0 && preview
       ) : (
-        <details className="mt-1">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary">
+        <details className="group mt-1">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-primary">
+            <ChevronDown size={15} className="group-open:rotate-180" aria-hidden="true" />
             Calculer par majoration
           </summary>
           <MarkupFields rates={rates} onChange={setRates} disabled={disabled} />
