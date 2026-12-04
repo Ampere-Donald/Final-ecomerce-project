@@ -51,6 +51,7 @@ model Produit {
   version              Int              @default(1)
   imageUrl             String?          @map("image_url")
   prixDetail           Float?           @map("prix_detail")
+  prixWeb              Int?             @map("prix_web")
   prixDemiGros         Float?           @map("prix_demi_gros")
   prixGros             Float?           @map("prix_gros")
   quantiteGros         Int?             @map("quantite_gros")

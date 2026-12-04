@@ -14,6 +14,7 @@ import { CreateCommandeDto } from './dto/create-commande.dto';
 import { UpdateCommandeDto } from './dto/update-commande.dto';
 import { ProcessPickupDto } from './dto/process-pickup.dto';
 import { quoteCatalogue, assertQuoteAccepted } from './catalogue-quote';
+import { webListingWhere } from '../pricing/web-listing';
 import { QuoteCommandeDto } from './dto/quote-commande.dto';
 import * as bcrypt from 'bcrypt';
 import { previousOrder, completeOrderRequest } from './order-request';
@@ -172,7 +173,7 @@ export class CommandeService {
           const updated = await tx.produit.updateMany({
             where: {
               id: ligne.produitId,
-              estActif: true,
+              ...webListingWhere,
               quantiteStock: { gte: ligne.quantite },
             },
             data: {
@@ -290,7 +291,7 @@ export class CommandeService {
         const updated = await tx.produit.updateMany({
           where: {
             id: ligne.produitId,
-            estActif: true,
+            ...webListingWhere,
             quantiteStock: { gte: ligne.quantite },
           },
           data: {

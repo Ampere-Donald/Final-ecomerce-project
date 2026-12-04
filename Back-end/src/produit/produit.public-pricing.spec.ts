@@ -50,6 +50,16 @@ describe('Public merchandising boundaries', () => {
     expect(raw.quantiteStock).toBe(10);
     expect(raw.quantiteReservee).toBe(8);
   });
+  it('presents only the web price while preserving the internal inactive state', async () => {
+    const { service, controller } = setup();
+    const stored = { ...raw, estActif: false, prixWeb: 3200, prixGros: 2400 };
+    service.findOne.mockResolvedValue(stored);
+    const publicProduct = await controller.findOne({}, 'p');
+    expect(publicProduct).toMatchObject({ estActif: true, prixDetail: 3200, prixPublic: 3200, offre: null });
+    for (const key of ['prixWeb', 'prixGros', 'prixPromo', 'dernierCoutAchatFcfa'])
+      expect(publicProduct).not.toHaveProperty(key);
+    expect(await controller.findOne({ user: { role: 'SUPER_ADMIN' } }, 'p')).toBe(stored);
+  });
   it('does not change the privileged physical-stock/price management view', async () => {
     const { controller } = setup();
     expect(

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
+import { isPublicProduct, unpublishedWhere, webListingWhere, webOnlyWhere } from '../pricing/web-listing';
 import {
   CatalogueBatchDto,
   CatalogueChangesDto,
@@ -40,6 +41,8 @@ export const catalogueSelect = {
   categorieId: true,
   sousCategorieId: true,
   estActif: true,
+  desactiveLe: true,
+  prixWeb: true,
   prixRevision: true,
   classementRevision: true,
   commercialRevision: true,
@@ -159,6 +162,10 @@ export class CatalogueRevisionsService {
       },
     };
     if (state === 'TOUS') return {};
+    if (state === 'PRIX_COMPTOIR_A_VERIFIER') return {
+      ...webOnlyWhere,
+      OR: [{ prixVerifieRevision: null }, { NOT: this.verified('PRIX') }],
+    };
     if (state === 'A_DISCUTER') return discussion;
     if (state === 'PROPOSITIONS')
       return { AND: [pending, { NOT: discussion }] };
@@ -189,7 +196,7 @@ export class CatalogueRevisionsService {
       50,
       Math.max(1, Math.floor(Number(query.limit) || 24)),
     );
-    const base: any = { estActif: query.archives === 'true' ? false : true };
+    const base: any = { AND: [query.archives === 'true' ? unpublishedWhere : webListingWhere] };
     if (query.search?.trim())
       base.OR = ['nomProduit', 'code', 'codeFamille'].map((key) => ({
         [key]: {
@@ -204,7 +211,7 @@ export class CatalogueRevisionsService {
     if (query.auteurId)
       base.propositionsCatalogue = { some: { auteurId: query.auteurId } };
     if (query.classement === 'a-verifier')
-      base.AND = [
+      base.AND.push(
         {
           OR: [
             { classementVerifieRevision: null },
@@ -217,11 +224,12 @@ export class CatalogueRevisionsService {
             },
           ],
         },
-      ];
+      );
     const where = { AND: [base, this.stateWhere(query.etat || 'TOUS')] };
     const states = [
       'TOUS',
       'A_VERIFIER',
+      'PRIX_COMPTOIR_A_VERIFIER',
       'PROPOSITIONS',
       'A_DISCUTER',
       'VERIFIES',
@@ -257,7 +265,7 @@ export class CatalogueRevisionsService {
       lastPage: Math.max(1, Math.ceil(total / limit)),
       counts: Object.fromEntries(states.map((key, i) => [key, counts[i]])),
       catalogueTotal: await this.db.produit.count({
-        where: { estActif: true },
+        where: webListingWhere,
       }),
     };
   }
@@ -272,7 +280,7 @@ export class CatalogueRevisionsService {
 
   async overview() {
     const products = await this.db.produit.findMany({
-      where: { estActif: true },
+      where: webListingWhere,
       select: {
         categorieId: true,
         sousCategorieId: true,
@@ -445,7 +453,7 @@ export class CatalogueRevisionsService {
           actuel: before,
         });
       }
-      if (!before.estActif)
+      if (!isPublicProduct(before))
         throw new BadRequestException('Cet article est archivé.');
       const proposition = dto.propositionId
         ? await tx.catalogueProposition.findUnique({

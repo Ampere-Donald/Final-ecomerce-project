@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sources": {
-    "schemaSha256": "6b7b61ab795da32601d8fa2c8f7860673e2d5049a69508fa43e611d4b6d11068",
+    "schemaSha256": "95026ba83fe1676185c94dda07fe79098d47152528568c8569f135a6666125fa",
     "migrations": [
       {
         "name": "20260303155632_init",
@@ -274,6 +274,10 @@
       {
         "name": "20261123000000_structured_documentary",
         "sha256": "794b87936c573f20249b30582a188c39cdf54670ae44dc49f131932fdb486275"
+      },
+      {
+        "name": "20261204160000_add_product_web_price",
+        "sha256": "f4548736c8baff915f0c885bd658d829698390056d4803c36de8164e1125121b"
       }
     ]
   },
@@ -8718,6 +8722,18 @@
       {
         "table_name": "produit",
         "column_name": "prix_verifie_revision",
+        "type": "int4",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": 32,
+        "numeric_scale": 0,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "produit",
+        "column_name": "prix_web",
         "type": "int4",
         "type_schema": "pg_catalog",
         "is_nullable": "YES",

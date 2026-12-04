@@ -38,6 +38,7 @@ import {
 const views = [
   ["TOUS", "Tous"],
   ["A_VERIFIER", "À vérifier"],
+  ["PRIX_COMPTOIR_A_VERIFIER", "Prix à vérifier"],
   ["PROPOSITIONS", "Propositions"],
   ["A_DISCUTER", "À discuter"],
   ["VERIFIES", "Entièrement vérifiés"],
@@ -85,6 +86,9 @@ function DesktopRow({
         <p className="text-xs text-slate-500">
           {p.code} · {p.sousCategorie?.nom || p.categorie?.nom}
         </p>
+        {p.prixWeb && !p.estActif && !p.desactiveLe ? (
+          <p className="mt-1 text-xs font-medium text-indigo-900">Site uniquement · {money(p.prixWeb)}</p>
+        ) : null}
       </td>
       {fields.map((key) => (
         <td key={key}>
@@ -683,6 +687,11 @@ export function CatalogueRevision() {
           </button>
         ))}
       </div>
+      {state === "PRIX_COMPTOIR_A_VERIFIER" && (
+        <p className="text-sm text-slate-600">
+          Ces articles sont vendus sur le site. Le comptoir reste fermé après la vérification du prix, jusqu’à son activation.
+        </p>
+      )}
       <div className="revision-panel space-y-3">
         <label className="revision-field">
           <span className="flex gap-2 items-center">
@@ -822,6 +831,9 @@ export function CatalogueRevision() {
               <span className="block font-semibold text-indigo-900 mt-1">
                 {money(p.prixDetail)}
               </span>
+              {p.prixWeb && !p.estActif && !p.desactiveLe ? (
+                <span className="block text-xs font-medium text-indigo-900 mt-1">Site uniquement · {money(p.prixWeb)}</span>
+              ) : null}
               <span className="revision-status-grid mt-2">
                 {reviewSubjects.map((subject) => (
                   <span

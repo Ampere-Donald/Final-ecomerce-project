@@ -62,6 +62,8 @@ export interface Product {
   categorie?: { nom: string };
   sousCategorie?: { nom: string };
   prixDetail: number | null;
+  prixWeb?: number | null;
+  desactiveLe?: string | null;
   prixDemiGros: number | null;
   prixGros: number | null;
   prixPromo: number | null;

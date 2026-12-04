@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { cataloguePriceSql } from '../pricing/catalogue-price.sql';
+import { webListingSql } from '../pricing/web-listing';
 import { documentedSearchMatch } from './documented-search';
 import { technicalAttributesSelection } from '../equivalence/technical-context';
 import {
@@ -54,7 +55,7 @@ export async function publicCatalogue(
   )
     throw new BadRequestException('Le prix minimum dépasse le prix maximum.');
 
-  const conditions: Prisma.Sql[] = [Prisma.sql`p.est_actif = TRUE`];
+  const conditions: Prisma.Sql[] = [webListingSql];
   if (params.categoryId)
     conditions.push(Prisma.sql`p.id_categorie = ${params.categoryId}`);
   if (params.sousCategorieId)
@@ -186,7 +187,7 @@ export async function publicCatalogue(
 export async function publicPriceMetadata(db: any, now: Date) {
   const [row] = await db.$queryRaw(Prisma.sql`
     SELECT min(price) AS "minPrice", max(price) AS "maxPrice"
-    FROM (SELECT ${cataloguePriceSql(now)} AS price FROM produit p WHERE p.est_actif = TRUE) priced
+    FROM (SELECT ${cataloguePriceSql(now)} AS price FROM produit p WHERE ${webListingSql}) priced
   `);
   return { minPrice: row.minPrice ?? 0, maxPrice: row.maxPrice ?? 1000000 };
 }

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 const { publicContent } = require(join(process.cwd(), 'scripts/documentary/content.cjs'));
 import { cataloguePricing } from '../pricing/catalogue-price';
+import { hasWebPrice, isPublicProduct } from '../pricing/web-listing';
 import { publicDocumentation } from '../valeur-attribut/documentation-data';
 import { technicalDictionaryEntries } from '../attribut/technical-dictionary';
 
@@ -38,7 +39,15 @@ export function masquerCouts(p: any, now = new Date(), publicView = true): any {
     'dernierAchatAt',
   ])
     delete copie[field];
+  const pricing = cataloguePricing(copie, now);
   if (publicView) {
+    if (hasWebPrice(copie)) {
+      copie.estActif = isPublicProduct(copie);
+      copie.prixDetail = pricing.prixPublic;
+      for (const key of ['prixDemiGros', 'prixGros', 'quantiteGros', 'prixPromo', 'finPromo'])
+        delete copie[key];
+    }
+    delete copie.prixWeb;
     copie.documentationProduit = publicContent(copie.documentaryPublished, copie);
     delete copie.documentaryPublished;
     for (const prefix of ['prix', 'classement', 'identification', 'photo']) {
@@ -54,5 +63,5 @@ export function masquerCouts(p: any, now = new Date(), publicView = true): any {
       copie.quantiteStock = copie.quantiteDisponibleVente;
     delete copie.quantiteReservee;
   }
-  return { ...copie, ...cataloguePricing(copie, now) };
+  return { ...copie, ...pricing };
 }

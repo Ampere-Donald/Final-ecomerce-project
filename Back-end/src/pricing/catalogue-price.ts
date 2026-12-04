@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { hasWebPrice } from './web-listing';
 
 /** Web catalogue policy: one detail-unit price, no cumulative volume discount.
  * A stored promotion applies only with a positive lower price and a dated,
@@ -18,6 +19,9 @@ export function cataloguePricing(product: any, now = new Date()) {
       ? cents / 100
       : null;
   };
+  if (product && hasWebPrice(product))
+    return { prixPublic: product.prixWeb as number, offre: null };
+
   const base = amount(product?.prixDetail),
     promo = amount(product?.prixPromo);
   const rawEnd = product?.finPromo;

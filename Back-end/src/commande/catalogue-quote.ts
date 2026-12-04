@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { cataloguePricing } from '../pricing/catalogue-price';
+import { isPublicProduct } from '../pricing/web-listing';
 import {
   inspectTicketStock,
   lockTicketStock,
@@ -48,7 +49,7 @@ export async function quoteCatalogue(
     const product = await db.produit.findUnique({
       where: { id: line.produitId },
     });
-    if (!product || product.estActif === false)
+    if (!product || (product.estActif === false && !isPublicProduct(product)))
       throw new NotFoundException(
         'Une référence du panier n’est plus disponible.',
       );
