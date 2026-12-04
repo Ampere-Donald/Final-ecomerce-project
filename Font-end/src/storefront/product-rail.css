@@ -42,3 +42,7 @@
  .e-selection-premium .e-section-head h2{font-size:23px}
 }
 @media(max-width:360px){.e-product-rail{--rail-gap:8px}.e-product-rail .e-selection-body,.e-product-rail .e-home-product-body{padding:8px}.e-product-rail .e-selection-card .e-price,.e-product-rail .e-product-card .e-price{font-size:17px}}
+
+.e-product-rail.is-double .e-product-rail-track{grid-template-rows:repeat(2,auto);row-gap:12px}
+@media(max-width:760px){.e-product-rail.e-commercial-rail{--rail-columns:2.13}}
+@media(min-width:1200px){.e-product-rail.is-double{--rail-columns:4}}

@@ -1,201 +1,141 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import PageMeta from "./PageMeta";
-import { ArrowRight } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import useResource from "./useResource";
 import { adaptProduct } from "./productData";
 import { resolveImageUrl } from "../utils/mapProduct";
-import { Card, Copy, Crumbs, State } from "./Elements";
+import { Copy, Crumbs, State } from "./Elements";
 import useOfferClock from "./useOfferClock";
 import { readMerchandising } from "./offerData";
+import { arrivalsPath, readArrivals } from "./arrivalsData";
+import ProductCarousel from "./ProductCarousel";
+import ProductCard from "./ProductCard";
 import Footer from "./Footer";
 import "./commercial.css";
-function useCommercial(mode) {
-  const resource = useResource(
-    "/produits/" + (mode === "offres" ? "flash" : "arrivages"),
-  );
-  const now = useOfferClock(resource.data);
-  let rows = [],
-    error = resource.error;
-  try {
-    if (resource.data)
-      rows = readMerchandising(resource.data, mode).filter(raw => mode !== "offres" || Date.parse(raw.offre.fin) > now).map((raw) => ({
-        ...adaptProduct(raw, resolveImageUrl),
-        arrivalDate: raw.arrivageAt,
-      }));
-  } catch (e) {
-    error = e;
-  }
-  return { ...resource, error, rows };
-}
-function CommercialRows({ rows, mode }) {
+
+const arrivalTypes = [
+  ["", "Tous", "All"],
+  ["nouveautes", "Nouveautés", "New products"],
+  ["reapprovisionnements", "Réapprovisionnements", "Restocked"],
+];
+const referenceRows = (rows) => rows.map((raw) => ({
+  ...adaptProduct(raw, resolveImageUrl), arrivalDate: raw.arrivageAt, arrivalType: raw.typeArrivage,
+}));
+
+function CommercialRows({ rows }) {
   const { lang } = useI18n();
-  return (
-    <div className="e-grid e-commercial-grid">
-      {rows.map((product) => (
-        <div key={product.id}>
-          {mode === "arrivages" && (
-            <p className="e-arrival-date">
-              <Copy fr="Arrivage du " en="Arrival on " />
-              <time dateTime={product.arrivalDate}>
-                {new Intl.DateTimeFormat(lang === "fr" ? "fr-CM" : "en-CM", {
-                  dateStyle: "medium",
-                  timeZone: "Africa/Douala",
-                }).format(new Date(product.arrivalDate))}
-              </time>
-            </p>
-          )}
-          <Card product={product} compare={false} />
-        </div>
-      ))}
-    </div>
-  );
+  return <div className="e-grid e-commercial-grid">
+    {rows.map((product) => <div key={product.id}>
+      {product.arrivalDate && <p className="e-arrival-date">
+        <Copy fr={product.arrivalType === "nouveautes" ? "Nouveauté" : "Réapprovisionnement"} en={product.arrivalType === "nouveautes" ? "New product" : "Restocked"} />
+        {" · "}
+        <time dateTime={product.arrivalDate}>
+          {new Intl.DateTimeFormat(lang === "fr" ? "fr-CM" : "en-CM", {
+            dateStyle: "medium", timeZone: "Africa/Douala",
+          }).format(new Date(product.arrivalDate))}
+        </time>
+      </p>}
+      <ProductCard product={product} compare={false} flash={!product.arrivalDate} />
+    </div>)}
+  </div>;
 }
-function OfferTerms() {
-  return (
-    <p className="e-commercial-terms">
-      <Copy
-        fr="Prix détail par unité vendue. Le prix catalogue indiqué est le tarif courant hors offre, pas un ancien prix de vente. Pas de cumul automatique avec un tarif par quantité ou un devis négocié. Le montant est revérifié avant l’enregistrement de votre commande."
-        en="Retail price per sold unit. The listed catalogue price is the current price outside the offer, not a historical selling price. No automatic combination with volume pricing or a negotiated quote. The amount is checked again before your order is recorded."
-      />
-    </p>
-  );
+
+function Empty({ offers = false }) {
+  return <div className="e-commercial-no-results">
+    <h2><Copy fr={offers ? "Aucune offre active pour le moment" : "Aucun article dans cette sélection"} en={offers ? "No active offers at the moment" : "No products in this selection"} /></h2>
+    <Link className="e-btn" to="/arrivages"><Copy fr={offers ? "Découvrir les derniers arrivages" : "Voir tous les arrivages"} en={offers ? "Discover recent arrivals" : "View all arrivals"} /><ArrowRight size={16} aria-hidden="true" /></Link>
+    <Link to="/catalogue"><Copy fr="Consulter le catalogue" en="Browse the catalogue" /></Link>
+  </div>;
 }
-export function CommercialTeaser({ mode }) {
-  const resource = useCommercial(mode);
-  if (resource.loading || resource.error || !resource.rows.length) return null;
-  const offers = mode === "offres";
-  return (
-    <section
-      className={
-        "e-section e-commercial-teaser " +
-        (offers ? "is-offers" : "is-arrivals")
-      }
-    >
-      <div className="e-section-head">
-        <div>
-          <h2>
-            <Copy
-              fr={
-                offers
-                  ? "Les offres du moment"
-                  : "Récemment arrivés en boutique"
-              }
-              en={offers ? "Current offers" : "Recently arrived at the shop"}
-            />
-          </h2>
-          <p>
-            <Copy
-              fr={
-                offers
-                  ? "Des prix datés, pour les pièces disponibles."
-                  : "Les dernières réceptions d’achat validées, avec du stock disponible."
-              }
-              en={
-                offers
-                  ? "Dated prices for available parts."
-                  : "Recent validated purchase receipts with available stock."
-              }
-            />
-          </p>
-        </div>
-        <Link to={"/" + mode}>
-          <Copy
-            fr={offers ? "Voir les offres" : "Voir les arrivages"}
-            en={offers ? "View offers" : "View arrivals"}
-          />
-          <ArrowRight size={17} />
-        </Link>
-      </div>
-      <CommercialRows rows={resource.rows.slice(0, 4)} mode={mode} />
-      {offers && <OfferTerms />}
-    </section>
-  );
+
+function Arrivals() {
+  const [params, setParams] = useSearchParams();
+  const { lang } = useI18n();
+  const page = Math.min(10000, Math.max(1, Math.trunc(Number(params.get("page"))) || 1));
+  const category = params.get("category") || "";
+  const family = params.get("famille") || "";
+  const type = arrivalTypes.some(([key]) => key === params.get("type")) ? params.get("type") : "";
+  const resource = useResource(arrivalsPath({ page, category, type, family }));
+  let listing, error = resource.error;
+  if (resource.data) {
+    try { listing = readArrivals(resource.data); }
+    catch (invalid) { error = invalid; }
+  }
+  const selected = listing?.categories.find(f => category ? f.id === category : f.name === family)?.id || category;
+  const counts = listing?.counts;
+  const number = new Intl.NumberFormat(lang === "fr" ? "fr-CM" : "en-CM");
+  const pathFor = (changes) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) value ? next.set(key, String(value)) : next.delete(key);
+    return next;
+  };
+  const pagePath = (p) => "/arrivages?" + pathFor({ page: p });
+  return <>
+    <nav className="e-arrivals-tabs" aria-label={lang === "fr" ? "Type d’arrivage" : "Arrival type"}>
+      {arrivalTypes.map(([key, fr, en]) => {
+        const count = key ? counts?.[key] : counts && counts.nouveautes + counts.reapprovisionnements;
+        return <Link key={key} to={"/arrivages?" + pathFor({ type: key, page: 0 })}
+          aria-current={type === key ? "page" : undefined}>
+          <Copy fr={fr} en={en} /> {count != null && <span>{number.format(count)}</span>}
+        </Link>;
+      })}
+    </nav>
+    {listing && <label className="e-arrivals-family">
+      <Copy fr="Famille" en="Category" />
+      <select value={selected} onChange={(event) => setParams(pathFor({ category: event.target.value, famille: "", page: 0 }))}>
+        <option value="">{lang === "fr" ? "Toutes les familles" : "All categories"}</option>
+        {listing.categories.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
+      </select>
+    </label>}
+    <State {...resource} error={error}>
+      {listing && <>
+        <p className="e-arrivals-count" role="status">{number.format(listing.meta.total)} <Copy fr="articles disponibles" en="available products" /></p>
+        {listing.data.length ? <CommercialRows rows={referenceRows(listing.data)} /> : <Empty />}
+        {(listing.meta.lastPage > 1 || page > 1) && <nav className="e-arrivals-pages" aria-label={lang === "fr" ? "Pages des arrivages" : "Arrival pages"}>
+          {page > 1 && <Link to={pagePath(Math.min(page - 1, listing.meta.lastPage))}><ArrowLeft size={16} aria-hidden="true" /><Copy fr="Précédente" en="Previous" /></Link>}
+          <span>{Math.min(page, listing.meta.lastPage)} / {listing.meta.lastPage}</span>
+          {page < listing.meta.lastPage && <Link to={pagePath(page + 1)}><Copy fr="Suivante" en="Next" /><ArrowRight size={16} aria-hidden="true" /></Link>}
+        </nav>}
+      </>}
+    </State>
+  </>;
 }
+
+function Offers() {
+  const resource = useResource("/produits/flash", true);
+  const now = useOfferClock(resource.data);
+  let rows = [], error = resource.error;
+  if (resource.data) {
+    try { rows = referenceRows(readMerchandising(resource.data, "offres").filter(raw => Date.parse(raw.offre.fin) > now)); }
+    catch (invalid) { error = invalid; }
+  }
+  return <State {...resource} error={error}>
+    {rows.length ? <>
+      <h2 className="e-flash-title"><Copy fr="Ventes flash" en="Flash sales" /></h2>
+      {rows.length >= 9
+        ? <ProductCarousel products={rows} label="Ventes flash / Flash sales" commercial flash rows={2} />
+        : <CommercialRows rows={rows} />}
+      <p className="e-commercial-terms">
+        <Copy fr="Prix détail par unité. Le prix barré est le tarif catalogue constaté sur une commande web livrée au cours des 30 derniers jours. Le prix est vérifié à la commande." en="Retail price per unit. A struck-through catalogue price was recorded on a web order delivered within the last 30 days. The price is checked when you order." />
+      </p>
+    </> : <Empty offers />}
+  </State>;
+}
+
 export default function Commercial() {
-  const mode = useLocation().pathname === "/offres" ? "offres" : "arrivages";
-  const offers = mode === "offres",
-    resource = useCommercial(mode);
-  return (
-    <>
-      <PageMeta />
-      <div className="e-wrap e-commercial-page">
-        <Crumbs
-          title={
-            <Copy
-              fr={offers ? "Offres" : "Arrivages"}
-              en={offers ? "Offers" : "Arrivals"}
-            />
-          }
-        />
-        <div className="e-page-lead">
-          <h1>
-            <Copy
-              fr={offers ? "Les offres du moment" : "Les derniers arrivages"}
-              en={offers ? "Current offers" : "Recent arrivals"}
-            />
-          </h1>
-          <p>
-            <Copy
-              fr={
-                offers
-                  ? "Une sélection des offres actives sur les pièces disponibles. Retrouvez le prix, la référence exacte et la date de fin sur chaque fiche."
-                  : "Une sélection des réceptions d’achat validées au cours des 30 derniers jours, pour les pièces encore disponibles."
-              }
-              en={
-                offers
-                  ? "A selection of active offers on available parts. Find the price, exact reference and end date on each product page."
-                  : "A selection of validated purchase receipts from the last 30 days for parts still available."
-              }
-            />
-          </p>
-        </div>
-        <State {...resource}>
-          {resource.rows.length ? (
-            <CommercialRows rows={resource.rows} mode={mode} />
-          ) : (
-            <div className="e-state">
-              <h2>
-                <Copy
-                  fr={
-                    offers
-                      ? "Aucune offre active pour le moment"
-                      : "Aucun arrivage disponible pour le moment"
-                  }
-                  en={
-                    offers
-                      ? "No active offers at the moment"
-                      : "No available arrivals at the moment"
-                  }
-                />
-              </h2>
-              <p>
-                <Copy
-                  fr="Les autres références restent accessibles dans le catalogue."
-                  en="Other products remain available in the catalogue."
-                />
-              </p>
-            </div>
-          )}
-        </State>
-        {!resource.loading && !resource.error && !resource.rows.length && (
-          <p className="e-commercial-empty">
-            <Copy
-              fr="Vous cherchez une pièce précise ? "
-              en="Looking for a specific part? "
-            />
-            <Link to="/catalogue">
-              <Copy fr="Consulter le catalogue" en="Browse the catalogue" />
-            </Link>{" "}
-            ·{" "}
-            <Link to="/contact">
-              <Copy fr="Demander conseil" en="Ask for advice" />
-            </Link>
-          </p>
-        )}
-        {offers && <OfferTerms />}
+  const offers = useLocation().pathname === "/offres";
+  return <>
+    <PageMeta />
+    <div className="e-wrap e-commercial-page">
+      <Crumbs title={<Copy fr={offers ? "Offres" : "Arrivages"} en={offers ? "Offers" : "Arrivals"} />} />
+      <div className="e-page-lead">
+        <h1><Copy fr={offers ? "Les offres du moment" : "Les derniers arrivages"} en={offers ? "Current offers" : "Recent arrivals"} /></h1>
+        <p><Copy fr={offers ? "Retrouvez les offres actives et leur date de fin." : "Nouvelles références et réapprovisionnements disponibles à la commande."}
+          en={offers ? "See active offers and when they end." : "New and restocked products available to order."} /></p>
       </div>
-      <Footer />
-    </>
-  );
+      {offers ? <Offers /> : <Arrivals />}
+    </div>
+    <Footer />
+  </>;
 }

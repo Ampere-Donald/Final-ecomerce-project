@@ -172,6 +172,13 @@ export class ProduitController {
     return (await this.produitService.findPopulaires()).map(p => masquerCouts(p, now));
   }
 
+  @Get('arrivages/page')
+  async listArrivals(@Query() query: Record<string, string>) {
+    const now = new Date();
+    const result = await this.produitService.listArrivals(query, now);
+    return { ...result, data: result.data.map(p => masquerCouts(p, now)) };
+  }
+
   @Get('arrivages')
   async findArrivages() {
     const now = new Date();

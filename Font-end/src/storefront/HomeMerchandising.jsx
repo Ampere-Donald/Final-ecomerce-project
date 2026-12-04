@@ -12,7 +12,7 @@ import { readMerchandising } from "./offerData";
 import { adaptProduct } from "./productData";
 import useOfferClock from "./useOfferClock";
 import ProjectTeaser from "./ProjectTeaser";
-import BannerRotator from "./BannerRotator";
+import { arrivalsPath, readArrivals } from "./arrivalsData";
 import "./merchandising.css";
 function ShelfCarousel(props) {
   return <Suspense fallback={<div className="e-state" role="status"><Copy fr="Chargement des produits…" en="Loading products…" /></div>}><ProductCarousel {...props} /></Suspense>;
@@ -51,24 +51,25 @@ function Collection({ config }) {
     <State {...state} retry={() => { setState(previous => ({ ...previous, error: null, loading: true })); setAttempt(n => n+1); }}><ShelfCarousel products={state.rows} label={title} /></State>
   </section>;
 }
-function CommercialCollection({ mode }) {
+export function CommercialCollection({ mode }) {
   const { lang } = useI18n();
   const [data, setData] = useState(null);
   const now = useOfferClock(data);
   useEffect(() => {
     let active = true;
-    publicCollectionGet("/produits/" + (mode === "offres" ? "flash" : "arrivages")).then(data => {
-      readMerchandising(data, mode);
-      if (active) setData(data);
+    const path = mode === "offres" ? "/produits/flash" : arrivalsPath({ limit: 32 });
+    publicCollectionGet(path).then(data => {
+      const list = mode === "offres" ? readMerchandising(data, mode) : readArrivals(data).data;
+      if (active) setData(list);
     }).catch(() => { if (active) setData([]); });
     return () => { active = false; };
   }, [mode]);
   const rows = (data || []).filter(p => mode !== "offres" || Date.parse(p.offre.fin) > now).map(p => ({ ...adaptProduct(p, resolveImageUrl), arrivalDate: p.arrivageAt }));
   if (!rows.length) return null;
-  const title = mode === "offres" ? ["Offres du moment", "Current offers"] : ["Nouveaux arrivages", "New arrivals"];
+  const title = mode === "offres" ? ["Ventes flash", "Flash sales"] : ["Nouveaux arrivages", "New arrivals"];
   return <section className="e-section e-merch-collection e-commercial-teaser" data-collection={mode}>
-    <div className="e-section-head"><div><h2>{title[lang === "fr" ? 0 : 1]}</h2><p><Copy fr={mode === "offres" ? "Des offres actives, à vérifier sur chaque fiche." : "Les dernières réceptions validées, disponibles en boutique."} en={mode === "offres" ? "Active offers. Check each product page for terms." : "Recent validated receipts, available at the shop."} /></p></div><Link to={"/" + mode}><Copy fr="Voir tous les produits" en="View all products" /><ArrowRight size={17} /></Link></div>
-    <ShelfCarousel products={rows} label={title[lang === "fr" ? 0 : 1]} arrival={mode === "arrivages"} />
+    <div className="e-section-head"><div><h2>{title[lang === "fr" ? 0 : 1]}</h2><p><Copy fr={mode === "offres" ? "Des offres actives, à vérifier sur chaque fiche." : "Nos nouveautés et réapprovisionnements disponibles à la commande."} en={mode === "offres" ? "Active offers. Check each product page for terms." : "New and restocked items available to order."} /></p></div><Link to={"/" + mode}><Copy fr="Voir tous les produits" en="View all products" /><ArrowRight size={17} /></Link></div>
+    <ShelfCarousel products={rows} label={title[lang === "fr" ? 0 : 1]} commercial flash={mode === "offres"} rows={mode === "offres" && rows.length >= 9 ? 2 : 1} />
   </section>;
 }
 export function MerchBanner({ workshop = false }) {
@@ -96,9 +97,8 @@ export function StoreReassurance() {
 }
 export default function HomeMerchandising() {
   return <>
-    <BannerRotator slides={[<MerchBanner key="parts" />, <MerchBanner workshop key="tools" />]} />
-    {homeCollections.map((config,index) => <div key={config.id}>{index === 5 && <BannerRotator initial={1} slides={[<MerchBanner key="parts" />, <MerchBanner workshop key="tools" />]} />}<Progressive><Collection config={config} /></Progressive></div>)}
-    <Progressive><CommercialCollection mode="arrivages" /><CommercialCollection mode="offres" /><ProjectTeaser /></Progressive>
+    {homeCollections.map((config,index) => <div key={config.id}>{index === 5 && <MerchBanner workshop />}<Progressive><Collection config={config} /></Progressive></div>)}
+    <Progressive><ProjectTeaser /></Progressive>
     <StoreReassurance />
   </>;
 }

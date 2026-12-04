@@ -60,3 +60,17 @@
     gap: 12px;
   }
 }
+
+.e-arrivals-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.e-arrivals-tabs a,.e-arrivals-pages a{display:inline-flex;align-items:center;min-height:44px;gap:7px;padding:8px 12px;border:1px solid #d9e4ed;border-radius:9px;color:#164d78;font-weight:650}
+.e-arrivals-tabs a[aria-current="page"]{color:#fff;background:#075bb9;border-color:#075bb9}
+.e-arrivals-tabs span{font-size:12px;font-variant-numeric:tabular-nums}
+.e-arrivals-family{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:650}
+.e-arrivals-family select{min-height:44px;max-width:min(280px,calc(100vw - 110px));border:1px solid #cbdce9;border-radius:8px;background:#fff;color:#17374e;padding:5px 10px}
+.e-arrivals-count{font-size:14px;color:#405d74;margin:14px 0 0}
+.e-arrivals-count+.e-commercial-grid{margin-top:12px}
+.e-arrivals-pages{display:flex;align-items:center;justify-content:center;gap:12px;margin:24px 0;color:#183c57}
+.e-commercial-no-results{padding:24px;background:#f1f6fa;border:1px solid #dae6ed;border-radius:12px;display:flex;align-items:center;flex-wrap:wrap;gap:15px}
+.e-commercial-no-results h2{font-size:20px;margin:0;width:100%}
+.e-flash-title{font-size:23px;color:#183c57;margin:16px 0}
+.e-offer-countdown{font-variant-numeric:tabular-nums;color:#785318;font-weight:650}

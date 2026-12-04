@@ -11,6 +11,8 @@ import { createReadStream, existsSync, promises as fsPromises } from 'fs';
 import { join, basename } from 'path';
 import { addSellableStock } from 'src/ticket-vente/ticket-stock.util';
 import { cataloguePricing, validateCataloguePromotion } from '../pricing/catalogue-price';
+import { publicArrivals } from './public-arrivals';
+import { withWebOfferReferences } from '../pricing/web-offer-reference';
 import { hasWebPrice, webListingCondition, webListingWhere } from '../pricing/web-listing';
 import { publicCatalogue, publicPriceMetadata } from './public-catalogue';
 import { documentedSearchValuesSql } from './documented-search';
@@ -304,7 +306,8 @@ export class ProduitService {
       orderBy: { dateAjout: 'desc' },
       take: 100,
     });
-    return (await addSellableStock(this.db as any, products)).filter(p => p.quantiteDisponibleVente > 0 && cataloguePricing(p, now).offre).slice(0, 20);
+    const offers = (await addSellableStock(this.db as any, products)).filter(p => p.quantiteDisponibleVente > 0 && cataloguePricing(p, now).offre).slice(0, 20);
+    return withWebOfferReferences(this.db, offers, now);
   }
 
   async findPopulaires() {
@@ -315,6 +318,10 @@ export class ProduitService {
       take: 20,
     });
     return (await addSellableStock(this.db as any, products)).filter(p => p.quantiteDisponibleVente > 0);
+  }
+
+  listArrivals(query: Parameters<typeof publicArrivals>[1], now: Date) {
+    return publicArrivals(this.db, query, now);
   }
 
   async findArrivages() {
@@ -535,7 +542,8 @@ export class ProduitService {
       throw new NotFoundException(`Produit avec l'id ${id} non trouvé`);
     }
     const documents: any[] = await this.db.$queryRawUnsafe('SELECT published_content FROM product_documentary WHERE product_id=$1',id);
-    return (await addSellableStock(this.db as any, [{...produit, documentaryPublished: documents[0]?.published_content || null}]))[0];
+    const rows = await addSellableStock(this.db, [{ ...produit, documentaryPublished: documents[0]?.published_content || null }]);
+    return (await withWebOfferReferences(this.db, rows, new Date()))[0];
   }
 
   async findByCode(codeFamille: string, code: string) {

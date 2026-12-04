@@ -1,5 +1,6 @@
 import EquivalenceEntry from "./EquivalenceEntry";
-import HomeMerchandising from "./HomeMerchandising";
+import HomeMerchandising, { CommercialCollection } from "./HomeMerchandising";
+import ArrivalCampaign, { CampaignLinks } from "./ArrivalCampaign";
 import "./home-hero.css";
 import HomeSelection from "./HomeSelection";
 import { Link } from "react-router-dom";
@@ -26,6 +27,7 @@ export default function Home() {
     <>
       <PageMeta />
       <div className="e-wrap e-home">
+        <CampaignLinks />
         <section className="e-commerce-hero" aria-labelledby="home-hero-title">
           <picture className="e-hero-picture">
             {/* Keep the same scene/crop; dense mobile screens retain the existing 1440px image. */}
@@ -48,6 +50,9 @@ export default function Home() {
             <Link className="e-hero-float e-hero-float-cables" to="/catalogue?search=câble"><img src="/design-e/hero-wire-v2-192.webp" width="72" height="72" alt="" /><div><strong><Copy fr="Câbles & connectique" en="Cables & connectors" /></strong><span><Copy fr="Voir la sélection" en="Explore the selection" /><ArrowRight size={16} /></span></div></Link>
           </div>
         </section>
+        <ArrivalCampaign />
+        <CommercialCollection mode="arrivages" />
+        <CommercialCollection mode="offres" />
         <nav className="e-visual-families" aria-label="Catégories / Categories">
           {families.map(([fr, en, image, q, detailFr, detailEn]) => (
             <Link className="e-visual-family" key={fr} to={"/catalogue" + (q ? "?search=" + encodeURIComponent(q) : "")}>

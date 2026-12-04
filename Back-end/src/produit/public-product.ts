@@ -47,6 +47,8 @@ export function masquerCouts(p: any, now = new Date(), publicView = true): any {
       for (const key of ['prixDemiGros', 'prixGros', 'quantiteGros', 'prixPromo', 'finPromo'])
         delete copie[key];
     }
+    if (pricing.offre && copie.webOfferReferenceAt instanceof Date)
+      Object.assign(pricing.offre, { referenceAt: copie.webOfferReferenceAt.toISOString() });
     delete copie.prixWeb;
     copie.documentationProduit = publicContent(copie.documentaryPublished, copie);
     delete copie.documentaryPublished;
@@ -63,5 +65,6 @@ export function masquerCouts(p: any, now = new Date(), publicView = true): any {
       copie.quantiteStock = copie.quantiteDisponibleVente;
     delete copie.quantiteReservee;
   }
+  delete copie.webOfferReferenceAt;
   return { ...copie, ...pricing };
 }
