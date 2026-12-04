@@ -28,6 +28,7 @@ import { OptionalAdminAuthGuard } from '../admin-auth/optional-admin-auth.guard'
 import { RolesGuard } from '../admin-auth/roles.guard';
 import { Roles } from '../admin-auth/roles.decorator';
 import { masquerCouts } from './public-product';
+import { isPublicProduct } from '../pricing/web-listing';
 
 const peutVoirCouts = (user: any): boolean =>
   !!user && user.role === 'SUPER_ADMIN';
@@ -272,7 +273,7 @@ export class ProduitController {
   @Get(':id')
   async findOne(@Request() req: any, @Param('id', ParseUUIDPipe) id: string) {
     const produit = await this.produitService.findOne(id);
-    if (!produit.estActif && !req.user) {
+    if (!req.user && !isPublicProduct(produit)) {
       throw new NotFoundException(`Produit avec l'id ${id} non trouvé`);
     }
     return peutVoirCouts(req.user) ? produit : masquerCouts(produit, new Date(), !req.user);

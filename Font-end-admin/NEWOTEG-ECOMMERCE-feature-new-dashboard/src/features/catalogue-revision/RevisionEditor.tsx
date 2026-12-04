@@ -549,6 +549,12 @@ export function RevisionEditor({
           </p>
         </div>
       </div>
+      {p.prixWeb && !p.estActif && !p.desactiveLe ? (
+        <p className="revision-panel text-sm text-indigo-900">
+          <strong>Site uniquement · {money(p.prixWeb)}</strong>
+          <span className="block mt-1 text-slate-600">Les tarifs ci-dessous concernent le comptoir.</span>
+        </p>
+      ) : null}
       <div className="revision-panel space-y-3">
         <p className="text-sm font-semibold">État de la fiche</p>
         <div className="revision-status-grid">

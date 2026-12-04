@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { ProduitService } from '../produit/produit.service';
 import { CategorieService } from '../categorie/categorie.service';
 import { masquerCouts } from '../produit/public-product';
+import { isPublicProduct, webListingWhere } from '../pricing/web-listing';
 import { loadCatalogueRuntime } from './catalogue-runtime';
 import type { CatalogueRuntime } from './catalogue-runtime';
 import { DatabaseService } from '../database/database.service';
@@ -58,7 +59,7 @@ export class StorefrontRenderingService {
     try { id = this.runtime.parseProductRequest(url).id; }
     catch { throw new BadRequestException('Adresse de produit invalide.'); }
     const product = await this.produits.findOne(id);
-    if (product.estActif !== true) throw new NotFoundException('Produit introuvable.');
+    if (!isPublicProduct(product)) throw new NotFoundException('Produit introuvable.');
     const now = new Date();
     const wire = JSON.stringify(masquerCouts(product, now, true));
     if (Buffer.byteLength(wire) > 384 * 1024) throw new ServiceUnavailableException('Fiche trop volumineuse.');
@@ -73,7 +74,7 @@ export class StorefrontRenderingService {
     if (renderer !== this.runtime.rendererId) throw new ConflictException('Versions de sitemap différentes.');
     // A single bounded projection avoids prices, supplier data, reservations
     // and the large attribute joins required for a commercial product response.
-    const rows = await this.database.produit.findMany({ where: { estActif: true },
+    const rows = await this.database.produit.findMany({ where: webListingWhere,
       select: { id: true, nomProduit: true, categorieId: true, sousCategorieId: true },
       orderBy: { id: 'asc' }, take: 49001 });
     if (rows.length > 49000) throw new ServiceUnavailableException('Le sitemap doit être partitionné.');

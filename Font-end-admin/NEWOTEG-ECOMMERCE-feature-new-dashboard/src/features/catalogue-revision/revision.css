@@ -27,7 +27,7 @@ button.revision-category-option:hover { background: #eef2ff; border-color: #818c
 .revision-image-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .revision-image-comparison img { max-width: 100%; height: 100px; object-fit: contain; }
 .catalogue-editor .revision-panel > .space-y-4 + .space-y-4 { border-top: 1px solid #e2e8f0; padding-top: 20px; }
-@media (min-width: 768px) { .catalogue-revision .revision-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .catalogue-revision .revision-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .catalogue-revision .text-slate-500,
 .catalogue-editor .text-slate-500 {
   color: #475569;

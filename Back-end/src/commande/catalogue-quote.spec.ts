@@ -19,6 +19,17 @@ const database = (value: any = product) => ({
   $queryRawUnsafe: jest.fn().mockResolvedValue([]),
 });
 describe('Catalogue order quote', () => {
+  it('allows a web-only product through checkout at its dedicated price until withdrawn', async () => {
+    const webOnly = { ...product, estActif: false, prixWeb: 2700, desactiveLe: null };
+    const lines = [{ produitId: 'p1', quantite: 2 }];
+    await expect(quoteCatalogue(database(webOnly), lines)).resolves.toMatchObject({
+      montantArticles: 5400,
+      lignes: [{ prixUnitaire: 2700, sousTotal: 5400 }],
+    });
+    await expect(quoteCatalogue(database({ ...webOnly, desactiveLe: new Date() }), lines))
+      .rejects.toThrow(NotFoundException);
+  });
+
   it('excludes active shop reservations and locks stock and price before order reads', async () => {
     const db = database();
     db.ligneTicket.groupBy.mockResolvedValue([

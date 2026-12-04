@@ -10,6 +10,11 @@ const product = {
   finPromo: '2026-10-02T11:00:00Z',
 };
 describe('Web catalogue price policy', () => {
+  it('keeps the website price independent of the store price and promotion', () => {
+    expect(cataloguePricing({ ...product, prixWeb: 23800, prixDetail: 26000, prixPromo: 24000 }, now))
+      .toEqual({ prixPublic: 23800, offre: null });
+  });
+
   it('applies a dated lower offer and keeps the current catalogue reference separate', () => {
     expect(cataloguePricing(product, now)).toEqual({
       prixPublic: 3000,

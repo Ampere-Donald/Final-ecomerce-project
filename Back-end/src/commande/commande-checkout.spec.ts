@@ -84,7 +84,11 @@ describe('Checkout transaction and ownership', () => {
     ).toBe(product.nomProduit);
     expect(tx.produit.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'p1', estActif: true, quantiteStock: { gte: 1 } },
+        where: {
+          id: 'p1',
+          OR: [{ estActif: true }, { prixWeb: { gt: 0 }, desactiveLe: null }],
+          quantiteStock: { gte: 1 },
+        },
       }),
     );
   });

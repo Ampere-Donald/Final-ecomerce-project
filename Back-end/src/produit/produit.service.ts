@@ -11,6 +11,7 @@ import { createReadStream, existsSync, promises as fsPromises } from 'fs';
 import { join, basename } from 'path';
 import { addSellableStock } from 'src/ticket-vente/ticket-stock.util';
 import { cataloguePricing, validateCataloguePromotion } from '../pricing/catalogue-price';
+import { hasWebPrice, webListingCondition, webListingWhere } from '../pricing/web-listing';
 import { publicCatalogue, publicPriceMetadata } from './public-catalogue';
 import { documentedSearchValuesSql } from './documented-search';
 import {
@@ -98,6 +99,7 @@ export class ProduitService {
     categoryId: string | undefined,
     inStock: boolean | undefined,
     limit: number,
+    publicView = false,
   ): Promise<string[]> {
     const normalizedQuery = normalizeSalesSearch(query);
     if (normalizedQuery.length < 2) return [];
@@ -122,7 +124,7 @@ export class ProduitService {
           WHERE ${normalizedSearchSql('documented.valeur')} = $1::text OR btrim(documented.valeur) ~* $5::text
         ) AS technical
         WHERE ($2::text IS NULL OR p.id_categorie = $2::text)
-          AND p.est_actif = TRUE
+          AND ${publicView ? webListingCondition : 'p.est_actif = TRUE'}
           AND ($3::boolean = FALSE OR p.quantite_stock > 0)
           AND (n.marking_exact OR technical.reference_exact OR technical.alias_exact OR NOT EXISTS (
             SELECT 1
@@ -307,7 +309,7 @@ export class ProduitService {
 
   async findPopulaires() {
     const products = await this.db.produit.findMany({
-      where: { isPopulaire: true, estActif: true, quantiteStock: { gt: 0 } },
+      where: { isPopulaire: true, ...webListingWhere, quantiteStock: { gt: 0 } },
       include: { categorie: true },
       orderBy: { dateAjout: 'desc' },
       take: 20,
@@ -323,7 +325,7 @@ export class ProduitService {
       where: {
         quantite: { gt: 0 },
         achat: { statutAchat: 'VALIDE', validatedAt: { gte: since, lte: now } },
-        produit: { estActif: true, quantiteStock: { gt: 0 } },
+        produit: { ...webListingWhere, quantiteStock: { gt: 0 } },
       },
       select: { achat: { select: { validatedAt: true } }, produit: { include: { categorie: true } } },
       orderBy: { achat: { validatedAt: 'desc' } },
@@ -356,7 +358,7 @@ export class ProduitService {
       const search = String(params.search || '').trim().slice(0, 120);
       const candidateLimit = Number.isFinite(params.limit) ? Math.min(80, Math.max(1, Math.floor(params.limit!)) * 2) : 80;
       const candidates = params.salesSearch && search
-        ? await this.findSalesSearchCandidateIds(search, params.categoryId, params.inStock, candidateLimit)
+        ? await this.findSalesSearchCandidateIds(search, params.categoryId, params.inStock, candidateLimit, true)
         : undefined;
       return publicCatalogue(this.db, params, params.publicPricingAt, candidates);
     }
@@ -606,8 +608,14 @@ export class ProduitService {
 
     const { categorieId, prixRevisionAttendue, classementRevisionAttendue, ...rest } = updateProduitDto;
     const where: any = { id };
+    const storePricingChanged = ['prixDetail', 'prixDemiGros', 'prixGros', 'prixPromo', 'finPromo', 'quantiteGros']
+      .some(key => rest[key] !== undefined);
+    if (rest.estActif === true && existing.estActif === false && hasWebPrice(existing) &&
+        (existing.prixVerifieRevision == null || existing.prixVerifieRevision !== existing.prixRevision || storePricingChanged)) {
+      throw new ConflictException('Vérifiez le prix comptoir dans la révision du catalogue avant de rendre cet article vendable en boutique.');
+    }
     if (actor && ['ADMIN', 'SUPER_ADMIN'].includes(actor.role)) {
-      if (['prixDetail', 'prixDemiGros', 'prixGros', 'prixPromo', 'finPromo', 'quantiteGros'].some(key => rest[key] !== undefined)) {
+      if (storePricingChanged) {
         if (prixRevisionAttendue === undefined) throw new ConflictException('Rechargez la fiche avant de modifier les prix.');
         where.prixRevision = prixRevisionAttendue;
       }
@@ -621,6 +629,8 @@ export class ProduitService {
       ...rest,
       version: { increment: 1 },
     };
+    if (hasWebPrice(existing) && rest.estActif !== undefined)
+      updateData.desactiveLe = rest.estActif ? null : new Date();
     if (updateData.code !== undefined) updateData.code = updateData.code.trim() || null;
     if (updateData.codeFamille !== undefined) updateData.codeFamille = updateData.codeFamille.trim() || null;
     this.retirerPrixSiNonSuperAdmin(updateData, actor);
