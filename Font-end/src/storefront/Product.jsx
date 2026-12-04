@@ -12,7 +12,6 @@ import { formatFCFA } from "../utils/formatFCFA";
 import { adaptProduct, canBuy, stockState } from "./productData";
 import useResource from "./useResource";
 import {
-  Card,
   Copy,
   Crumbs,
   Photo,
@@ -25,6 +24,7 @@ import ProductAdvice from "./ProductAdvice";
 import { ReceptionSummary } from "./ReceptionChoice";
 import ComparisonAction, { ComparisonLink } from "./ComparisonAction";
 import OfferDetails from "./OfferDetails";
+import ProductCarousel from "./ProductCarousel";
 import useOfferClock from "./useOfferClock";
 import ProductReviews from "./ProductReviews";
 import TechnicalSource from "./TechnicalSource";
@@ -44,7 +44,7 @@ function Detail({ product }) {
   const { lang } = useI18n();
   useJourneyObservation("FICHE_OUVERTE", Boolean(product.id), product.id, lang);
   const related = useResource(
-    "/produits?limit=5" +
+    "/produits?limit=9" +
       (product.categoryId
         ? "&categoryId=" + encodeURIComponent(product.categoryId)
         : ""),
@@ -53,7 +53,7 @@ function Detail({ product }) {
     Array.isArray(related.data) ? related.data : related.data?.data || []
   )
     .filter((p) => p.id !== product.id)
-    .slice(0, 4);
+    .slice(0, 8);
   const buy = canBuy(product);
   const stock = stockState(product);
   const name =
@@ -265,14 +265,11 @@ function Detail({ product }) {
                 en="Compare specifications: these products are not guaranteed equivalents."
               />
             </p>
-            <div className="e-product-grid">
-              {relatedRows.map((raw) => (
-                <Card
-                  key={raw.id}
-                  product={adaptProduct(raw, resolveImageUrl)}
-                />
-              ))}
-            </div>
+            <ProductCarousel
+              products={relatedRows.map(raw => adaptProduct(raw, resolveImageUrl))}
+              label={lang === "fr" ? "Dans la même famille" : "In the same category"}
+              compare
+            />
           </section>
         )}
       </div>

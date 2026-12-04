@@ -114,7 +114,7 @@ function Offers() {
     {rows.length ? <>
       <h2 className="e-flash-title"><Copy fr="Ventes flash" en="Flash sales" /></h2>
       {rows.length >= 9
-        ? <ProductCarousel products={rows} label="Ventes flash / Flash sales" commercial flash rows={2} />
+        ? <ProductCarousel products={rows} label="Ventes flash / Flash sales" flash rows={2} />
         : <CommercialRows rows={rows} />}
       <p className="e-commercial-terms">
         <Copy fr="Prix détail par unité. Le prix barré est le tarif catalogue constaté sur une commande web livrée au cours des 30 derniers jours. Le prix est vérifié à la commande." en="Retail price per unit. A struck-through catalogue price was recorded on a web order delivered within the last 30 days. The price is checked when you order." />

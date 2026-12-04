@@ -3,9 +3,11 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import { useMotionPreferences } from "./motionPreferences";
 
-const dwellMs = 3500, transitionMs = 800;
+import { bannerCycle, bannerTransition } from "./retailMotion";
 
-export default function BannerRotator({ slides }) {
+const firstDelay = bannerCycle - bannerTransition;
+
+export default function BannerRotator({ slides, label, className = "" }) {
   const root = useRef(null), touch = useRef(null), lastMove = useRef(0);
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -35,7 +37,7 @@ export default function BannerRotator({ slides }) {
   }, []);
   useEffect(() => {
     if (!running) return;
-    const delay = Math.max(dwellMs, lastMove.current + transitionMs + dwellMs - Date.now());
+    const delay = Math.max(firstDelay, lastMove.current + bannerCycle - Date.now());
     const timer = setTimeout(() => {
       lastMove.current = Date.now();
       setActive(i => (i + 1) % slides.length);
@@ -47,8 +49,8 @@ export default function BannerRotator({ slides }) {
     lastMove.current = Date.now();
     setActive((index + slides.length) % slides.length);
   }
-  return <section ref={root} className="e-banner-rotator" data-rotation={running ? "running" : "paused"}
-    role="region" aria-roledescription={tr("carrousel", "carousel")} aria-label={tr("Arrivages à la une", "Featured arrivals")}
+  return <section ref={root} className={`e-banner-rotator ${className}`} data-rotation={running ? "running" : "paused"}
+    role="region" aria-roledescription={tr("carrousel", "carousel")} aria-label={label || tr("Arrivages à la une", "Featured arrivals")}
     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
     onFocusCapture={() => setFocused(true)}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
@@ -68,7 +70,7 @@ export default function BannerRotator({ slides }) {
     }}
     onTouchCancel={() => { touch.current = null; setTouching(false); }}>
     <div className="e-banner-window">
-      <div className="e-banner-slides" style={{ "--e-banner-active": active }} aria-live={running ? "off" : "polite"}>
+      <div className="e-banner-slides" style={{ "--e-banner-active": active, "--e-banner-duration": `${bannerTransition}ms` }} aria-live={running ? "off" : "polite"}>
         {slides.map((slide, i) => <div key={slide.key ?? i} className="e-banner-slide"
           aria-hidden={i !== active} inert={i !== active} role="group" aria-label={`${i + 1} / ${slides.length}`}>{slide}</div>)}
       </div>

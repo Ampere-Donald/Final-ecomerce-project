@@ -12,6 +12,7 @@ import { readMerchandising } from "./offerData";
 import { adaptProduct } from "./productData";
 import useOfferClock from "./useOfferClock";
 import ProjectTeaser from "./ProjectTeaser";
+import BannerRotator from "./BannerRotator";
 import { arrivalsPath, readArrivals } from "./arrivalsData";
 import "./merchandising.css";
 function ShelfCarousel(props) {
@@ -69,10 +70,10 @@ export function CommercialCollection({ mode }) {
   const title = mode === "offres" ? ["Ventes flash", "Flash sales"] : ["Nouveaux arrivages", "New arrivals"];
   return <section className="e-section e-merch-collection e-commercial-teaser" data-collection={mode}>
     <div className="e-section-head"><div><h2>{title[lang === "fr" ? 0 : 1]}</h2><p><Copy fr={mode === "offres" ? "Des offres actives, à vérifier sur chaque fiche." : "Nos nouveautés et réapprovisionnements disponibles à la commande."} en={mode === "offres" ? "Active offers. Check each product page for terms." : "New and restocked items available to order."} /></p></div><Link to={"/" + mode}><Copy fr="Voir tous les produits" en="View all products" /><ArrowRight size={17} /></Link></div>
-    <ShelfCarousel products={rows} label={title[lang === "fr" ? 0 : 1]} commercial flash={mode === "offres"} rows={mode === "offres" && rows.length >= 9 ? 2 : 1} />
+    <ShelfCarousel products={rows} label={title[lang === "fr" ? 0 : 1]} flash={mode === "offres"} rows={mode === "offres" && rows.length >= 9 ? 2 : 1} />
   </section>;
 }
-export function MerchBanner({ workshop = false }) {
+function MerchBanner({ workshop = false }) {
   const [categories, setCategories] = useState([]);
   useEffect(() => { let active = true; publicCollectionGet("/categories").then(data => { if (active) setCategories(data); }).catch(() => {}); return () => { active = false; }; }, []);
   const main = workshop ? "category-v2-tools" : "category-v2-components";
@@ -96,8 +97,15 @@ export function StoreReassurance() {
   ].map(([Icon, fr, en, detailFr, detailEn, href]) => <Link key={fr} to={href}>{createElement(Icon, { size: 24, "aria-hidden": true })}<strong><Copy fr={fr} en={en} /></strong><span><Copy fr={detailFr} en={detailEn} /></span></Link>)}</div></section>;
 }
 export default function HomeMerchandising() {
+  const { lang } = useI18n();
   return <>
-    {homeCollections.map((config,index) => <div key={config.id}>{index === 5 && <MerchBanner workshop />}<Progressive><Collection config={config} /></Progressive></div>)}
+    {homeCollections.map(config => <div key={config.id} data-merch-slot={config.id}>
+      {config.id === "tools" && <Progressive>
+        <BannerRotator className="e-editorial-rotator" label={lang === "fr" ? "Univers NEWOTEG" : "Explore NEWOTEG"}
+          slides={[<MerchBanner key="atelier" workshop />, <MerchBanner key="composants" />]} />
+      </Progressive>}
+      <Progressive><Collection config={config} /></Progressive>
+    </div>)}
     <Progressive><ProjectTeaser /></Progressive>
     <StoreReassurance />
   </>;

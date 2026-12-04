@@ -3,6 +3,9 @@ import HomeMerchandising, { CommercialCollection } from "./HomeMerchandising";
 import ArrivalCampaign, { CampaignLinks } from "./ArrivalCampaign";
 import "./home-hero.css";
 import HomeSelection from "./HomeSelection";
+import HomeHeroHighlights from "./HomeHeroHighlights";
+import ProductRail from "./ProductRail";
+import { useI18n } from "../context/I18nContext";
 import { Link } from "react-router-dom";
 import PageMeta from "./PageMeta";
 import {
@@ -15,6 +18,7 @@ import { Copy } from "./Elements";
 import Footer from "./Footer";
 
 export default function Home() {
+  const { lang } = useI18n();
   const families = [
     ["Câbles & connectique", "Cables & connectors", "/design-e/category-v2-cables.webp", "câble", "Fils, câbles et connecteurs", "Wires, cables and connectors"],
     ["Alimentation", "Power supplies", "/design-e/category-v2-power.webp", "alimentation", "Modules et chargeurs", "Modules and chargers"],
@@ -45,15 +49,13 @@ export default function Home() {
             <Link className="e-hero-advice" to="/contact"><MessageCircle size={17} /><Copy fr="Un doute sur une pièce ? Demandez conseil" en="Unsure about a part? Ask for advice" /></Link>
           </div>
           <div className="e-hero-products">
-
-            <Link className="e-hero-float e-hero-float-power" to="/catalogue?search=alimentation"><img src="/design-e/category-v2-power.webp" width="72" height="72" alt="" /><div><strong><Copy fr="Alimentation" en="Power supplies" /></strong><span><Copy fr="Modules et chargeurs" en="Modules and chargers" /><ArrowRight size={16} /></span></div></Link>
-            <Link className="e-hero-float e-hero-float-cables" to="/catalogue?search=câble"><img src="/design-e/hero-wire-v2-192.webp" width="72" height="72" alt="" /><div><strong><Copy fr="Câbles & connectique" en="Cables & connectors" /></strong><span><Copy fr="Voir la sélection" en="Explore the selection" /><ArrowRight size={16} /></span></div></Link>
+            <HomeHeroHighlights />
           </div>
         </section>
         <ArrivalCampaign />
         <CommercialCollection mode="arrivages" />
         <CommercialCollection mode="offres" />
-        <nav className="e-visual-families" aria-label="Catégories / Categories">
+        <ProductRail className="e-visual-families" label={lang === "fr" ? "Catégories" : "Categories"}>
           {families.map(([fr, en, image, q, detailFr, detailEn]) => (
             <Link className="e-visual-family" key={fr} to={"/catalogue" + (q ? "?search=" + encodeURIComponent(q) : "")}>
               <img src={image} alt="" width="72" height="72" loading="lazy" />
@@ -61,7 +63,7 @@ export default function Home() {
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           ))}
-        </nav>
+        </ProductRail>
         <EquivalenceEntry illustrated />
         <HomeSelection />
         <HomeMerchandising />

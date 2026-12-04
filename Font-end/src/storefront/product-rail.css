@@ -14,7 +14,7 @@
 .e-product-rail .e-product-rail-track:focus-visible{outline:3px solid #075bb9;outline-offset:2px}
 @media(min-width:761px) and (max-width:1199px){.e-product-rail{--rail-columns:3}}
 @media(max-width:760px){
- .e-product-rail{--rail-columns:2;--rail-gap:10px}
+ .e-product-rail{--rail-columns:2.13;--rail-gap:10px}
  .e-product-rail .e-selection-photo,
  .e-product-rail .e-home-product-photo{height:140px;padding:10px 8px 4px}
  .e-product-rail .e-selection-body,
@@ -44,5 +44,4 @@
 @media(max-width:360px){.e-product-rail{--rail-gap:8px}.e-product-rail .e-selection-body,.e-product-rail .e-home-product-body{padding:8px}.e-product-rail .e-selection-card .e-price,.e-product-rail .e-product-card .e-price{font-size:17px}}
 
 .e-product-rail.is-double .e-product-rail-track{grid-template-rows:repeat(2,auto);row-gap:12px}
-@media(max-width:760px){.e-product-rail.e-commercial-rail{--rail-columns:2.13}}
 @media(min-width:1200px){.e-product-rail.is-double{--rail-columns:4}}
