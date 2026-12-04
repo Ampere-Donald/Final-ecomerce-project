@@ -2,10 +2,10 @@ import { Children, useEffect, useId, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
 import { useMotionPreferences } from './motionPreferences';
+import { doubleShelfDelay, shelfDelay } from './retailMotion';
 import './product-rail.css';
 
-const dwellMs = 6500;
-export default function ProductRail({ children, label, trackClass = '', commercial = false, rows = 1 }) {
+export default function ProductRail({ children, label, trackClass = '', className = '', rows = 1 }) {
   const root = useRef(null), track = useRef(null), release = useRef(null), id = useId();
   const items = Children.toArray(children), count = items.length;
   const { lang } = useI18n();
@@ -19,8 +19,8 @@ export default function ProductRail({ children, label, trackClass = '', commerci
   const [position, setPosition] = useState({ start: true, end: true, first: 1, last: count });
   const allowed = motion.ready && !motion.reduced && !motion.paused;
   const running = allowed && playing && visible && !hidden && !hovered && !focused && !interacting
-    && (!position.end || (commercial && !position.start));
-  const delay = commercial ? (rows === 2 ? 3500 : 2500) : dwellMs;
+    && !(position.start && position.end);
+  const delay = rows === 2 ? doubleShelfDelay : shelfDelay;
   const tr = (fr, en) => lang === 'fr' ? fr : en;
   function halt() {
     const node = track.current;
@@ -32,10 +32,9 @@ export default function ProductRail({ children, label, trackClass = '', commerci
     release.current = setTimeout(() => setInteracting(false), 280);
   }
   useEffect(() => () => clearTimeout(release.current), []);
-  function move(direction, automatic = false) {
+  function move(direction) {
     const node = track.current, card = node?.firstElementChild;
     if (!card) return;
-    if (!automatic && !commercial) pause();
     const style = getComputedStyle(node);
     const gap = parseFloat(style.columnGap) || parseFloat(style.gridColumnGap) || 0;
     const step = card.getBoundingClientRect().width + gap;
@@ -70,38 +69,40 @@ export default function ProductRail({ children, label, trackClass = '', commerci
   useEffect(() => {
     const visibility = () => setHidden(document.hidden);
     visibility(); document.addEventListener('visibilitychange', visibility);
-    const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting && entry.intersectionRatio >= .6), { threshold: [0, .6] }) : null;
+    const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting && entry.intersectionRatio >= .45), { threshold: [0, .45] }) : null;
     observer?.observe(root.current);
     return () => { observer?.disconnect(); document.removeEventListener('visibilitychange', visibility); };
   }, []);
   useEffect(() => {
-    if (!running) { halt(); return; }
+    if (!running) return;
     const timer = setTimeout(() => {
       if (position.end) track.current?.scrollTo({ left: 0, behavior: 'auto' });
-      else move(1, true);
+      else move(1);
     }, delay);
     return () => clearTimeout(timer);
     // Only a settled item/running state starts a new reading interval.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, position.first, position.end, delay]);
-  return <div ref={root} className={`e-product-rail${commercial ? ' e-commercial-rail' : ''}${rows === 2 ? ' is-double' : ''}`} data-rotation={running ? 'running' : 'paused'}
+  useEffect(() => {
+    if (!allowed || !visible || hidden) halt();
+  }, [allowed, visible, hidden]);
+  return <div ref={root} className={`e-product-rail ${className}${rows === 2 ? ' is-double' : ''}`} data-rotation={running ? 'running' : 'paused'} data-overflow={!(position.start && position.end)}
     role="region" aria-roledescription={tr('carrousel', 'carousel')} aria-label={label}
     onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true); }} onPointerLeave={() => setHovered(false)}
     onFocusCapture={event => {
-      if (commercial) setFocused(true);
-      else if (!event.target.closest('[data-rail-play]')) pause();
+      if (!event.currentTarget.contains(event.relatedTarget)) halt();
+      setFocused(true);
     }}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
     <div ref={track} id={id} className={`e-product-rail-track ${trackClass}`} tabIndex={0}
-      role="group" aria-label={tr('Produits, défilement horizontal', 'Products, horizontal scrolling')}
-      onPointerDown={() => { if (commercial) { clearTimeout(release.current); setInteracting(true); } else pause(); }}
-      onPointerUp={commercial ? settle : undefined} onPointerCancel={commercial ? settle : undefined}
-      onPointerLeave={commercial ? settle : undefined}
-      onWheel={() => { if (commercial) { setInteracting(true); settle(); } else pause(); }}
+      role="group" aria-label={tr('Défilement horizontal', 'Horizontal scroll')}
+      onPointerDown={() => { clearTimeout(release.current); halt(); setInteracting(true); }}
+      onPointerUp={settle} onPointerCancel={settle} onPointerLeave={settle}
+      onWheel={() => { setInteracting(true); settle(); }}
       onKeyDown={event => {
         if (event.target !== event.currentTarget) return;
         if (['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); move(event.key === 'ArrowRight' ? 1 : -1); }
-        if (['Home', 'End'].includes(event.key)) { event.preventDefault(); pause(); track.current.scrollTo({ left: event.key === 'Home' ? 0 : track.current.scrollWidth, behavior: 'auto' }); }
+        if (['Home', 'End'].includes(event.key)) { event.preventDefault(); track.current.scrollTo({ left: event.key === 'Home' ? 0 : track.current.scrollWidth, behavior: 'auto' }); }
       }}>
       {items.map((item, index) => <div className="e-rail-item" key={item.key || index}>{item}</div>)}
     </div>
@@ -110,11 +111,11 @@ export default function ProductRail({ children, label, trackClass = '', commerci
       <div className="e-rail-controls" aria-label={tr('Navigation des produits', 'Product navigation')}>
         {!motion.reduced && count > 2 && <button type="button" data-rail-play aria-controls={id}
           disabled={!motion.ready || motion.paused || (position.start && position.end)}
-          aria-label={playing && (commercial || !position.end) ? tr('Suspendre le défilement', 'Pause product rotation') : tr('Reprendre le défilement', 'Resume product rotation')}
+          aria-label={playing ? tr('Suspendre le défilement', 'Pause product rotation') : tr('Reprendre le défilement', 'Resume product rotation')}
           onClick={() => {
-            if (playing && (commercial || !position.end)) pause();
+            if (playing) pause();
             else { if (position.end) track.current.scrollTo({ left: 0, behavior: 'auto' }); setPlaying(true); }
-          }}>{playing && (commercial || !position.end) ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}</button>}
+          }}>{playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}</button>}
         <button type="button" aria-controls={id} disabled={position.start} onClick={() => move(-1)} aria-label={tr('Produits précédents', 'Previous products')}><ChevronLeft size={19} aria-hidden="true" /></button>
         <button type="button" aria-controls={id} disabled={position.end} onClick={() => move(1)} aria-label={tr('Produits suivants', 'Next products')}><ChevronRight size={19} aria-hidden="true" /></button>
       </div>
