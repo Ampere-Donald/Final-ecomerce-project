@@ -16,12 +16,14 @@ export function readOffer(raw) {
     !Number.isFinite(Date.parse(o.fin))
   )
     throw Error("Invalid public offer");
-  return { cataloguePrice: o.prixCatalogue, price: o.prixOffre, end: o.fin };
+  const referenceAt = typeof o.referenceAt === "string" && Number.isFinite(Date.parse(o.referenceAt))
+    && Date.parse(o.referenceAt) < Date.parse(o.fin) ? o.referenceAt : null;
+  return { cataloguePrice: o.prixCatalogue, price: o.prixOffre, end: o.fin, ...(referenceAt && { referenceAt }) };
 }
-export function readMerchandising(data, mode) {
+export function readMerchandising(data, mode, max = 20) {
   if (
     !Array.isArray(data) ||
-    data.length > 20 ||
+    data.length > max ||
     new Set(data.map((p) => p?.id)).size !== data.length
   )
     throw Error("Invalid merchandising list");

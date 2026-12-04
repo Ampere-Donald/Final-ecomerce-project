@@ -36,7 +36,7 @@ export default function HomeProductCard({ product }) {
       <h3 title={name}><Link to={"/product/" + product.id}>{name}</Link></h3>
       <p className="e-selection-reference">{product.reference ? <><Copy fr="Réf. " en="Ref. " />{product.reference}</> : product.brand || product.categoryName || <Copy fr="Référence à confirmer" en="Reference to confirm" />}</p>
       <div className="e-selection-prices">
-        <div className="e-selection-promo">{offer && <><del aria-label={(lang === "fr" ? "Prix catalogue hors offre : " : "Catalogue price outside offer: ") + formatFCFA(offer.cataloguePrice)}>{formatFCFA(offer.cataloguePrice)}</del><span>−{Math.round((1 - price / offer.cataloguePrice) * 100)} %</span></>}</div>
+        <div className="e-selection-promo">{offer?.referenceAt && <><del aria-label={(lang === "fr" ? "Dernier prix constaté : " : "Last recorded price: ") + formatFCFA(offer.cataloguePrice)}>{formatFCFA(offer.cataloguePrice)}</del><span>−{Math.round((1 - price / offer.cataloguePrice) * 100)} %</span></>}</div>
         <Price value={price} />
       </div>
       <Link className={"e-selection-cta" + (action.equivalent ? " e-selection-equivalent" : "")} to={action.to}>{action.equivalent ? <Search size={16} /> : <ShoppingCart size={16} />}<Copy fr={action.equivalent ? "Voir les équivalents" : "Voir le produit"} en={action.equivalent ? "View alternatives" : "View product"} /><ArrowRight size={16} /></Link>

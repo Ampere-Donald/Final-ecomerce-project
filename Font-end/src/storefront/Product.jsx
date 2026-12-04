@@ -25,6 +25,7 @@ import ProductAdvice from "./ProductAdvice";
 import { ReceptionSummary } from "./ReceptionChoice";
 import ComparisonAction, { ComparisonLink } from "./ComparisonAction";
 import OfferDetails from "./OfferDetails";
+import useOfferClock from "./useOfferClock";
 import ProductReviews from "./ProductReviews";
 import TechnicalSource from "./TechnicalSource";
 import ProductEditorial from './ProductEditorial.jsx';
@@ -290,7 +291,11 @@ export default function Product() {
   const { id } = useParams();
   const { lang } = useI18n();
   const resource = useResource("/produits/" + encodeURIComponent(id), true);
+  const now = useOfferClock(resource.data ? [resource.data] : []);
   const missing = resource.error?.response?.status === 404;
+  const raw = resource.data;
+  const expired = raw?.offre && Date.parse(raw.offre.fin) <= now;
+  const current = expired ? { ...raw, prixPublic: raw.offre.prixCatalogue, offre: null } : raw;
   return missing ? (
     <>
       <PageMeta title={`${lang === "en" ? "Product not found" : "Produit introuvable"} — X-Electronic`} noindex />
@@ -309,7 +314,7 @@ export default function Product() {
       {resource.data && (
         <Detail
           key={id}
-          product={adaptProduct(resource.data, resolveImageUrl)}
+          product={adaptProduct(current, resolveImageUrl)}
         />
       )}
     </State>

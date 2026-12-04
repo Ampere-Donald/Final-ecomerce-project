@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { cataloguePriceSql } from '../pricing/catalogue-price.sql';
 import { webListingSql } from '../pricing/web-listing';
+import { withWebOfferReferences } from '../pricing/web-offer-reference';
 import { documentedSearchMatch } from './documented-search';
 import { technicalAttributesSelection } from '../equivalence/technical-context';
 import {
@@ -169,7 +170,7 @@ export async function publicCatalogue(
           })
         : [];
       const byId = new Map(
-        products.map((product: any) => [product.id, product]),
+        (await withWebOfferReferences(tx, products, now)).map((product: any) => [product.id, product]),
       );
       const total = Number(selection.total);
       return {

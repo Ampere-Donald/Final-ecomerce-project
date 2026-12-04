@@ -11,7 +11,8 @@ import { selectionAction, selectionPrice } from "./homeSelectionData";
 import ComparisonAction from "./ComparisonAction";
 import { formatFCFA } from "../utils/formatFCFA";
 import { InitialResourceContext } from "./initialResourceContext";
-function ProductCard({ product, eager = false, compare = true, imageSizes }) {
+import OfferCountdown from "./OfferCountdown";
+function ProductCard({ product, eager = false, compare = true, imageSizes, flash = false }) {
   const { lang } = useI18n();
   const { toggleFavorite, isFavorite } = useFavorites();
   const name = lang === "en" && product.englishName ? product.englishName : product.model;
@@ -38,8 +39,9 @@ function ProductCard({ product, eager = false, compare = true, imageSizes }) {
       <h3 title={name}><Link to={"/product/" + product.id}>{name}</Link></h3>
       <p className="e-home-product-reference">{product.reference ? <><Copy fr="Réf. " en="Ref. " />{product.reference}</> : product.brand || product.categoryName || <Copy fr="Référence à confirmer" en="Reference to confirm" />}</p>
       <div className="e-home-product-prices">
-        <div className="e-home-product-promo">{offer && <><small><Copy fr="Catalogue " en="Catalogue " /></small><del aria-label={(lang === "fr" ? "Prix catalogue hors offre : " : "Catalogue price outside offer: ") + formatFCFA(offer.cataloguePrice)}>{formatFCFA(offer.cataloguePrice)}</del><span>−{Math.round((1 - price / offer.cataloguePrice) * 100)} %</span></>}</div>
+        <div className="e-home-product-promo">{offer?.referenceAt && <><small><Copy fr="Avant " en="Before " /></small><del aria-label={(lang === "fr" ? "Dernier prix constaté : " : "Last recorded price: ") + formatFCFA(offer.cataloguePrice)}>{formatFCFA(offer.cataloguePrice)}</del><span>−{Math.round((1 - price / offer.cataloguePrice) * 100)} %</span></>}</div>
         <Price value={price} />
+        {flash && offer?.referenceAt && <OfferCountdown end={offer.end} />}
       </div>
       <Link className={"e-home-product-cta" + (action.equivalent ? " e-home-product-equivalent" : "")} to={action.to}>{action.equivalent ? <Search size={16} /> : <ShoppingCart size={16} />}<Copy fr={action.equivalent ? "Voir les équivalents" : "Voir le produit"} en={action.equivalent ? "View alternatives" : "View product"} /><ArrowRight size={16} /></Link>
       {compare && <ComparisonAction product={product} />}

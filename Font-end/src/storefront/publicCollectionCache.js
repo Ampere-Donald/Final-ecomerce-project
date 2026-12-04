@@ -9,7 +9,7 @@ function drain() {
   }
 }
 export function publicCollectionGet(path) {
-  if (path !== "/categories" && !/^\/produits(?:\?|\/(?:populaires|arrivages|flash)$)/.test(path)) return Promise.reject(Error("Not a public collection"));
+  if (path !== "/categories" && !/^\/produits(?:\?|\/(?:populaires|arrivages|flash|arrivages\/page)(?:\?|$))/.test(path)) return Promise.reject(Error("Not a public collection"));
   const existing = cache.get(path);
   if (existing && existing.expires > Date.now()) return existing.promise;
   const promise = new Promise((resolve, reject) => { waiting.push({ path, resolve, reject }); drain(); });
