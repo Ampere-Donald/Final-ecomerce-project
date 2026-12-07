@@ -9,9 +9,9 @@ const fixture=()=>({schemaVersion:1,family:'passifs',locales:{fr:{summary:'Conde
 test('structured publication: drafts, isolation, retries, revisions, rollback and protection',async()=>{
  const db=new PGlite();
  try{
-  await db.exec('CREATE TABLE produit(id TEXT PRIMARY KEY,nom_produit TEXT,description TEXT,marque TEXT,reference_fabricant TEXT,est_actif BOOLEAN,prix_detail INTEGER,quantite_stock INTEGER,image_url TEXT)');
+  await db.exec('CREATE TABLE produit(id TEXT PRIMARY KEY,nom_produit TEXT,description TEXT,marque TEXT,reference_fabricant TEXT,est_actif BOOLEAN,prix_detail INTEGER,quantite_stock INTEGER,image_url TEXT,prix_web INTEGER,desactive_le TIMESTAMP)');
   for(const name of ['20261114000000_documentary_workflow','20261123000000_structured_documentary']) await db.exec(fs.readFileSync(path.join(__dirname,'../../prisma/migrations',name,'migration.sql'),'utf8'));
-  await db.query("INSERT INTO produit VALUES('p','Condensateur','Description existante','Marque',NULL,true,1500,7,'https://example.org/image.png')");
+  await db.query("INSERT INTO produit(id,nom_produit,description,marque,reference_fabricant,est_actif,prix_detail,quantite_stock,image_url) VALUES('p','Condensateur','Description existante','Marque',NULL,true,1500,7,'https://example.org/image.png')");
   const product=(await db.query("SELECT * FROM produit WHERE id='p'")).rows[0];
   const req={productId:'p',actorId:'test',operationId:'draft1',expectedRevision:0,action:'draft',content:fixture()};
   assert.equal((await saveStructured(db,req)).revision,1);
@@ -35,6 +35,37 @@ test('structured publication: drafts, isolation, retries, revisions, rollback an
   await assert.rejects(saveStructured(db,{...req,operationId:'stale-product-draft',expectedRevision:3,expectedProductFingerprint:fingerprint(product)}),/SOURCE_CHANGED/);
   await assert.rejects(saveStructured(db,{...pub,operationId:'changed',expectedRevision:3}),/SOURCE_CHANGED/);
  }finally{await db.close();}
+});
+test('structured publication follows storefront visibility under the product lock', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`CREATE TABLE produit (
+      id TEXT PRIMARY KEY, nom_produit TEXT, description TEXT, marque TEXT,
+      reference_fabricant TEXT, est_actif BOOLEAN, prix_web INTEGER, desactive_le TIMESTAMP
+    )`);
+    for (const name of ['20261114000000_documentary_workflow','20261123000000_structured_documentary']) {
+      await db.exec(fs.readFileSync(path.join(__dirname,'../../prisma/migrations',name,'migration.sql'),'utf8'));
+    }
+    await db.query("INSERT INTO produit VALUES ('web','Produit web',NULL,NULL,NULL,false,1500,NULL)");
+    const before = (await db.query("SELECT * FROM produit WHERE id='web'")).rows[0];
+    const draft = {
+      productId:'web', actorId:'test', operationId:'draft-web', expectedRevision:0,
+      action:'draft', content:fixture(), automatic:true, expectedProductFingerprint:fingerprint(before),
+    };
+    await saveStructured(db,draft);
+    const publish = {...draft, operationId:'publish-web', expectedRevision:1, action:'publish'};
+    await db.query("UPDATE produit SET prix_web=0 WHERE id='web'");
+    await assert.rejects(saveStructured(db,publish), /INVALID_CONTENT_INACTIVE_PRODUCT/);
+    await db.query("UPDATE produit SET prix_web=1500, desactive_le=NOW() WHERE id='web'");
+    await assert.rejects(saveStructured(db,publish), /INVALID_CONTENT_INACTIVE_PRODUCT/);
+    const held = (await db.query("SELECT revision,published_content FROM product_documentary WHERE product_id='web'")).rows[0];
+    assert.deepEqual(held, {revision:1, published_content:null});
+    await db.query("UPDATE produit SET desactive_le=NULL WHERE id='web'");
+    assert.equal((await saveStructured(db,publish)).revision, 2);
+    assert.deepEqual((await db.query("SELECT * FROM produit WHERE id='web'")).rows[0], before);
+  } finally {
+    await db.close();
+  }
 });
 test('content contract rejects hidden fields, HTML and unsafe links',()=>{
  assert.throws(()=>normalizeContent({...fixture(),actorId:'private'}),/INVALID/);

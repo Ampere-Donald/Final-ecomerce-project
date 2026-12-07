@@ -1,6 +1,11 @@
 'use strict';
 const { randomUUID, createHash } = require('node:crypto');
 const { normalizeContent, fingerprint } = require('./content.cjs');
+// Match the storefront's webListingCondition in src/pricing/web-listing.ts.
+const structuredProductSelect = `SELECT id,nom_produit,description,marque,reference_fabricant,
+  (est_actif = TRUE OR (prix_web > 0 AND desactive_le IS NULL)) AS publicly_listed
+  FROM produit WHERE id=$1`;
+
 async function saveStructured(client, request) {
   const {
     productId,
@@ -39,7 +44,7 @@ async function saveStructured(client, request) {
   try {
     const p = (
       await client.query(
-        'SELECT id,nom_produit,description,marque,reference_fabricant,est_actif FROM produit WHERE id=$1 FOR UPDATE',
+        `${structuredProductSelect} FOR UPDATE`,
         [productId],
       )
     ).rows[0];
@@ -74,7 +79,7 @@ async function saveStructured(client, request) {
     if (action === 'draft')
       draft = { ...content, productFingerprint: fingerprint(p) };
     if (action === 'publish') {
-      if (!p.est_actif) throw Error('INVALID_CONTENT_INACTIVE_PRODUCT');
+      if (!p.publicly_listed) throw Error('INVALID_CONTENT_INACTIVE_PRODUCT');
       if (!draft || draft.productFingerprint !== fingerprint(p))
         throw Error('DOCUMENTARY_SOURCE_CHANGED');
       published = {
@@ -155,4 +160,4 @@ async function saveStructured(client, request) {
     throw error;
   }
 }
-module.exports = { saveStructured };
+module.exports = { saveStructured, structuredProductSelect };
