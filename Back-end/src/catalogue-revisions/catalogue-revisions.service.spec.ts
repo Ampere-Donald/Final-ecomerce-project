@@ -24,21 +24,22 @@ describe('Catalogue revision: transformed partial changes', () => {
     )) as CatalogueMutationDto;
   }
 
-  it.each([
+  const cases: [string, Record<string, unknown>][] = [
     ['PRIX', { prixDetail: 1500 }],
     ['IDENTIFICATION', { nomProduit: 'Condensateur corrigé' }],
     ['PHOTO', { imageUrl: 'https://example.com/photo.jpg' }],
     ['CLASSEMENT', { sousCategorieId: null }],
     ['ARCHIVAGE', {}],
-  ])('allows only the supplied fields for %s', async (subject, changes) => {
+  ];
+  it.each(cases)('allows only the supplied fields for %s', async (subject, changes) => {
     const dto = await payload(subject, changes);
-    expect(filter(dto.sujet, dto.changements! as Record<string, unknown>))
+    expect(filter(dto.sujet, dto.changements! as unknown as Record<string, unknown>))
       .toEqual(changes);
   });
 
   it('still rejects a supplied field outside the selected subject, including null', async () => {
     const dto = await payload('IDENTIFICATION', { prixDetail: null });
-    expect(() => filter(dto.sujet, dto.changements! as Record<string, unknown>))
+    expect(() => filter(dto.sujet, dto.changements! as unknown as Record<string, unknown>))
       .toThrow(BadRequestException);
   });
 });
