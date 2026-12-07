@@ -48,13 +48,15 @@ export class ProductPricingService {
   async list(query: MissingPricingQueryDto, role?: string) {
     const canSeePurchaseCost = canReadPurchaseCost(role);
     const lot = query.achatId ? await this.readPricingLot(query.achatId, role) : undefined;
-    const scope = lot ? { id: { in: [...lot.costs.keys()] } } : {};
+    const scope = lot ? { id: { in: [...lot.items.keys()] } } : {};
+    const catalogueScope = lot && query.missingOnly !== 'true'
+      ? scope
+      : { ...scope, ...missingPrice };
     const now = new Date();
     const recentSince = new Date(now.getTime() - RECENT_PURCHASE_DAYS * 86_400_000);
     const search = query.search?.trim();
     const where: Prisma.ProduitWhereInput = {
-      AND: [missingPrice],
-      ...scope,
+      AND: [catalogueScope],
       ...(query.visibility ? { estActif: query.visibility === 'active' } : {}),
       ...(query.categoryId ? { categorieId: query.categoryId } : {}),
       ...(query.inStock === 'true' ? { quantiteStock: { gt: 0 } } : {}),
@@ -82,7 +84,12 @@ export class ProductPricingService {
     ] = await Promise.all([
       this.db.produit.findMany({
         where,
-        select: { ...productSelect, dernierCoutAchatFcfa: canSeePurchaseCost },
+        select: {
+          ...productSelect,
+          dernierCoutAchatFcfa: canSeePurchaseCost,
+          prixWeb: Boolean(lot),
+          desactiveLe: Boolean(lot),
+        },
         orderBy: [
           ...(query.recentPurchases === 'true' ? [{ dernierAchatAt: 'desc' as const }] : []),
           { estActif: 'desc' },
@@ -98,11 +105,11 @@ export class ProductPricingService {
       this.db.produit.count({ where: { AND: [missingPrice, scopeSummary] } }),
       this.db.produit.groupBy({
         by: ['categorieId'],
-        where: lot ? { AND: [missingPrice], ...scope } : missingPrice,
+        where: catalogueScope,
         _count: { _all: true },
       }),
       this.db.categorie.findMany({
-        where: { produits: { some: lot ? { AND: [missingPrice], ...scope } : missingPrice } },
+        where: { produits: { some: catalogueScope } },
         select: { id: true, nom: true },
         orderBy: { nom: 'asc' },
       }),
@@ -124,7 +131,8 @@ export class ProductPricingService {
     return {
       data: lot ? data.map((product) => ({
         ...product,
-        coutAchatLotFcfa: lot.costs.get(product.id) ?? null,
+        coutAchatLotFcfa: lot.items.get(product.id)?.cost ?? null,
+        quantiteLot: lot.items.get(product.id)?.quantity ?? null,
       })) : data,
       ...(lot ? { lot: lot.details } : {}),
       total,
@@ -183,7 +191,9 @@ export class ProductPricingService {
     }
     return {
       details: { id: achat.id, dateAchat: achat.dateAchat, fournisseur: achat.fournisseur.nomEntreprise },
-      costs: new Map([...totals].map(([id, { quantity, total }]) => [id, total.div(quantity).toNumber()])),
+      items: new Map([...totals].map(([id, { quantity, total }]) => [
+        id, { quantity, cost: total.div(quantity).toNumber() },
+      ])),
     };
   }
 

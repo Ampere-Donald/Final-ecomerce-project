@@ -131,6 +131,31 @@ describe('Prix à renseigner', () => {
     expect(toast.success).toHaveBeenCalled();
   });
 
+  it('compare les prix du lot sans ouvrir la saisie pour un article déjà tarifé', async () => {
+    auth.role = 'SUPER_ADMIN';
+    result.lot = { id: 'lot', fournisseur: 'Fournisseur', dateAchat: '2026-11-28T12:00:00.000Z' };
+    result.data[0] = {
+      ...item, prixDetail: 1150, prixWeb: 1100, estActif: false,
+      desactiveLe: null, coutAchatLotFcfa: 600, quantiteLot: 10,
+    };
+    renderPrices('/prix-a-renseigner?achatId=lot');
+    const article = within(await screen.findByRole('article', { name: item.nomProduit }));
+    expect(article.getByText('10 reçus dans ce lot')).toBeTruthy();
+    expect(article.getByText('600 FCFA')).toBeTruthy();
+    expect(article.getByText('Prix en ligne')).toBeTruthy();
+    expect(article.getByRole('link', { name: 'Vérifier le prix au comptoir' }).getAttribute('href'))
+      .toBe('/revision-catalogue?article=p1&etat=PRIX_COMPTOIR_A_VERIFIER');
+    expect(article.queryByRole('button', { name: /Enregistrer le prix/ })).toBeNull();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Détail (%)'), '70');
+    expect(article.getByText(/^1.020 FCFA$/)).toBeTruthy();
+    expect(cataloguePricingApi.complete).not.toHaveBeenCalled();
+    await user.click(screen.getByLabelText('Prix manquants uniquement'));
+    await waitFor(() => expect(cataloguePricingApi.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ achatId: 'lot', missingOnly: 'true' }), expect.any(AbortSignal),
+    ));
+  });
+
   it('applique les trois pourcentages au coût du lot choisi avec validation explicite', async () => {
     auth.role = 'ADMIN';
     result.lot = { id: 'lot', fournisseur: 'Fournisseur', dateAchat: '2026-11-28T12:00:00.000Z' };

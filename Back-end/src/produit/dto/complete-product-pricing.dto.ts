@@ -49,6 +49,10 @@ export class MissingPricingQueryDto {
 
   @IsOptional()
   @IsIn(['true', 'false'])
+  missingOnly?: string;
+
+  @IsOptional()
+  @IsIn(['true', 'false'])
   inStock?: string;
 
   @IsOptional()
