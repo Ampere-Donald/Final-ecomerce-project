@@ -183,9 +183,17 @@ const PriceRow = ({
   const [error, setError] = useState('');
   const canSeePurchaseCost = can.voirPrixAchat(role);
   const cost = purchaseCost(lotRates ? product.coutAchatLotFcfa : product.dernierCoutAchatFcfa);
+  const price = product.prixDetail ?? 0;
+  const webOnly = !product.estActif && !product.desactiveLe && (product.prixWeb ?? 0) > 0;
+  const proposed = lotRates && cost !== null
+    ? PRICE_TIERS.flatMap(({ key, label }) => {
+      const amount = priceWithMarkup(cost, lotRates[key]);
+      return amount === null ? [] : [{ key, label, amount }];
+    })
+    : [];
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (saving || !online) return;
+    if (price > 0 || saving || !online) return;
     const prixDetail = parseFcfaInput(detail),
       prixDemiGros = (product.prixDemiGros ?? 0) <= 0 && demi.trim() ? parseFcfaInput(demi) : undefined,
       prixGros = (product.prixGros ?? 0) <= 0 && gros.trim() ? parseFcfaInput(gros) : undefined;
@@ -237,7 +245,7 @@ const PriceRow = ({
               {product.marque ? ` · ${product.marque}` : ''}
             </span>
             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
-              {product.estActif ? 'Article publié' : 'Brouillon · non publié'}
+              {webOnly ? 'En ligne · hors comptoir' : product.estActif ? 'Article publié' : 'Hors vente'}
             </span>
             <span
               className={
@@ -250,9 +258,54 @@ const PriceRow = ({
                 ? `${product.quantiteStock} en stock`
                 : 'Sans stock'}
             </span>
+            {product.quantiteLot != null && <span>{product.quantiteLot} reçus dans ce lot</span>}
           </div>
+          {lotRates && (
+            <Link
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
+              to={`/revision-catalogue?article=${encodeURIComponent(product.id)}${webOnly ? '&etat=PRIX_COMPTOIR_A_VERIFIER' : ''}`}
+            >
+              {webOnly ? 'Vérifier le prix au comptoir' : 'Ouvrir la fiche'}
+            </Link>
+          )}
         </div>
       </div>
+      {price > 0 ? (
+        <div className="pricing-product-form space-y-3">
+          {canSeePurchaseCost && (
+            <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm text-slate-700">
+              <dt>Prix d’achat du lot / unité</dt>
+              <dd className="font-semibold tabular-nums">{formatPurchaseCost(cost)}</dd>
+            </dl>
+          )}
+          <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            {PRICE_TIERS.map(({ key, label, field }) => (
+              <div key={key}>
+                <dt className="text-xs text-slate-600">{label} en fiche</dt>
+                <dd className="font-semibold tabular-nums">
+                  {(product[field] ?? 0) > 0 ? formatFcfa(Number(product[field])) : '—'}
+                </dd>
+              </div>
+            ))}
+            {webOnly && <div>
+              <dt className="text-xs text-slate-600">Prix en ligne</dt>
+              <dd className="font-semibold tabular-nums">{formatFcfa(Number(product.prixWeb))}</dd>
+            </div>}
+          </dl>
+          {canSeePurchaseCost && proposed.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold text-slate-700">Simulation aux taux du lot</p>
+              <dl className="mt-1 space-y-1 text-sm">
+                {proposed.map(({ key, label, amount }) => (
+                  <div key={key} className="flex flex-wrap justify-between gap-x-2">
+                    <dt>{label}</dt><dd className="tabular-nums">{formatFcfa(amount)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+        </div>
+      ) : (
       <form onSubmit={submit} className="pricing-product-form">
         {canSeePurchaseCost && (
           <PurchaseCost
@@ -380,6 +433,7 @@ const PriceRow = ({
           </p>
         )}
       </form>
+      )}
     </article>
   );
 };
@@ -399,6 +453,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
     [category, setCategory] = useState(''),
     [inStock, setInStock] = useState(false),
     [recentPurchases, setRecentPurchases] = useState(false),
+    [missingOnly, setMissingOnly] = useState(false),
     [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true),
     [error, setError] = useState(''),
@@ -432,6 +487,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
           inStock: inStock ? 'true' : undefined,
           recentPurchases: recentPurchases ? 'true' : undefined,
           achatId,
+          missingOnly: achatId && missingOnly ? 'true' : undefined,
         },
         controller.signal,
       );
@@ -455,7 +511,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [page, search, category, inStock, recentPurchases, achatId]);
+  }, [page, search, category, inStock, recentPurchases, achatId, missingOnly]);
   const latestLoad = useRef(load);
   latestLoad.current = load;
   useEffect(() => {
@@ -518,7 +574,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
     percentage = summary?.totalCount
       ? Math.round((summary.pricedCount / summary.totalCount) * 100)
       : 0;
-  const filtered = Boolean(search || category || inStock || recentPurchases);
+  const filtered = Boolean(search || category || inStock || recentPurchases || missingOnly);
   const displayCategories = [...(result?.categories || [])];
   // Keep the active filter visible when its last missing price has just been saved.
   if (category && !displayCategories.some(item => item.id === category)) {
@@ -544,7 +600,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
         </div>
         <button
           className="admin-button-secondary"
-          aria-label="Actualiser les prix manquants"
+          aria-label={achatId ? 'Actualiser le lot' : 'Actualiser les prix manquants'}
           onClick={() => void load()}
           disabled={loading}
         >
@@ -556,7 +612,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
         <section className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4" aria-label="Majorations du lot">
           <div>
             <h2 className="font-semibold text-slate-900">{result.lot.fournisseur} · {new Date(result.lot.dateAchat).toLocaleDateString('fr-FR')}</h2>
-            <p className="mt-1 text-sm text-slate-600">Les pourcentages s’appliquent au coût unitaire de chaque produit de cet achat. Utilisez la proposition sur chaque fiche, puis validez son prix.</p>
+            <p className="mt-1 text-sm text-slate-600">Les pourcentages s’appliquent au coût unitaire de ce lot. Les prix déjà renseignés sont affichés en lecture seule. Pour un article sans tarif, vous pouvez reprendre la proposition ou saisir votre prix.</p>
           </div>
           <MarkupFields rates={lotRates} onChange={setLotRates} />
         </section>
@@ -616,12 +672,11 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
       <div className="flex items-start gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-xs leading-relaxed text-indigo-950 sm:p-4 sm:text-sm">
         <CircleHelp size={18} className="mt-0.5 shrink-0 text-primary" />
         <p>
-          Renseignez le <strong>prix de vente détail d’une unité</strong>, en
-          FCFA. L’article quittera cette liste. Pour un article déjà publié, le
-          prix sera visible sur le site. Les brouillons restent non publiés.{' '}
-          <span className="hidden sm:inline">
-            Les prix existants sont conservés.
-          </span>
+          {achatId ? (
+            <>Comparez le coût du lot aux prix de vente sur chaque fiche. La saisie est disponible pour les articles sans prix détail.</>
+          ) : (
+            <>Renseignez le <strong>prix de vente détail d’une unité</strong>, en FCFA. L’article quittera cette liste. Pour un article déjà publié, le prix sera visible sur le site. Les brouillons restent hors vente.</>
+          )}
         </p>
       </div>
       {!online && (
@@ -651,7 +706,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
       <div className="pricing-columns">
         <aside
           className="pricing-categories hidden xl:block"
-          aria-label="Catégories à compléter"
+          aria-label={achatId ? 'Catégories du lot' : 'Catégories à compléter'}
         >
           <p className="admin-eyebrow mb-3">Par catégorie</p>
           <div className="pricing-category-list">
@@ -664,7 +719,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
               className={`pricing-category ${!category ? 'is-selected' : ''}`}
             >
               <span>Toutes les catégories</span>
-              <span>{summary?.missingCount ?? '—'}</span>
+              <span>{(achatId && !missingOnly ? summary?.totalCount : summary?.missingCount) ?? '—'}</span>
             </button>
             {displayCategories.map((item) => (
               <button
@@ -682,10 +737,10 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
             ))}
           </div>
         </aside>
-        <section className="min-w-0" aria-label="Articles sans prix">
+        <section className="min-w-0" aria-label={achatId ? 'Articles du lot' : 'Articles sans prix'}>
           <div className="pricing-toolbar">
             <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Rechercher un article sans prix</span>
+              <span className="sr-only">{achatId ? 'Rechercher dans le lot' : 'Rechercher un article sans prix'}</span>
               <Search
                 size={17}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
@@ -729,6 +784,18 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
               />
               En stock
             </label>
+            {achatId && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={missingOnly}
+                onChange={(event) => {
+                  setMissingOnly(event.target.checked);
+                  setPage(1);
+                }}
+                className="h-4 w-4 accent-primary"
+              />
+              Prix manquants uniquement
+            </label>}
             {!achatId && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
               <input
                 type="checkbox"
@@ -745,7 +812,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
           <div className="mb-3 mt-4 flex items-center justify-between gap-3 text-xs text-slate-500">
             <p>
               {result
-                ? `${result.total.toLocaleString('fr-FR')} article${result.total === 1 ? '' : 's'}${filtered ? ' correspondant aux filtres' : ' à compléter'}`
+                ? `${result.total.toLocaleString('fr-FR')} article${result.total === 1 ? '' : 's'}${filtered ? ' correspondant aux filtres' : achatId ? ' dans le lot' : ' à compléter'}`
                 : loading ? 'Chargement des articles…' : 'Liste indisponible'}
             </p>
             {loading && result && (
@@ -775,7 +842,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
               className="surface flex min-h-56 items-center justify-center gap-2 text-sm text-slate-500"
             >
               <Loader2 className="animate-spin" size={20} />
-              Chargement des articles sans prix…
+              {achatId ? 'Chargement des articles du lot…' : 'Chargement des articles sans prix…'}
             </div>
           ) : result?.data.length ? (
             <div className="pricing-products">
@@ -807,12 +874,12 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
                 <h2 className="font-display text-xl font-semibold text-slate-900">
                   {filtered
                     ? 'Aucun article pour ces filtres'
-                    : 'Tous les prix sont renseignés'}
+                    : achatId ? 'Aucun article dans le lot' : 'Tous les prix sont renseignés'}
                 </h2>
                 <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
                   {filtered
                     ? 'Essayez une autre recherche ou revenez à l’ensemble du catalogue.'
-                    : achatId ? 'Tous les articles de ce lot ont un prix détail.' : 'Les prochains articles sans prix apparaîtront ici.'}
+                    : achatId ? 'Les articles apparaissent après validation de la réception.' : 'Les prochains articles sans prix apparaîtront ici.'}
                 </p>
                 {filtered && (
                   <button
@@ -823,6 +890,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
                       setCategory('');
                       setInStock(false);
                       setRecentPurchases(false);
+                      setMissingOnly(false);
                       setPage(1);
                     }}
                   >

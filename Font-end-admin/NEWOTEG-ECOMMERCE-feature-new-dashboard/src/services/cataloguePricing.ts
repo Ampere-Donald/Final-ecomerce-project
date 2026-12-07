@@ -11,6 +11,9 @@ export interface PricingProduct {
   prixDetail: number | null;
   dernierCoutAchatFcfa?: string | number | null;
   coutAchatLotFcfa?: number | null;
+  quantiteLot?: number | null;
+  prixWeb?: number | null;
+  desactiveLe?: string | null;
   prixDemiGros: number | null;
   prixGros: number | null;
   estActif: boolean;
@@ -55,6 +58,7 @@ export const cataloguePricingApi = {
       inStock?: string;
       recentPurchases?: 'true';
       achatId?: string;
+      missingOnly?: 'true';
       visibility?: string;
     } = {},
     signal?: AbortSignal,

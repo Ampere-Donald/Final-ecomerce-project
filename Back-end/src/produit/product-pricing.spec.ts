@@ -138,7 +138,7 @@ describe('Saisie collective des prix manquants', () => {
         lignesAchat: [line(2, 1200), line(1, 0, 601)],
       }) },
       produit: {
-        findMany: jest.fn().mockResolvedValue([{ ...product, dernierCoutAchatFcfa: '900' }]),
+        findMany: jest.fn().mockResolvedValue([{ ...product, prixDetail: 1150, dernierCoutAchatFcfa: '900' }]),
         count: jest.fn().mockResolvedValue(1),
         groupBy: jest.fn().mockResolvedValue([]),
       },
@@ -151,10 +151,16 @@ describe('Saisie collective des prix manquants', () => {
     const result = await service.list({ page: 1, limit: 18, achatId: 'lot' }, 'ADMIN');
     expect(db.achat.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'lot', statutAchat: 'VALIDE' } }));
     expect(db.produit.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ id: { in: [product.id] }, AND: expect.any(Array) }),
+      where: { AND: [{ id: { in: [product.id] } }] },
     }));
     expect(result.lot).toEqual({ id: 'lot', dateAchat, fournisseur: 'Fournisseur' });
+    expect(result.data[0]).toMatchObject({ prixDetail: 1150, quantiteLot: 3 });
     expect((result.data[0] as typeof product & { coutAchatLotFcfa: number }).coutAchatLotFcfa).toBeCloseTo(1801 / 3, 8);
+
+    await service.list({ page: 1, limit: 18, achatId: 'lot', missingOnly: 'true' }, 'SUPER_ADMIN');
+    expect(db.produit.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
+      where: { AND: [{ id: { in: [product.id] }, OR: [{ prixDetail: null }, { prixDetail: { lte: 0 } }] }] },
+    }));
   });
 
   it('expose seulement le dernier coût unitaire aux administrateurs sur le catalogue interne', async () => {
