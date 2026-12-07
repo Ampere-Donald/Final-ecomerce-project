@@ -179,6 +179,7 @@ const PriceRow = ({
   const setDemi = (value: string) => onDraft({ ...draft, demi: value });
   const setGros = (value: string) => onDraft({ ...draft, gros: value });
   const [expanded, setExpanded] = useState(false);
+  const [failedImage, setFailedImage] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const canSeePurchaseCost = can.voirPrixAchat(role);
@@ -221,17 +222,15 @@ const PriceRow = ({
     <article className="pricing-product" aria-label={product.nomProduit}>
       <div className="pricing-product-identity">
         <div className="pricing-product-image">
-          {product.imageUrl ? (
+          {product.imageUrl && product.imageUrl !== failedImage ? (
             <img
               src={product.imageUrl}
               alt=""
               loading="lazy"
-              onError={(event) => {
-                event.currentTarget.style.display = 'none';
-              }}
+              onError={() => setFailedImage(product.imageUrl ?? undefined)}
             />
           ) : (
-            <Package size={26} className="text-slate-300" />
+            <Package size={26} className="text-slate-300" aria-hidden="true" />
           )}
         </div>
         <div className="min-w-0">
@@ -753,7 +752,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
                 type="search"
               />
             </label>
-            <label className="min-w-0 flex-1 xl:hidden">
+            <label className="min-w-0 flex-1 basis-full sm:basis-40 xl:hidden">
               <span className="sr-only">Filtrer par catégorie</span>
               <select
                 className="field"
@@ -772,42 +771,44 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
                 ))}
               </select>
             </label>
-            <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-sm text-slate-600">
-              <input
-                type="checkbox"
-                checked={inStock}
-                onChange={(event) => {
-                  setInStock(event.target.checked);
-                  setPage(1);
-                }}
-                className="h-4 w-4 accent-primary"
-              />
-              En stock
-            </label>
-            {achatId && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
-              <input
-                type="checkbox"
-                checked={missingOnly}
-                onChange={(event) => {
-                  setMissingOnly(event.target.checked);
-                  setPage(1);
-                }}
-                className="h-4 w-4 accent-primary"
-              />
-              Prix manquants uniquement
-            </label>}
-            {!achatId && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
-              <input
-                type="checkbox"
-                checked={recentPurchases}
-                onChange={(event) => {
-                  setRecentPurchases(event.target.checked);
-                  setPage(1);
-                }}
-                className="h-4 w-4 accent-primary"
-              />
-              Arrivages des 30 derniers jours
-            </label>}
+            <div className="flex flex-wrap items-center gap-x-4">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={inStock}
+                  onChange={(event) => {
+                    setInStock(event.target.checked);
+                    setPage(1);
+                  }}
+                  className="h-4 w-4 accent-primary"
+                />
+                En stock
+              </label>
+              {achatId && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={missingOnly}
+                  onChange={(event) => {
+                    setMissingOnly(event.target.checked);
+                    setPage(1);
+                  }}
+                  className="h-4 w-4 accent-primary"
+                />
+                Prix manquants uniquement
+              </label>}
+              {!achatId && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={recentPurchases}
+                  onChange={(event) => {
+                    setRecentPurchases(event.target.checked);
+                    setPage(1);
+                  }}
+                  className="h-4 w-4 accent-primary"
+                />
+                Arrivages des 30 derniers jours
+              </label>}
+            </div>
           </div>
           <div className="mb-3 mt-4 flex items-center justify-between gap-3 text-xs text-slate-500">
             <p>
