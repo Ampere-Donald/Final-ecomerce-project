@@ -664,8 +664,10 @@ export class CatalogueRevisionsService {
     const keys: string[] = subjectsFor(sujet).flatMap(
       (subject) => subjectKeys[subject],
     );
+    // Transformed DTOs can own declared optional class fields set to undefined.
+    // Only explicitly supplied values are changes; null must still be checked.
     for (const key of Object.keys(changes))
-      if (!keys.includes(key))
+      if (changes[key] !== undefined && !keys.includes(key))
         throw new BadRequestException(
           'Les champs proposés ne correspondent pas au sujet.',
         );
