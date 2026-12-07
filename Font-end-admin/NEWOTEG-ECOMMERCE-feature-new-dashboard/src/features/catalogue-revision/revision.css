@@ -231,6 +231,13 @@ button.revision-category-option:hover { background: #eef2ff; border-color: #818c
   border-top: 1px solid #e2e8f0;
   box-shadow: 0 -5px 16px #0f172a08;
 }
+.revision-editor-footer .revision-footer-message {
+  max-width: 760px;
+  margin: 0 auto 8px;
+  max-height: 25vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
 .revision-editor-footer > div {
   display: flex;
   gap: 10px;
