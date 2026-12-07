@@ -4,7 +4,7 @@ const fs = require('node:fs'),
   { createHash } = require('node:crypto');
 const { Client } = require('pg');
 const { fingerprint, normalizeContent } = require('./content.cjs');
-const { saveStructured } = require('./structured-store.cjs');
+const { saveStructured, structuredProductSelect } = require('./structured-store.cjs');
 const { sourceConsistencyRisks } = require('./source-consistency.cjs');
 const sha = (x) => createHash('sha256').update(x).digest('hex');
 async function publish(file, snapshot, output) {
@@ -80,7 +80,7 @@ async function publish(file, snapshot, output) {
             const item = items[next++];
             const before = (
               await db.query(
-                'SELECT id,nom_produit,description,marque,reference_fabricant,est_actif FROM produit WHERE id=$1',
+                structuredProductSelect,
                 [item.id],
               )
             ).rows[0];
@@ -93,7 +93,7 @@ async function publish(file, snapshot, output) {
               reference_fabricant: original.original.manufacturer_reference,
             };
             if (
-              !before?.est_actif ||
+              !before?.publicly_listed ||
               fingerprint(expected) !== fingerprint(before)
             ) {
               results.push({ id: item.id, status: 'held_source_changed' });
@@ -164,7 +164,7 @@ async function publish(file, snapshot, output) {
               );
             } catch (e) {
               if (
-                /DOCUMENTARY_(HUMAN_PROTECTED|REVISION_CONFLICT|SOURCE_CHANGED)/.test(
+                /DOCUMENTARY_(HUMAN_PROTECTED|REVISION_CONFLICT|SOURCE_CHANGED)|INVALID_CONTENT_INACTIVE_PRODUCT/.test(
                   e.message,
                 )
               ) {
