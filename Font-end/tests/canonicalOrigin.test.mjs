@@ -60,3 +60,18 @@ test('the actual Worker redirects before assets, API reads or rendering, and ret
   assert.equal(privatePage.headers.get('x-robots-tag'), 'noindex, nofollow');
   assert.equal(privatePage.headers.get('referrer-policy'), 'no-referrer');
 });
+
+test('legacy product URLs redirect in one hop without rewriting API or malformed paths', async () => {
+  const legacyPath = product.replace('/product/', '/produits/');
+  for (const origin of ['https://newoteg.com', 'https://www.newoteg.com', 'http://www.newoteg.com']) {
+    const redirected = await worker.fetch(new Request(origin + legacyPath + '/?utm_source=google'), {
+      ASSETS: { fetch: () => { throw Error('Legacy product redirect must precede asset lookup'); } },
+    });
+    assert.equal(redirected.status, 308);
+    assert.equal(redirected.headers.get('location'), 'https://newoteg.com' + product + '?utm_source=google');
+  }
+  for (const path of ['/api' + legacyPath, '/produits/invalide', legacyPath + '/more', '/produits']) {
+    assert.equal(canonicalDocumentRedirect(new Request('https://newoteg.com' + path)), null, path);
+  }
+  assert.equal(canonicalDocumentRedirect(new Request('https://newoteg.com' + legacyPath, { method: 'POST' })), null);
+});
