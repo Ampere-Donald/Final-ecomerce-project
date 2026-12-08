@@ -110,6 +110,7 @@ export function RevisionEditor({
   onBack,
   onDone,
   onSkip,
+  notice,
 }: {
   detail: Detail;
   categories: Category[];
@@ -118,6 +119,7 @@ export function RevisionEditor({
   onBack: () => void;
   onDone: () => Promise<void>;
   onSkip: () => void;
+  notice?: string;
 }) {
   useFlowShellFocus(true);
   const [saved] = useState(() => readDraft<Draft>(userId, initial.produit.id));
@@ -148,11 +150,11 @@ export function RevisionEditor({
   const [archiveConfirm, setArchiveConfirm] = useState(false);
   const [footerOffset, setFooterOffset] = useState(0);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const errorRef = useRef<HTMLParagraphElement>(null);
   const lastFocused = useRef<Element | null>(null);
   const skipPersist = useRef(false);
   const p = latest.produit;
   const conflict = revisionChanged(p, base, subject);
+  const archived = !p.estActif && !(Number.isSafeInteger(p.prixWeb) && Number(p.prixWeb) > 0 && !p.desactiveLe);
   useEffect(() => {
     let active = true;
     photoDraft(userId, p.id)
@@ -191,9 +193,6 @@ export function RevisionEditor({
     };
   }, [p.id]);
   const canRetry = !!pending.current && !!error;
-  useEffect(() => {
-    if (error) errorRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, [error]);
   const selectedProposal = latest.propositions.find(
     (item) => item.id === proposalId,
   );
@@ -228,16 +227,21 @@ export function RevisionEditor({
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
-    let delay = 10000;
+    let delay = 5000;
+    let refreshing = false;
     const refresh = async () => {
+      if (stopped || refreshing) return;
       clearTimeout(timer);
       if (!document.hidden && navigator.onLine) {
+        refreshing = true;
         try {
           const next = await revisionApi.detail(p.id);
           if (!stopped) setLatest(next);
-          delay = 10000;
+          delay = 5000;
         } catch {
           delay = Math.min(delay * 2, 60000);
+        } finally {
+          refreshing = false;
         }
       }
       if (!stopped) timer = setTimeout(refresh, delay);
@@ -372,8 +376,14 @@ export function RevisionEditor({
         return;
       }
     }
-    const data =
-      action === "REFUSER" || action === "DISCUTER" ? {} : changes(currentForm);
+    let data: Record<string, unknown>;
+    try {
+      data = action === "REFUSER" || action === "DISCUTER" ? {} : changes(currentForm);
+    } catch {
+      setError("Vérifiez la date de fin de promotion et les valeurs saisies.");
+      setBusy(false);
+      return;
+    }
     if (
       Object.values(data).some(
         (value) => typeof value === "number" && !Number.isFinite(value),
@@ -647,6 +657,12 @@ export function RevisionEditor({
             <button
               className="revision-button secondary mt-2"
               onClick={() => {
+                const original = toForm(base);
+                // Preserve only actual local edits; adopt the latest values for untouched fields.
+                setForm((old) => ({
+                  ...toForm(p),
+                  ...Object.fromEntries(Object.entries(old).filter(([key, value]) => value !== original[key])),
+                }));
                 setBase(p);
                 setProposalId(undefined);
                 pending.current = undefined;
@@ -659,7 +675,7 @@ export function RevisionEditor({
           </div>
         </div>
       )}
-      {!p.estActif && (
+      {archived && (
         <p className="revision-notice">
           Cet article a été archivé par un autre membre de l’équipe.
         </p>
@@ -965,15 +981,21 @@ export function RevisionEditor({
           ))}
         </div>
       </details>
-      {error && (
-        <p ref={errorRef} className="revision-error" role="alert">
-          {error}
-        </p>
-      )}
       <footer
         className="revision-editor-footer"
         style={{ bottom: footerOffset }}
       >
+        {error ? (
+          <p className="revision-error revision-footer-message" role="alert">{error}</p>
+        ) : conflict ? (
+          <p className="revision-notice revision-footer-message" role="status">Article modifié par un collègue : comparez les valeurs et confirmez la version actuelle en haut de la fiche.</p>
+        ) : !online ? (
+          <p className="revision-notice revision-footer-message" role="status">Hors ligne : brouillon conservé, envoi indisponible.</p>
+        ) : archived ? (
+          <p className="revision-notice revision-footer-message" role="status">Article archivé : enregistrement indisponible.</p>
+        ) : notice && (
+          <p className="revision-footer-message text-sm text-emerald-700" role="status">{notice}</p>
+        )}
         <div>
           <button
             className="revision-button secondary"
@@ -988,7 +1010,7 @@ export function RevisionEditor({
               busy ||
               !online ||
               (conflict && !canRetry) ||
-              (!p.estActif && !canRetry)
+              (archived && !canRetry)
             }
             onClick={() =>
               void send(

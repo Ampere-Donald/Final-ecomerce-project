@@ -168,7 +168,7 @@ export function CatalogueRevision() {
   const [batchResults, setBatchResults] = useState<
     { produitId: string; ok: boolean; message?: string }[] | null
   >(null);
-  const prefetched = useRef<Detail | null>(null);
+  const loadSequence = useRef(0);
   const restoreScroll = useRef<number | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const state = params.get("etat") || "TOUS";
@@ -203,12 +203,13 @@ export function CatalogueRevision() {
   );
   const load = useCallback(async () => {
     const key = filterRef.current;
+    const sequence = ++loadSequence.current;
     const [response, overview] = await Promise.all([
       revisionApi.list(Object.fromEntries(new URLSearchParams(key))),
       revisionApi.overview(),
     ]);
-    if (key === filterRef.current) setProgress(overview);
-    if (key === filterRef.current) {
+    if (key === filterRef.current && sequence === loadSequence.current) {
+      setProgress(overview);
       setListing(response);
       setError("");
       setLoading(false);
@@ -242,7 +243,7 @@ export function CatalogueRevision() {
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     let busy = false;
-    let delay = 10000;
+    let delay = 5000;
     setLoading(true);
     setSelected(new Set());
     const refresh = async () => {
@@ -252,7 +253,7 @@ export function CatalogueRevision() {
         busy = true;
         try {
           await load();
-          delay = 10000;
+          delay = 5000;
         } catch (err) {
           if (alive) {
             setError(
@@ -297,9 +298,8 @@ export function CatalogueRevision() {
       return;
     }
     let alive = true;
-    setDetail(
-      prefetched.current?.produit.id === article ? prefetched.current : null,
-    );
+    // Never mount the editor from a prefetched snapshot that a teammate may have changed.
+    setDetail(null);
     revisionApi
       .detail(article)
       .then((value) => {
@@ -308,15 +308,6 @@ export function CatalogueRevision() {
       .catch((err) => {
         if (alive) setError(getApiErrorMessage(err, "Article introuvable."));
       });
-    const next =
-      listing.data[listing.data.findIndex((p) => p.id === article) + 1];
-    if (next)
-      revisionApi
-        .detail(next.id)
-        .then((value) => {
-          if (alive) prefetched.current = value;
-        })
-        .catch(() => {});
     return () => {
       alive = false;
     };
@@ -441,9 +432,10 @@ export function CatalogueRevision() {
           { replace: true },
         );
       } catch {
-        setError(
-          "La page suivante est indisponible. Votre saisie est conservée ; réessayez au retour du réseau.",
-        );
+        back();
+        setNotice(done
+          ? "Enregistrement confirmé. La page suivante est indisponible ; reprenez depuis la liste."
+          : "La page suivante est indisponible ; reprenez depuis la liste.");
       }
     } else {
       back();
@@ -520,6 +512,7 @@ export function CatalogueRevision() {
         categories={categories}
         userId={userId}
         canValidate={canValidate}
+        notice={notice}
         onBack={back}
         onDone={() => next(true)}
         onSkip={() => void next(false)}

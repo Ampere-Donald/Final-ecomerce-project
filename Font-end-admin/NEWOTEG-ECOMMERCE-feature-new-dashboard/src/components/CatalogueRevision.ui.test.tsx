@@ -76,3 +76,60 @@ it('propose la reprise du dernier article avec ses filtres pour le même compte'
   await screen.findByRole('heading', { name: 'Article B' });
   expect(api.list).toHaveBeenLastCalledWith({ categorieId: 'c1' });
 });
+
+it('enregistre réellement une correction partielle et affiche la confirmation sur la fiche suivante', async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/revision-catalogue?categorieId=c1&article=p1']}><CatalogueRevision /></MemoryRouter>);
+  await screen.findByRole('heading', { name: 'Article A' });
+  await user.selectOptions(screen.getByLabelText('Contrôle à enregistrer'), 'PRIX');
+  const input = screen.getByRole('textbox', { name: 'Prix détail' });
+  await user.clear(input);
+  await user.type(input, '1800');
+  await user.click(screen.getByRole('button', { name: /Valider et suivant/ }));
+  await screen.findByRole('heading', { name: 'Article B' });
+  expect(api.action).toHaveBeenCalledWith('p1', expect.objectContaining({
+    action: 'VALIDER', sujet: 'PRIX', changements: { prixDetail: 1800 },
+  }));
+  expect(screen.getByText('Décision enregistrée.')).toBeTruthy();
+});
+
+it('affiche une erreur près du bouton, conserve la correction et permet un renvoi idempotent', async () => {
+  const user = userEvent.setup();
+  api.action.mockRejectedValueOnce(new Error('network'));
+  render(<MemoryRouter initialEntries={['/revision-catalogue?article=p1']}><CatalogueRevision /></MemoryRouter>);
+  await screen.findByRole('heading', { name: 'Article A' });
+  await user.selectOptions(screen.getByLabelText('Contrôle à enregistrer'), 'PRIX');
+  const input = screen.getByRole('textbox', { name: 'Prix détail' });
+  await user.clear(input);
+  await user.type(input, '1800');
+  await user.click(screen.getByRole('button', { name: /Valider et suivant/ }));
+  const alert = await screen.findByRole('alert');
+  expect(alert.closest('footer')).toBeTruthy();
+  expect(alert.textContent).toContain('Envoi impossible');
+  expect((screen.getByRole('textbox', { name: 'Prix détail' }) as HTMLInputElement).value).toBe('1800');
+  const sent = api.action.mock.calls[0][1];
+  await user.click(screen.getByRole('button', { name: /Confirmer l’envoi précédent/ }));
+  await screen.findByRole('heading', { name: 'Article B' });
+  expect(api.action.mock.calls[1][1]).toEqual(sent);
+});
+
+it('ne rétablit pas un prix ancien quand un autre membre l’a déjà modifié', async () => {
+  const user = userEvent.setup();
+  const fresh = { ...first, prixDetail: 1800, prixRevision: 2 };
+  api.detail.mockImplementation(async id => ({ produit: id === 'p1' ? fresh : second, propositions: [], historique: [] }));
+  localStorage.setItem('newoteg:catalogue-draft:v1:admin1:p1', JSON.stringify({
+    form: { nomProduit: 'Article A corrigé', prixDetail: '1500' },
+    base: first, subject: 'COMPLET', commentaire: '',
+  }));
+  render(<MemoryRouter initialEntries={['/revision-catalogue?article=p1']}><CatalogueRevision /></MemoryRouter>);
+  await screen.findByRole('heading', { name: 'Article A' });
+  expect((screen.getByRole('button', { name: /Tout valider et suivant/ }) as HTMLButtonElement).disabled).toBe(true);
+  await user.click(screen.getByRole('button', { name: /J’ai comparé, utiliser la version actuelle/ }));
+  expect((screen.getByRole('textbox', { name: 'Prix détail' }) as HTMLInputElement).value).toBe('1800');
+  expect((screen.getByRole('textbox', { name: 'Nom de l’article' }) as HTMLInputElement).value).toBe('Article A corrigé');
+  await user.click(screen.getByRole('button', { name: /Tout valider et suivant/ }));
+  await screen.findByRole('heading', { name: 'Article B' });
+  expect(api.action).toHaveBeenCalledWith('p1', expect.objectContaining({
+    prixRevision: 2, changements: { nomProduit: 'Article A corrigé' },
+  }));
+});
