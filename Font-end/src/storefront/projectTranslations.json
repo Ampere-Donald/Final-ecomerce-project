@@ -1,0 +1,246 @@
+{
+  "7c61897e-cc78-40d8-939f-2086ae1b57be": {
+    "slug": "tp-reseaux-resistifs",
+    "objectif": [
+      "Comparer les associations série et parallèle, calculer les valeurs attendues puis analyser les résultats de mesure. Le compte rendu distingue les valeurs nominales, la tolérance et les conditions de mesure.\n\nPrincipe : Les lois des circuits et les relations série/parallèle permettent de prédire le comportement du réseau. Le protocole doit tenir compte de l’instrument et du mode de mesure.\n\nAvec deux résistances nominales de 100 kΩ, calculer 200 kΩ en série et 50 kΩ en parallèle. Mesurer chaque résistance séparément, puis mesurer les deux associations hors tension et comparer avec les valeurs calculées à partir des mesures individuelles.",
+      "Compare series and parallel connections, calculate the expected values and analyse the measurements. In the report, distinguish nominal values, tolerances and measurement conditions.\n\nCircuit laws and the series and parallel formulas predict the behaviour of the network. Account for the instrument and measurement mode in the procedure.\n\nTwo nominal 100 kΩ resistors give 200 kΩ in series and 50 kΩ in parallel. Measure each resistor, then measure both combinations with the circuit unpowered. Compare the results with the values calculated from the individual measurements."
+    ],
+    "prerequis": [
+      "Lois des circuits, lecture de schéma et utilisation des instruments. Le protocole et le dimensionnement sont à préparer avec l’encadrant.",
+      "Circuit laws, schematic reading and use of measuring instruments. Prepare the procedure and component sizing with the instructor."
+    ],
+    "contraintes": [
+      "Dossier documentaire non testé en boutique. Liste de pièces d’étude, sans garantie de kit complet. Prévoir séparément le montage, les connexions, les éléments de commande ou de charge et une source adaptée au protocole. Consulter les limites du modèle et de sa variante avant montage.",
+      "This project brief has not been tested in the shop. The parts list is for study and kit completeness has not been verified. Plan the assembly, connections, control or load components, and a suitable source separately. Check the limits of the exact model and variant before assembly."
+    ],
+    "roles": {
+      "938bed0a-cfe2-4288-b867-b8fe2aaaa6ae": {
+        "reference": "128079",
+        "text": [
+          "Deux résistances nominales de 100 kΩ à comparer et associer",
+          "Two nominal 100 kΩ resistors for comparison and combination"
+        ]
+      },
+      "81fc4b2f-7dab-4685-b8c1-e3de069ef37d": {
+        "reference": "0000161",
+        "text": [
+          "Multimètre pour la caractérisation",
+          "Multimeter for characterisation"
+        ]
+      }
+    },
+    "documents": {
+      "https://openstax.org/books/university-physics-volume-2/pages/10-2-resistors-in-series-and-parallel": [
+        "OpenStax — résistances en série et parallèle",
+        "OpenStax — resistors in series and parallel"
+      ],
+      "https://www.vishay.com/docs/28771/basics.pdf": [
+        "Vishay — principes des résistances fixes",
+        "Vishay — fixed resistor fundamentals"
+      ]
+    }
+  },
+  "67475c11-2595-4575-8a0b-6f896e8c6735": {
+    "slug": "tp-reponse-temporelle-rc",
+    "objectif": [
+      "Préparer un modèle de charge et décharge, déterminer les grandeurs observables puis comparer modèle et mesures. Définir un protocole compatible avec les constantes de temps et l’instrumentation disponible.\n\nPrincipe : La résistance et la capacité déterminent une constante de temps. Le choix d’une méthode de mesure dépend aussi des tolérances, des courants de fuite et de l’instrument utilisé.\n\nLes valeurs nominales de 100 kΩ et 100 µF donnent une constante de temps idéale d’environ 10 s. Employer une source continue isolée de faible tension et respecter la polarité du condensateur. Tenir compte du courant de fuite, de la tolérance et de l’impédance de l’appareil de mesure.",
+      "Model charging and discharging, identify what to measure and compare the model with your readings. Choose a procedure consistent with the time constants and the available instruments.\n\nResistance and capacitance determine the time constant. Tolerances, leakage current and the measuring instrument also affect the choice of method.\n\nNominal values of 100 kΩ and 100 µF give an ideal time constant of about 10 s. Use an isolated low-voltage DC source and observe capacitor polarity. Account for leakage current, tolerance and instrument input impedance."
+    ],
+    "prerequis": [
+      "Lois des circuits, lecture de schéma et utilisation des instruments. Le protocole et le dimensionnement sont à préparer avec l’encadrant.",
+      "Circuit laws, schematic reading and use of measuring instruments. Prepare the procedure and component sizing with the instructor."
+    ],
+    "contraintes": [
+      "Dossier documentaire non testé en boutique. Liste de pièces d’étude, sans garantie de kit complet. Prévoir séparément le montage, les connexions, les éléments de commande ou de charge et une source adaptée au protocole. Consulter les limites du modèle et de sa variante avant montage.",
+      "This project brief has not been tested in the shop. The parts list is for study and kit completeness has not been verified. Plan the assembly, connections, control or load components, and a suitable source separately. Check the limits of the exact model and variant before assembly."
+    ],
+    "roles": {
+      "16c81f71-017b-43f7-9d48-6c2a79477d2d": {
+        "reference": "128079",
+        "text": [
+          "Résistance nominale de 100 kΩ pour le réseau RC",
+          "Nominal 100 kΩ resistor for the RC network"
+        ]
+      },
+      "7f96f48f-ba96-418c-974a-8eda42ea1131": {
+        "reference": "123396",
+        "text": [
+          "Condensateur du réseau RC à dimensionner",
+          "Capacitor to be sized for the RC network"
+        ]
+      },
+      "37d9fce8-49b1-491f-b3d5-819fabcb60dd": {
+        "reference": "0000161",
+        "text": [
+          "Instrument de mesure à sélectionner selon le protocole",
+          "Measuring instrument selected for the procedure"
+        ]
+      }
+    },
+    "documents": {
+      "https://openstax.org/books/university-physics-volume-2/pages/10-5-rc-circuits": [
+        "OpenStax — circuits RC",
+        "OpenStax — RC circuits"
+      ],
+      "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-al_guide.pdf": [
+        "Nichicon — conditions d’utilisation des électrolytiques",
+        "Nichicon — operating conditions for electrolytic capacitors"
+      ]
+    }
+  },
+  "84988e73-a231-4ec1-9e46-bdb2aa3ec18b": {
+    "slug": "projet-commutation-transistor",
+    "objectif": [
+      "Identifier les conditions de commande d’un transistor, dimensionner son étage d’entrée et caractériser sa réponse avec une charge définie. Justifier le choix de chaque composant avant le montage.\n\nPrincipe : Le transistor constitue l’interface entre une commande et une charge. Le dimensionnement doit prendre en compte la technologie, les conditions de commande, la dissipation et les protections du montage.",
+      "Identify the transistor drive requirements, size the input stage and characterise the response with a defined load. Justify the choice of each component before assembly.\n\nThe transistor interfaces the control signal with the load. Account for device technology, drive conditions, power dissipation and circuit protection when sizing the stage."
+    ],
+    "prerequis": [
+      "Lois des circuits, lecture de schéma et utilisation des instruments. Le protocole et le dimensionnement sont à préparer avec l’encadrant.",
+      "Circuit laws, schematic reading and use of measuring instruments. Prepare the procedure and component sizing with the instructor."
+    ],
+    "contraintes": [
+      "Dossier documentaire non testé en boutique. Liste de pièces d’étude, sans garantie de kit complet. Prévoir séparément le montage, les connexions, les éléments de commande ou de charge et une source adaptée au protocole. Consulter les limites du modèle et de sa variante avant montage.",
+      "This project brief has not been tested in the shop. The parts list is for study and kit completeness has not been verified. Plan the assembly, connections, control or load components, and a suitable source separately. Check the limits of the exact model and variant before assembly."
+    ],
+    "roles": {
+      "ce0ce380-3ef8-4ff5-9da2-2be4c7b6112e": {
+        "reference": "103001",
+        "text": [
+          "Transistor 2N2222 pour l’étude, variante à rapprocher de sa documentation",
+          "2N2222 transistor for the study. Check the variant against its documentation."
+        ]
+      },
+      "dee4b548-f889-46c4-90cf-3f938d57445a": {
+        "reference": "0000161",
+        "text": [
+          "Instrument pour les mesures définies par le protocole",
+          "Instrument for the measurements specified in the procedure"
+        ]
+      }
+    },
+    "documents": {
+      "https://www.onsemi.com/pdf/datasheet/p2n2222a-d.pdf": [
+        "onsemi — référence de famille P2N2222A",
+        "onsemi — P2N2222A family reference"
+      ]
+    }
+  },
+  "9786892b-37f9-457f-a89c-71f498956eb4": {
+    "slug": "projet-interface-relais",
+    "objectif": [
+      "Distinguer la commande du module et les contacts de sortie, identifier les états et préparer un protocole de vérification avec une charge adaptée. Documenter le raccordement du module effectivement utilisé.\n\nPrincipe : L’interface de commande et la partie commutée possèdent des caractéristiques distinctes. Le sens des connexions, le comportement de l’entrée et les conditions de la charge doivent être établis pour le module.",
+      "Distinguish the module control input from its output contacts, identify the contact states and prepare a verification procedure with a suitable load. Document how the module used is wired.\n\nThe control interface and the switched side have different ratings. Verify the connections, input behaviour and load requirements for the exact module."
+    ],
+    "prerequis": [
+      "Lois des circuits, lecture de schéma et utilisation des instruments. Le protocole et le dimensionnement sont à préparer avec l’encadrant.",
+      "Circuit laws, schematic reading and use of measuring instruments. Prepare the procedure and component sizing with the instructor."
+    ],
+    "contraintes": [
+      "Dossier documentaire non testé en boutique. Liste de pièces d’étude, sans garantie de kit complet. Prévoir séparément le montage, les connexions, les éléments de commande ou de charge et une source adaptée au protocole. Consulter les limites du modèle et de sa variante avant montage.",
+      "This project brief has not been tested in the shop. The parts list is for study and kit completeness has not been verified. Plan the assembly, connections, control or load components, and a suitable source separately. Check the limits of the exact model and variant before assembly."
+    ],
+    "roles": {
+      "434e7446-d51a-4f9d-931c-ca6d36145c9d": {
+        "reference": "304003",
+        "text": [
+          "Carte à un relais pour l’étude de l’interface",
+          "Single-relay board for studying the interface"
+        ]
+      },
+      "54a30ecb-4351-4ead-8e94-e937b56b58ac": {
+        "reference": "0000161",
+        "text": [
+          "Instrument de contrôle selon le protocole",
+          "Instrument for the checks specified in the procedure"
+        ]
+      }
+    },
+    "documents": {
+      "https://www.ia.omron.com/support/guide/36/further_information.html": [
+        "Omron — principes des relais, document général",
+        "Omron — general relay principles"
+      ]
+    }
+  },
+  "2880723e-bfff-4219-8b7c-5e7282fc0b5d": {
+    "slug": "tp-redressement-filtrage",
+    "objectif": [
+      "Expliquer le rôle du pont et du condensateur, définir une charge et étudier l’influence du filtrage sur les grandeurs observables. Le montage et les valeurs de fonctionnement doivent être dimensionnés dans le cadre du TP.\n\nPrincipe : Le pont redresse la source alternative adaptée au montage. Le condensateur intervient dans le lissage en fonction de la charge et des conditions du circuit.",
+      "Explain the roles of the bridge and capacitor, define a load and investigate how filtering affects the measured quantities. Size the circuit and choose the operating values as part of the lab.\n\nThe bridge rectifies the AC supplied to the circuit. The capacitor smooths the output according to the load and circuit conditions."
+    ],
+    "prerequis": [
+      "Lois des circuits, lecture de schéma et utilisation des instruments. Le protocole et le dimensionnement sont à préparer avec l’encadrant.",
+      "Circuit laws, schematic reading and use of measuring instruments. Prepare the procedure and component sizing with the instructor."
+    ],
+    "contraintes": [
+      "Dossier documentaire non testé en boutique. Liste de pièces d’étude, sans garantie de kit complet. Prévoir séparément le montage, les connexions, les éléments de commande ou de charge et une source adaptée au protocole. Utiliser une source basse tension isolée adaptée, jamais un raccordement direct au secteur. Consulter les limites du modèle et de sa variante avant montage.",
+      "This project brief has not been tested in the shop. The parts list is for study and kit completeness has not been verified. Plan the assembly, connections, control or load components, and a suitable source separately. Use a suitable isolated low-voltage source. Never connect the circuit directly to mains. Check the limits of the exact model and variant before assembly."
+    ],
+    "roles": {
+      "1fc38b92-5184-48cc-a45e-0b35c8174633": {
+        "reference": "114026",
+        "text": [
+          "Pont KBL406 pour l’étude de redressement",
+          "KBL406 bridge for the rectification study"
+        ]
+      },
+      "dc1b55c7-e7f2-45da-af11-19a7f1ade617": {
+        "reference": "123396",
+        "text": [
+          "Condensateur pour l’étude du filtrage",
+          "Capacitor for the filtering study"
+        ]
+      },
+      "57994d75-fc28-4abe-a705-df92f7bca473": {
+        "reference": "0000161",
+        "text": [
+          "Instrument selon les grandeurs mesurées",
+          "Instrument selected according to what must be measured"
+        ]
+      }
+    },
+    "documents": {
+      "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-al_guide.pdf": [
+        "Nichicon — application des condensateurs électrolytiques",
+        "Nichicon — applying electrolytic capacitors"
+      ]
+    }
+  },
+  "2d5d7f1c-1d25-4635-8924-5181ab55dc04": {
+    "slug": "projet-regulation-lineaire",
+    "objectif": [
+      "Identifier le régulateur, préparer le circuit d’application et analyser le comportement sous différentes charges. Déterminer les conditions d’entrée, la dissipation et les composants externes à partir de la documentation de la variante.\n\nPrincipe : Une régulation linéaire maintient une sortie dans les conditions prévues par le composant. Le bilan thermique et la marge de fonctionnement dépendent du circuit et de sa charge.\n\nComparer la sortie mesurée à la valeur nominale de 5 V. Avec une source continue isolée de faible tension, relever la tension d’entrée, la tension de sortie et le courant de charge. Estimer la dissipation par (Vin − Vout) × Icharge en première approximation, puis vérifier les limites et les conditions thermiques dans la fiche ST.",
+      "Identify the regulator, prepare the application circuit and analyse its behaviour at different loads. Use the variant documentation to establish input conditions, dissipation and external components.\n\nA linear regulator maintains its output under the operating conditions specified for the device. Thermal performance and operating margin depend on the circuit and load.\n\nCompare the measured output with the nominal 5 V. Use an isolated low-voltage DC source and record input voltage, output voltage and load current. Estimate dissipation as (Vin − Vout) × Iload, then check the limits and thermal conditions in the ST datasheet."
+    ],
+    "prerequis": [
+      "Lois des circuits, lecture de schéma et utilisation des instruments. Le protocole et le dimensionnement sont à préparer avec l’encadrant.",
+      "Circuit laws, schematic reading and use of measuring instruments. Prepare the procedure and component sizing with the instructor."
+    ],
+    "contraintes": [
+      "Dossier documentaire non testé en boutique. Liste de pièces d’étude, sans garantie de kit complet. Prévoir séparément le montage, les connexions, les éléments de commande ou de charge et une source adaptée au protocole. Consulter les limites du modèle et de sa variante avant montage.",
+      "This project brief has not been tested in the shop. The parts list is for study and kit completeness has not been verified. Plan the assembly, connections, control or load components, and a suitable source separately. Check the limits of the exact model and variant before assembly."
+    ],
+    "roles": {
+      "77ed9c2b-d56e-4789-a579-41d92945a4ac": {
+        "reference": "125006",
+        "text": [
+          "Régulateur ST L7805CV en TO-220, sortie nominale 5 V",
+          "ST L7805CV regulator in TO-220, nominal 5 V output"
+        ]
+      },
+      "ab83fb83-962c-40c2-b2d7-08018e2b9d87": {
+        "reference": "0000161",
+        "text": [
+          "Instrument pour le protocole de caractérisation",
+          "Instrument for the characterisation procedure"
+        ]
+      }
+    },
+    "documents": {
+      "https://www.st.com/resource/en/datasheet/l78.pdf": [
+        "ST — famille L78, circuit d’application et conditions",
+        "ST — L78 family, application circuit and operating conditions"
+      ]
+    }
+  }
+}

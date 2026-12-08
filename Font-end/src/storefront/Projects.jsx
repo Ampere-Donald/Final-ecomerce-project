@@ -28,6 +28,7 @@ import {
 import ProjectListItem, { ProjectVisual } from "./ProjectPreview";
 import ProjectMaterialPrint from "./ProjectMaterialPrint";
 import { levels, titleOf, summaryOf, materialImage } from "./projectPresentation";
+import { projectDocumentTitle, projectMaterialRole, projectNarrative } from "./projectTranslation";
 import "./projects.css";
 
 function ProjectState({ loading, error, retry }) {
@@ -199,6 +200,7 @@ function MaterialSelection({ initial }) {
   const navigate = useNavigate();
   const { cartItems, addSelection, cartVerified } = useCart();
   const [project, setProject] = useState(initial);
+  const narrative = projectNarrative(project, lang);
   const [rows, setRows] = useState(() => materialRows(initial, materialImage));
   const [choices, setChoices] = useState(() => initialChoices(initial));
   const [groups,setGroups]=useState('1'),[appliedGroups,setAppliedGroups]=useState(1);
@@ -381,7 +383,9 @@ function MaterialSelection({ initial }) {
             </span>
             <h1>{titleOf(project, lang)}</h1>
             <p>{summaryOf(project, lang)}</p>
-            <p className="e-project-purpose">{project.objectif}</p>
+            <p className="e-project-purpose" lang={narrative.objective.lang}>
+              {narrative.objective.value}
+            </p>
           </div>
           <div className="e-project-hero-visual">
             <ProjectVisual project={project} />
@@ -395,13 +399,13 @@ function MaterialSelection({ initial }) {
             <h2>
               <Copy fr="Avant de commencer" en="Before you begin" />
             </h2>
-            <p>{project.prerequis}</p>
+            <p lang={narrative.prerequisites.lang}>{narrative.prerequisites.value}</p>
           </div>
           <div>
             <h2>
               <Copy fr="Contraintes et limites" en="Constraints and limits" />
             </h2>
-            <p>{project.contraintes}</p>
+            <p lang={narrative.constraints.lang}>{narrative.constraints.value}</p>
           </div>
         </section>
         <section className="e-project-groups" aria-label={tr('Préparer le matériel de plusieurs groupes','Prepare material for multiple groups')}>
@@ -453,6 +457,7 @@ function MaterialSelection({ initial }) {
             )}
             <ul className="e-project-materials">
               {rows.map((row) => {
+                const role = projectMaterialRole(project, row, lang);
                 const choice = choices[row.id] || {
                   selected: false,
                   quantity: String(row.quantite),
@@ -493,7 +498,7 @@ function MaterialSelection({ initial }) {
                         {row.referenceAttendue ||
                           tr("Référence à préciser", "Reference to confirm")}
                       </p>
-                      <p>{row.role}</p>
+                      <p lang={role.lang}>{role.value}</p>
                       <small>
                         {row.necessaire
                           ? tr(
@@ -574,25 +579,28 @@ function MaterialSelection({ initial }) {
                 <Copy fr="Documentation du projet" en="Project documentation" />
               </h2>
               <ul>
-                {project.documents.map((doc, i) => (
-                  <li key={i}>
-                    {projectLink(doc.url) ? (
-                      <a
-                        href={projectLink(doc.url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <FileText size={17} />
-                        {doc.titre}
-                      </a>
-                    ) : (
-                      <span>
-                        {doc.titre} —{" "}
-                        <Copy fr="Lien à confirmer" en="Link to confirm" />
-                      </span>
-                    )}
-                  </li>
-                ))}
+                {project.documents.map((doc, i) => {
+                  const title = projectDocumentTitle(project, doc, lang);
+                  return (
+                    <li key={i}>
+                      {projectLink(doc.url) ? (
+                        <a
+                          href={projectLink(doc.url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <FileText size={17} aria-hidden="true" />
+                          <span lang={title.lang}>{title.value}</span>
+                        </a>
+                      ) : (
+                        <span>
+                          <span lang={title.lang}>{title.value}</span> —{" "}
+                          <Copy fr="Lien à confirmer" en="Link to confirm" />
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
               <p>
                 <Copy
