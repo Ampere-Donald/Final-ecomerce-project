@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Printer } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import { titleOf } from "./projectPresentation";
+import { projectMaterialRole, projectNarrative } from "./projectTranslation";
 
 const subscribeToPrintTarget = () => () => {};
 const getPrintTarget = () => document.body;
@@ -13,6 +14,7 @@ export default function ProjectMaterialPrint({ project, rows, choices, groups, d
   const printTarget = useSyncExternalStore(
     subscribeToPrintTarget, getPrintTarget, getServerPrintTarget,
   );
+  const narrative = projectNarrative(project, lang);
   const tr = (fr, en) => (lang === "en" ? en : fr);
 
   const selected = rows.filter((row) => choices[row.id]?.selected);
@@ -69,14 +71,20 @@ export default function ProjectMaterialPrint({ project, rows, choices, groups, d
               </tr>
             </thead>
             <tbody>
-              {selected.map((row) => (
-                <tr key={row.id}>
-                  <td>{referenceOf(row)}</td>
-                  <td><strong>{nameOf(row)}</strong><br />{row.role}</td>
-                  <td>{row.necessaire ? tr("Nécessaire", "Required") : tr("Facultatif", "Optional")}</td>
-                  <td>{formatQuantity.format(quantityOf(row))}</td>
-                </tr>
-              ))}
+              {selected.map((row) => {
+                const role = projectMaterialRole(project, row, lang);
+                return (
+                  <tr key={row.id}>
+                    <td>{referenceOf(row)}</td>
+                    <td>
+                      <strong>{nameOf(row)}</strong><br />
+                      <span lang={role.lang}>{role.value}</span>
+                    </td>
+                    <td>{row.necessaire ? tr("Nécessaire", "Required") : tr("Facultatif", "Optional")}</td>
+                    <td>{formatQuantity.format(quantityOf(row))}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           {excluded.length > 0 && (
@@ -87,8 +95,8 @@ export default function ProjectMaterialPrint({ project, rows, choices, groups, d
           )}
           <section>
             <h3>{tr("À prévoir au laboratoire", "Lab preparations")}</h3>
-            <p lang="fr">{project.prerequis}</p>
-            <p lang="fr">{project.contraintes}</p>
+            <p lang={narrative.prerequisites.lang}>{narrative.prerequisites.value}</p>
+            <p lang={narrative.constraints.lang}>{narrative.constraints.value}</p>
           </section>
           <footer>
             <p>{tr(
