@@ -11,8 +11,12 @@ import { runInNewContext } from 'node:vm';
 import prefetchCatalogue from '../tooling/prefetchCatalogue.js';
 
 test('dedicated families share their real catalogue selection and indexable metadata', () => {
-  assert.equal(seoFamilies.length, 5);
-  assert.equal(new Set(seoFamilies.map(familyPath)).size, 5);
+  assert.equal(new Set(seoFamilies.map(familyPath)).size, seoFamilies.length);
+  assert.equal(new Set(seoFamilies.map(family => family.subcategory)).size, seoFamilies.length);
+  for (const slug of ['cartes-tv', 'potentiometres', 'diodes-ponts-redresseurs',
+    'fusibles-protections', 'adaptateurs', 'tournevis-pinces']) {
+    assert.ok(seoFamily('/catalogue/' + slug), slug);
+  }
   for (const family of seoFamilies) {
     const path = familyPath(family);
     assert.equal(seoFamily(path.toUpperCase() + '/'), family);
@@ -89,4 +93,12 @@ test('the actual emitted inline prefetch runs without module imports on dedicate
   const request = calls.find(url => url.includes('/produits?'));
   assert.equal(new URL(request, window.location).searchParams.get('sousCategorieId'), seoFamilies[1].subcategory);
   assert.equal(new URL(request, window.location).searchParams.get('page'), '2');
+});
+
+test('arrival filters use the clean page and unfiltered pagination has its own canonical', () => {
+  const base = 'https://newoteg.com/arrivages';
+  assert.equal(pageMetadata('/arrivages').canonical, base);
+  assert.equal(pageMetadata('/arrivages', '?page=2').canonical, base + '?page=2');
+  assert.equal(pageMetadata('/arrivages', '?type=reapprovisionnements&page=2').robots, 'noindex, follow');
+  assert.equal(pageMetadata('/arrivages', '?type=reapprovisionnements&page=2').canonical, base);
 });

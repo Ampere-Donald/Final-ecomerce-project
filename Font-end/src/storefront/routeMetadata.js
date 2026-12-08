@@ -5,16 +5,16 @@ const privatePath =
 export const isPrivateDocument = (pathname) => privatePath.test(pathname);
 const pages = {
   "/": [
-    "La boutique électronique de NEWOTEG",
-    "NEWOTEG's electronics shop",
-    "Composants, câbles, alimentation et outillage à Douala. Trouvez votre référence ou demandez conseil à la boutique de NEWOTEG.",
-    "Components, cables, power supplies and tools in Douala. Find your reference or ask NEWOTEG's shop for advice.",
+    "Composants électroniques et outillage à Douala",
+    "Electronic components and tools in Douala",
+    "Chez NEWOTEG, trouvez vos composants, câbles, alimentations et outils de réparation. Commandez en ligne ou préparez un retrait à Akwa, Douala.",
+    "Shop NEWOTEG’s electronic components, cables, power supplies and repair tools. Order online or arrange pickup in Akwa, Douala.",
   ],
   "/catalogue": [
-    "Catalogue",
-    "Catalogue",
-    "Trouvez une référence électronique et comparez ses caractéristiques, son prix et sa disponibilité chez X-Electronic.",
-    "Find an electronic reference and compare its specifications, price and availability at X-Electronic.",
+    "Catalogue électronique à Douala",
+    "Electronics catalogue in Douala",
+    "Trouvez vos pièces de réparation à Douala. Comparez les références, caractéristiques et prix, ou demandez un devis pour votre liste de matériel.",
+    "Find repair parts in Douala. Compare part numbers, specifications and prices, or request a quote for your materials list.",
   ],
   "/projets": [
     "Projets et matériel",
@@ -23,16 +23,16 @@ const pages = {
     "Prepare a materials selection from projects published by NEWOTEG's shop.",
   ],
   "/offres": [
-    "Offres",
-    "Offers",
-    "Consultez les offres actuellement publiées, leurs prix et leurs conditions chez X-Electronic.",
-    "Explore currently published offers, prices and conditions at X-Electronic.",
+    "Offres sur l’électronique à Douala",
+    "Electronics offers in Douala",
+    "Consultez les offres du moment chez NEWOTEG à Douala. Vérifiez le prix, la disponibilité et les conditions sur chaque fiche avant de commander.",
+    "See current offers from NEWOTEG in Douala. Check each product page for price, availability and terms before ordering.",
   ],
   "/arrivages": [
-    "Arrivages",
-    "Arrivals",
-    "Découvrez les références récemment ajoutées au catalogue de X-Electronic.",
-    "Discover references recently added to X-Electronic's catalogue.",
+    "Arrivages électroniques à Douala",
+    "New electronics arrivals in Douala",
+    "Découvrez les nouveautés et réapprovisionnements chez NEWOTEG à Douala. Retrouvez les produits disponibles à la commande et le retrait à Akwa.",
+    "Browse new and restocked electronics from NEWOTEG in Douala. Check what is available to order and arrange pickup in Akwa.",
   ],
   "/equivalences": [
     "Trouver un équivalent",
@@ -147,10 +147,12 @@ export function pageMetadata(pathname, search = "", lang = "fr") {
   const filtered =
     (normalized === "/catalogue" &&
       [...params.keys()].some((key) => key !== "page")) ||
-    (normalized === "/equivalences" && Boolean(search));
+    (normalized === "/equivalences" && Boolean(search)) ||
+    (normalized === "/arrivages" &&
+      ["category", "famille", "type"].some((key) => params.has(key)));
   const page = params.get("page");
   const pagination =
-    ["/catalogue", "/projets"].includes(normalized) &&
+    ["/catalogue", "/projets", "/arrivages"].includes(normalized) &&
     /^\d+$/.test(page || "") &&
     Number(page) > 1;
   return {
