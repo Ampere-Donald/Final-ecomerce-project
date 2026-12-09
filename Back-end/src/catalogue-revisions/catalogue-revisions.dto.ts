@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
@@ -34,6 +35,7 @@ export class CatalogueMutationDto {
   @IsUUID() operationId: string;
   @IsIn(['PROPOSER', 'VALIDER', 'ACCEPTER', 'REFUSER', 'DISCUTER', 'ARCHIVER'])
   action: string;
+  @IsOptional() @IsBoolean() verificationDirecte?: boolean;
   @IsIn([
     'PRIX',
     'CLASSEMENT',

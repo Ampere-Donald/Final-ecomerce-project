@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Check,
+  Loader2,
   ChevronRight,
   Filter,
   Package,
@@ -49,12 +50,25 @@ interface BatchPreview {
   items: (Mutation & { produitId: string })[];
   products: Product[];
 }
+function VerifyButton({ product, pending, onClick }: {
+  product: Product;
+  pending: string | null;
+  onClick: () => void;
+}) {
+  const saving = pending === product.id;
+  return <button type="button" className="revision-button secondary"
+    aria-label={`Marquer ${product.nomProduit} comme vérifié`} disabled={pending !== null} onClick={onClick}>
+    {saving ? <Loader2 size={16} className="motion-safe:animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+    {saving ? 'Enregistrement…' : 'Marquer comme vérifié'}
+  </button>;
+}
 function DesktopRow({
   p,
   selected,
   onSelect,
   onChange,
   onOpen,
+  verifyAction,
   edits,
 }: {
   p: Product;
@@ -62,6 +76,7 @@ function DesktopRow({
   onSelect: () => void;
   onChange: (key: string, value: string) => void;
   onOpen: () => void;
+  verifyAction?: React.ReactNode;
   edits?: Record<string, string>;
 }) {
   return (
@@ -77,6 +92,7 @@ function DesktopRow({
         </label>
       </td>
       <td className="max-w-xs">
+        {p.imageUrl && <img className="float-left mr-2 mt-1 h-12 w-12 rounded object-contain" src={p.imageUrl} alt="" loading="lazy" />}
         <button
           className="min-h-11 text-left font-bold hover:underline break-words"
           onClick={onOpen}
@@ -125,9 +141,10 @@ function DesktopRow({
               : "Contrôles à terminer"}
           </span>
         )}
-        <button onClick={onOpen} className="revision-button secondary">
-          Examiner
-        </button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {verifyAction}
+          <button onClick={onOpen} className="revision-button secondary">Examiner</button>
+        </div>
       </td>
     </tr>
   );
@@ -158,6 +175,8 @@ export function CatalogueRevision() {
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState(urlSearch);
   useEffect(() => setSearch(urlSearch), [urlSearch]);
+  const verificationInFlight = useRef(false);
+  const [verifying, setVerifying] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [edits, setEdits] = useState<Record<string, Record<string, string>>>(
     {},
@@ -452,6 +471,48 @@ export function CatalogueRevision() {
           "Fin de cette page. Retrouvez les articles restants dans la liste.",
         );
     }
+  }
+  async function verify(p: Product) {
+    if (verificationInFlight.current) return;
+    const originalFilter = filterRef.current;
+    verificationInFlight.current = true;
+    setVerifying(p.id);
+    setNotice("");
+    setError("");
+    try {
+      await revisionApi.action(p.id, {
+        operationId: createClientId(),
+        action: "VALIDER",
+        sujet: "COMPLET",
+        verificationDirecte: true,
+        ...expected(p),
+      });
+      setNotice(`${p.nomProduit} a été marqué comme vérifié.`);
+      try {
+        const response = await load();
+        if (originalFilter === filterRef.current && response.page > response.lastPage) {
+          setParams((old) => {
+            const updated = new URLSearchParams(old);
+            updated.set("page", String(Math.max(1, response.lastPage)));
+            return updated;
+          }, { replace: true });
+        }
+      } catch {
+        setNotice("Vérification enregistrée. Actualisez la liste au retour du réseau.");
+      }
+    } catch (err) {
+      await load().catch(() => {});
+      setError(getApiErrorMessage(err, "Impossible de vérifier cet article. Réessayez ou ouvrez la fiche."));
+    } finally {
+      verificationInFlight.current = false;
+      setVerifying(null);
+    }
+  }
+  function directAction(p: Product) {
+    if (!canValidate || state === "PRIX_COMPTOIR_A_VERIFIER" || !p.imageUrl ||
+        p.propositionsCatalogue?.length || selected.has(p.id) || edits[p.id] ||
+        reviewSubjects.every((subject) => isVerified(p, subject))) return null;
+    return <VerifyButton product={p} pending={verifying} onClick={() => void verify(p)} />;
   }
   function edit(p: Product, key: string, value: string) {
     if (!baselines.current[p.id]) baselines.current[p.id] = p;
@@ -811,8 +872,8 @@ export function CatalogueRevision() {
       )}
       <div className={canValidate ? "revision-mobile space-y-3" : "space-y-3"}>
         {listing.data.map((p) => (
+          <div key={p.id}>
           <button
-            key={p.id}
             className="revision-card"
             onClick={() => open(p.id)}
           >
@@ -831,6 +892,13 @@ export function CatalogueRevision() {
               <span className="block font-semibold text-indigo-900 mt-1">
                 {money(p.prixDetail)}
               </span>
+              {(p.prixDemiGros != null || p.prixGros != null) && (
+                <span className="block text-xs text-slate-600 mt-1">
+                  {p.prixDemiGros != null && `Demi-gros ${money(p.prixDemiGros)}`}
+                  {p.prixDemiGros != null && p.prixGros != null && ' · '}
+                  {p.prixGros != null && `Gros ${money(p.prixGros)}`}
+                </span>
+              )}
               {p.prixWeb && !p.estActif && !p.desactiveLe ? (
                 <span className="block text-xs font-medium text-indigo-900 mt-1">Site uniquement · {money(p.prixWeb)}</span>
               ) : null}
@@ -851,13 +919,15 @@ export function CatalogueRevision() {
                 </span>
               )}
             </span>
-            <ChevronRight size={18} className="shrink-0" />
+            <ChevronRight size={18} className="shrink-0" aria-hidden="true" />
           </button>
+          <div className="flex empty:hidden justify-end mt-2">{directAction(p)}</div>
+          </div>
         ))}
       </div>
       {canValidate && listing.data.length > 0 && (
         <div className="revision-desktop revision-panel">
-          <p className="text-sm text-slate-600 mb-3">La validation d’une sélection confirme uniquement les prix. Ouvrez un article pour contrôler sa fiche complète.</p>
+          <p className="text-sm text-slate-600 mb-3">Marquez les fiches correctes directement comme vérifiées. Utilisez la sélection pour les corrections de prix.</p>
           <table className="revision-table">
             <thead>
               <tr>
@@ -875,6 +945,7 @@ export function CatalogueRevision() {
                   key={p.id}
                   p={p}
                   edits={edits[p.id]}
+                  verifyAction={directAction(p)}
                   selected={selected.has(p.id)}
                   onSelect={() => {
                     if (!baselines.current[p.id]) baselines.current[p.id] = p;
