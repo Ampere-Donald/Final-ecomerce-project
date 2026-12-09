@@ -106,6 +106,7 @@ export interface Detail {
 export interface Mutation {
   operationId: string;
   action: string;
+  verificationDirecte?: boolean;
   sujet: Subject;
   type?: string;
   propositionId?: string;

@@ -21,6 +21,24 @@ beforeEach(() => {
   api.detail.mockImplementation(async id => ({ produit: id === first.id ? first : second, propositions: [], historique: [] }));
   api.action.mockImplementation(async () => { api.list.mockResolvedValue({ data: [second], total: 1, page: 1, lastPage: 1, counts: { A_VERIFIER: 1 } }); return {}; });
 });
+it('valide directement la fiche correcte et conserve les propositions à examiner', async () => {
+  const user = userEvent.setup();
+  const ready = { ...first, imageUrl: 'https://example.com/product.webp', identificationRevision: 4, photoRevision: 7 };
+  const flagged = { ...ready, id: second.id, nomProduit: second.nomProduit,
+    propositionsCatalogue: [{ id: 'note', auteurNom: 'Équipe', type: 'DISCUSSION', changements: {} }] };
+  api.list.mockResolvedValue({ data: [ready, flagged], total: 2, page: 1, lastPage: 1, counts: {} });
+  render(<MemoryRouter initialEntries={['/revision-catalogue?etat=A_VERIFIER']}><CatalogueRevision /></MemoryRouter>);
+  const buttons = await screen.findAllByRole('button', { name: 'Marquer Article A comme vérifié' });
+  expect(screen.queryByRole('button', { name: 'Marquer Article B comme vérifié' })).toBeNull();
+  await user.click(buttons[0]);
+  await screen.findByText('Article A a été marqué comme vérifié.');
+  expect(api.action).toHaveBeenCalledExactlyOnceWith('p1', expect.objectContaining({
+    action: 'VALIDER', sujet: 'COMPLET', verificationDirecte: true, identificationRevision: 4, photoRevision: 7,
+  }));
+  expect(api.detail).not.toHaveBeenCalled();
+  expect(api.list).toHaveBeenLastCalledWith({ etat: 'A_VERIFIER' });
+});
+
 it('enchaîne la vérification de plusieurs articles et conserve le filtre de catégorie', async () => {
   const user = userEvent.setup();
   render(<MemoryRouter initialEntries={['/revision-catalogue?categorieId=c1']}><CatalogueRevision /></MemoryRouter>);

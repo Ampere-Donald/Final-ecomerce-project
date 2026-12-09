@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
-import { isPublicProduct, unpublishedWhere, webListingWhere, webOnlyWhere } from '../pricing/web-listing';
+import { isPublicProduct, isWebOnly, unpublishedWhere, webListingWhere, webOnlyWhere } from '../pricing/web-listing';
 import {
   CatalogueBatchDto,
   CatalogueChangesDto,
@@ -412,6 +412,11 @@ export class CatalogueRevisionsService {
       throw new ForbiddenException(
         'Seul un administrateur peut prendre cette décision.',
       );
+    if (
+      dto.verificationDirecte &&
+      (dto.action !== 'VALIDER' || dto.sujet !== 'COMPLET' ||
+        dto.propositionId || Object.keys(dto.changements ?? {}).length)
+    ) throw new BadRequestException('La vérification directe confirme les valeurs actuelles de la fiche.');
     const hash = createHash('sha256')
       .update(JSON.stringify(stable({ id, ...dto })))
       .digest('hex');
@@ -455,6 +460,14 @@ export class CatalogueRevisionsService {
       }
       if (!isPublicProduct(before))
         throw new BadRequestException('Cet article est archivé.');
+      if (dto.verificationDirecte && isWebOnly(before) && before.prixVerifieRevision !== before.prixRevision) {
+        throw new ConflictException('Vérifiez le prix comptoir dans la fiche avant de confirmer l’article.');
+      }
+      if (dto.verificationDirecte && await tx.catalogueProposition.count({
+        where: { produitId: id, statut: 'EN_ATTENTE' },
+      })) {
+        throw new ConflictException('Une proposition est en attente. Ouvrez la fiche pour l’examiner.');
+      }
       const proposition = dto.propositionId
         ? await tx.catalogueProposition.findUnique({
             where: { id: dto.propositionId },

@@ -1,0 +1,55 @@
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { CatalogueRevisionsService } from './catalogue-revisions.service';
+
+describe('Vérification directe du catalogue', () => {
+  const dto = {
+    action: 'VALIDER',
+    sujet: 'COMPLET',
+    verificationDirecte: true,
+    operationId: 'draft-operation',
+    prixRevision: 2,
+    classementRevision: 2,
+    commercialRevision: 2,
+    identificationRevision: 2,
+    photoRevision: 2,
+  };
+  const admin = { id: 'admin', role: 'ADMIN' };
+
+  it('protège une proposition apparue depuis le chargement de la liste', async () => {
+    const update = jest.fn();
+    const count = jest.fn().mockResolvedValue(1);
+    const tx = {
+      $queryRawUnsafe: jest.fn(),
+      catalogueEvenement: { findUnique: jest.fn().mockResolvedValue(null) },
+      produit: { findUnique: jest.fn().mockResolvedValue({ ...dto, estActif: true }), update },
+      catalogueProposition: { count },
+    };
+    const service = new CatalogueRevisionsService({ $transaction: (fn) => fn(tx) } as any);
+    await expect(service.mutate('product', dto, admin)).rejects.toBeInstanceOf(ConflictException);
+    expect(count).toHaveBeenCalledWith({ where: { produitId: 'product', statut: 'EN_ATTENTE' } });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('préserve la vérification du prix comptoir d’une référence vendue en ligne', async () => {
+    const count = jest.fn();
+    const tx = {
+      $queryRawUnsafe: jest.fn(),
+      catalogueEvenement: { findUnique: jest.fn().mockResolvedValue(null) },
+      produit: { findUnique: jest.fn().mockResolvedValue({
+        ...dto, estActif: false, desactiveLe: null, prixWeb: 1500, prixVerifieRevision: null,
+      }) },
+      catalogueProposition: { count },
+    };
+    const service = new CatalogueRevisionsService({ $transaction: (fn) => fn(tx) } as any);
+    await expect(service.mutate('product', dto, admin)).rejects.toThrow('Vérifiez le prix comptoir');
+    expect(count).not.toHaveBeenCalled();
+  });
+
+  it('interdit une modification de prix et respecte les rôles existants', async () => {
+    const service = new CatalogueRevisionsService({} as any);
+    await expect(service.mutate('product', { ...dto, changements: { prixDetail: 55 } }, admin))
+      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.mutate('product', dto, { id: 'vendor', role: 'VENDEUR' }))
+      .rejects.toBeInstanceOf(ForbiddenException);
+  });
+});
