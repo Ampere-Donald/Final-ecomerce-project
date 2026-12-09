@@ -19,6 +19,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Trash2,
+  KeyRound,
 } from 'lucide-react';
 import { adminAccountApi, caisseJourApi, primeApi } from '../services/api';
 import { useAdminAuth } from '../context/AdminAuthContext';
@@ -100,6 +101,7 @@ export const Employes = () => {
   const [selected, setSelected] = useState<Employe | null>(null);
   const [showRoleChange, setShowRoleChange] = useState(false);
   const [showResetPwd, setShowResetPwd] = useState(false);
+  const canResetCredentials = currentAdmin?.role === 'SUPER_ADMIN';
   const [confirmDelete, setConfirmDelete] = useState<Employe | null>(null);
   const [confirmToggle, setConfirmToggle] = useState<Employe | null>(null);
 
@@ -143,7 +145,7 @@ export const Employes = () => {
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Employés</h2>
           <p className="text-slate-500 text-sm">
-            Gestion des comptes : créer, modifier, désactiver, changer de rôle.
+            Gestion des comptes : créer, modifier, réinitialiser les accès, désactiver, changer de rôle.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -323,7 +325,8 @@ export const Employes = () => {
         <DetailEmployeModal
           employe={selected}
           isMe={selected.id === currentAdmin?.id}
-          onClose={() => setSelected(null)}
+          onClose={() => { setShowResetPwd(false); setSelected(null); }}
+          canResetCredentials={canResetCredentials && selected.id !== currentAdmin?.id}
           onChangeRole={() => setShowRoleChange(true)}
           onResetPwd={() => setShowResetPwd(true)}
           onDelete={() => setConfirmDelete(selected)}
@@ -352,13 +355,14 @@ export const Employes = () => {
       )}
 
       {/* Modal reset password */}
-      {selected && showResetPwd && (
+      {selected && showResetPwd && canResetCredentials && selected.id !== currentAdmin?.id && (
         <ResetPasswordModal
           employe={selected}
           onClose={() => setShowResetPwd(false)}
           onDone={() => {
             setShowResetPwd(false);
-            toast.success('Mot de passe réinitialisé.');
+            toast.success(selected.role === 'CAISSIER' || selected.role === 'VENDEUR' ? 'PIN réinitialisé.' : 'Mot de passe réinitialisé.');
+            void charger();
           }}
           onError={(msg) => toast.error(msg)}
         />
@@ -560,6 +564,7 @@ const CreateEmployeModal = ({
 const DetailEmployeModal = ({
   employe,
   isMe,
+  canResetCredentials,
   onClose,
   onChangeRole,
   onResetPwd,
@@ -569,6 +574,7 @@ const DetailEmployeModal = ({
 }: {
   employe: Employe;
   isMe: boolean;
+  canResetCredentials: boolean;
   onClose: () => void;
   onChangeRole: () => void;
   onResetPwd: () => void;
@@ -784,15 +790,19 @@ const DetailEmployeModal = ({
                 </div>
               </div>
 
+              {canResetCredentials && (
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <p className="text-sm font-semibold text-slate-900">Sécurité et accès</p>
+                  <p className="text-xs text-slate-500">Définissez un nouvel accès temporaire sans supprimer le compte ni son historique.</p>
+                  <Button onClick={onResetPwd} icon={<KeyRound size={16} />}>
+                    {employe.role === 'CAISSIER' || employe.role === 'VENDEUR' ? 'Réinitialiser le PIN' : 'Réinitialiser le mot de passe'}
+                  </Button>
+                </div>
+              )}
               <div className="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
                 <Button variant="secondary" onClick={onChangeRole}>
                   Changer le rôle
                 </Button>
-                {employe.role !== 'CAISSIER' && employe.role !== 'VENDEUR' && (
-                  <Button variant="secondary" onClick={onResetPwd}>
-                    Réinitialiser mot de passe
-                  </Button>
-                )}
                 {!isMe && (
                   <Button variant="danger" onClick={onDelete}>
                     Supprimer
@@ -1075,17 +1085,34 @@ const ResetPasswordModal = ({
   onDone: () => void;
   onError: (msg: string) => void;
 }) => {
-  const [mdp, setMdp] = useState('');
+  const [credential, setCredential] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [visible, setVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const isPin = employe.role === 'CAISSIER' || employe.role === 'VENDEUR';
+  const valid = isPin ? /^\d{4,6}$/.test(credential) : credential.length >= 8;
+  const matches = credential === confirmation;
+  const sanitize = (value: string) => isPin ? value.replace(/\D/g, '').slice(0, 6) : value;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting || !valid || !matches) return;
     setSubmitting(true);
+    setResetError('');
     try {
-      await adminAccountApi.resetPassword(employe.id, mdp);
+      if (isPin) {
+        await adminAccountApi.update(employe.id, { pin: credential, mustChangeCredential: true });
+      } else {
+        await adminAccountApi.resetPassword(employe.id, credential);
+      }
+      setCredential('');
+      setConfirmation('');
       onDone();
     } catch (err: any) {
-      onError(errorMessage(err));
+      const message = errorMessage(err);
+      setResetError(message);
+      onError(message);
     } finally {
       setSubmitting(false);
     }
@@ -1100,43 +1127,70 @@ const ResetPasswordModal = ({
       onClick={() => !submitting && onClose()}
     >
       <motion.form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="employee-reset-title"
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="bg-white rounded-2xl shadow-2xl max-w-md w-full"
+        className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto"
       >
         <div className="flex items-center justify-between p-5 border-b border-slate-100">
-          <h3 className="font-bold text-lg text-slate-900">Réinitialiser le mot de passe</h3>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700">
+          <h3 id="employee-reset-title" className="font-bold text-lg text-slate-900">{isPin ? 'Réinitialiser le PIN' : 'Réinitialiser le mot de passe'}</h3>
+          <button type="button" disabled={submitting} onClick={onClose} aria-label="Fermer" className="text-slate-400 hover:text-slate-700">
             <X size={20} />
           </button>
         </div>
         <div className="p-5 space-y-3">
+          <p className="text-sm text-slate-700"><strong>{employe.nom}</strong> · {ROLE_META[employe.role].label}<br /><span className="font-mono break-all">{employe.username}</span></p>
           <div className="p-3 bg-amber-50 rounded-lg text-amber-900 text-sm flex items-start gap-2">
             <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
-            <span>
-              Le nouveau mot de passe sera attribué à <strong>{employe.nom}</strong>. Communiquez-le
-              en personne, ne l'envoyez pas par email.
-            </span>
+            <span>Le nouveau code est temporaire. L'utilisateur devra le changer à sa prochaine connexion. Communiquez-le en personne. L'ancien code ne peut pas être récupéré.</span>
           </div>
-          <Field label="Nouveau mot de passe (min 8 caractères)" required>
+          <Field label={isPin ? 'Nouveau PIN (4 à 6 chiffres)' : 'Nouveau mot de passe (8 caractères minimum)'} required>
             <input
+              aria-label={isPin ? 'Nouveau PIN' : 'Nouveau mot de passe'}
               required
-              type="password"
-              minLength={8}
-              value={mdp}
-              onChange={(e) => setMdp(e.target.value)}
+              disabled={submitting}
+              type={visible ? 'text' : 'password'}
+              inputMode={isPin ? 'numeric' : undefined}
+              autoComplete="new-password"
+              minLength={isPin ? 4 : 8}
+              maxLength={isPin ? 6 : undefined}
+              pattern={isPin ? '[0-9]{4,6}' : undefined}
+              value={credential}
+              onChange={(e) => { setCredential(sanitize(e.target.value)); setResetError(''); }}
               className={inputClass}
             />
           </Field>
+          <Field label="Confirmer le nouveau code" required>
+            <input
+              aria-label="Confirmer le nouveau code"
+              required
+              disabled={submitting}
+              type={visible ? 'text' : 'password'}
+              inputMode={isPin ? 'numeric' : undefined}
+              autoComplete="new-password"
+              maxLength={isPin ? 6 : undefined}
+              value={confirmation}
+              onChange={(e) => { setConfirmation(sanitize(e.target.value)); setResetError(''); }}
+              className={inputClass}
+            />
+          </Field>
+          <button type="button" onClick={() => setVisible(v => !v)} className="text-primary text-sm font-semibold inline-flex items-center gap-2">
+            {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+            {visible ? 'Masquer le nouveau code' : 'Afficher le nouveau code'}
+          </button>
+          {confirmation && !matches && <p className="text-sm text-red-600" role="alert">Les deux codes ne correspondent pas.</p>}
+          {resetError && <p className="text-sm text-red-600" role="alert">{resetError}</p>}
         </div>
         <div className="p-5 border-t border-slate-100 flex justify-end gap-2">
           <Button variant="secondary" type="button" onClick={onClose} disabled={submitting}>
             Annuler
           </Button>
-          <Button type="submit" loading={submitting} variant="danger">
+          <Button type="submit" loading={submitting} disabled={!valid || !matches || submitting}>
             Réinitialiser
           </Button>
         </div>
