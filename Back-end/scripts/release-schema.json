@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sources": {
-    "schemaSha256": "95026ba83fe1676185c94dda07fe79098d47152528568c8569f135a6666125fa",
+    "schemaSha256": "eecf22984cf88664d19c0dbb0bc7457ec46e3f645a6e45500d2f1dd5110c493c",
     "migrations": [
       {
         "name": "20260303155632_init",
@@ -278,6 +278,10 @@
       {
         "name": "20261204160000_add_product_web_price",
         "sha256": "f4548736c8baff915f0c885bd658d829698390056d4803c36de8164e1125121b"
+      },
+      {
+        "name": "20261209100000_add_catalogue_reviewer_credentials",
+        "sha256": "1ba18f14972cc210e933e169f87d11ab050c2adf4c6a04feced3a5ab1bceaca0"
       }
     ]
   },
@@ -867,6 +871,30 @@
         "is_nullable": "YES",
         "column_default": null,
         "character_maximum_length": 50,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "admin_user",
+        "column_name": "password_reset_pending",
+        "type": "bool",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "admin_user",
+        "column_name": "peut_valider_catalogue",
+        "type": "bool",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null,
         "numeric_precision": null,
         "numeric_scale": null,
         "datetime_precision": null

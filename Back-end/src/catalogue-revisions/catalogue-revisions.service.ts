@@ -99,6 +99,8 @@ const stable = (value: any): any =>
       : value;
 const adminRole = (actor: any) =>
   ['ADMIN', 'SUPER_ADMIN'].includes(actor?.role);
+const canValidateCatalogue = (actor: any) =>
+  adminRole(actor) || (['VENDEUR', 'CAISSIER'].includes(actor?.role) && actor.peutValiderCatalogue === true);
 export const priceKeys = [
   'prixDetail',
   'prixDemiGros',
@@ -408,10 +410,10 @@ export class CatalogueRevisionsService {
 
   async mutate(id: string, dto: CatalogueMutationDto, actor: any) {
     const isProposal = ['PROPOSER', 'DISCUTER'].includes(dto.action);
-    if (!isProposal && !adminRole(actor))
-      throw new ForbiddenException(
-        'Seul un administrateur peut prendre cette décision.',
-      );
+    if (!isProposal && (!canValidateCatalogue(actor) ||
+      ((dto.sujet === 'ARCHIVAGE' || dto.action === 'ARCHIVER') && !adminRole(actor)))) {
+      throw new ForbiddenException('Votre compte ne peut pas prendre cette décision.');
+    }
     if (
       dto.verificationDirecte &&
       (dto.action !== 'VALIDER' || dto.sujet !== 'COMPLET' ||
@@ -710,7 +712,7 @@ export class CatalogueRevisionsService {
   }
 
   async batch(dto: CatalogueBatchDto, actor: any) {
-    if (!adminRole(actor)) throw new ForbiddenException();
+    if (!canValidateCatalogue(actor)) throw new ForbiddenException();
     const results: any[] = [];
     for (const item of dto.items) {
       try {

@@ -91,7 +91,7 @@ export class CatalogueRevisionsController {
   ) {
     return this.service.mutate(id, dto, req.user);
   }
-  @Roles('ADMIN', 'SUPER_ADMIN') @Post('selection') batch(
+  @Post('selection') batch(
     @Body() dto: CatalogueBatchDto,
     @Request() req: any,
   ) {
