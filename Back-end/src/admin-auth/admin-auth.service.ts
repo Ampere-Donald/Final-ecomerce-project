@@ -241,8 +241,16 @@ export class AdminAuthService {
     }
     if (dto.mustChangeCredential === false) data.passwordResetPending = false;
     if (dto.pin) {
+      const effectiveRole = dto.role || admin.role;
+      if (!['CAISSIER', 'VENDEUR'].includes(effectiveRole)) {
+        throw new BadRequestException('Le PIN est reserve aux comptes vendeur et caissier');
+      }
       data.pinCode = await bcrypt.hash(dto.pin, 10);
       if (dto.mustChangeCredential === undefined) data.mustChangeCredential = true;
+      // A PIN-only reset must not leave a cashier blocked by a prior password reset.
+      if (!dto.motDePasse) data.passwordResetPending = false;
+      data.failedLoginAttempts = 0;
+      data.lockedUntil = null;
       delete data.pin;
     }
     if (dto.motDePasse || dto.pin || dto.role || dto.isActive !== undefined) {

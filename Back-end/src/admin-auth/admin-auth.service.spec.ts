@@ -142,4 +142,36 @@ describe('AdminAuthService login security', () => {
     });
     expect(result).toMatchObject({ access_token: 'jwt', message: 'PIN modifie avec succes' });
   });
+  it('reinitialise le PIN du caissier sans changer son compte ni son mot de passe', async () => {
+    admin.passwordResetPending = true;
+    admin.failedLoginAttempts = 5;
+    admin.lockedUntil = new Date(Date.now() + 60_000);
+    db.$transaction = jest.fn().mockImplementation(async (fn: any) => fn(db));
+    hashMock.mockResolvedValue('replacement-pin-hash' as never);
+    db.adminUser.update.mockResolvedValue({
+      ...admin, pinCode: 'replacement-pin-hash', passwordResetPending: false,
+      mustChangeCredential: true, failedLoginAttempts: 0, lockedUntil: null,
+    });
+    const result = await service.updateAdmin(admin.id, { pin: '048273', mustChangeCredential: true }, { id: 'super-admin', nom: 'Admin' } as any);
+    expect(hashMock).toHaveBeenCalledWith('048273', 10);
+    expect(db.adminUser.update).toHaveBeenCalledWith({
+      where: { id: admin.id },
+      data: {
+        pinCode: 'replacement-pin-hash', passwordResetPending: false,
+        mustChangeCredential: true, failedLoginAttempts: 0, lockedUntil: null,
+        sessionVersion: { increment: 1 },
+      },
+    });
+    expect(result).toMatchObject({ id: admin.id, username: admin.username, role: 'CAISSIER', mustChangeCredential: true });
+    expect(result).not.toHaveProperty('pinCode');
+    expect(result).not.toHaveProperty('motDePasse');
+  });
+
+  it('refuse de reinitialiser le PIN pour un role non autorise', async () => {
+    admin.role = 'ADMIN';
+    await expect(service.updateAdmin(admin.id, { pin: '048273' }, { id: 'super-admin', nom: 'Admin' } as any)).rejects.toThrow('PIN est reserve');
+    expect(db.adminUser.update).not.toHaveBeenCalled();
+    expect(hashMock).not.toHaveBeenCalled();
+  });
+
 });
