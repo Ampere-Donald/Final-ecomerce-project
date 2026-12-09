@@ -43,7 +43,7 @@ describe('Réinitialisation des accès depuis la fiche Employés', () => {
     await openDetail();
     fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser le PIN' }));
     const dialog = screen.getByRole('dialog', { name: 'Réinitialiser le PIN' });
-    const submit = within(dialog).getByRole('button', { name: 'Réinitialiser', exact: true });
+    const submit = within(dialog).getByRole('button', { name: /^Réinitialiser$/ });
     fireEvent.change(within(dialog).getByLabelText('Nouveau PIN'), { target: { value: '048273' } });
     fireEvent.change(within(dialog).getByLabelText('Confirmer le nouveau code'), { target: { value: '048274' } });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
@@ -61,7 +61,7 @@ describe('Réinitialisation des accès depuis la fiche Employés', () => {
     const dialog = screen.getByRole('dialog', { name: 'Réinitialiser le mot de passe' });
     fireEvent.change(within(dialog).getByLabelText('Nouveau mot de passe'), { target: { value: 'test-password-8' } });
     fireEvent.change(within(dialog).getByLabelText('Confirmer le nouveau code'), { target: { value: 'test-password-8' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Réinitialiser', exact: true }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Réinitialiser$/ }));
     await waitFor(() => expect(mocks.resetPassword).toHaveBeenCalledWith(employee.id, 'test-password-8'));
     expect(mocks.update).not.toHaveBeenCalled();
   });
