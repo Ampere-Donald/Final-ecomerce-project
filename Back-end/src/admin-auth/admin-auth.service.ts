@@ -117,6 +117,7 @@ export class AdminAuthService {
       where: { id: adminId },
       data: {
         motDePasse: hashed,
+        passwordResetPending: false,
         mustChangeCredential: false,
         sessionVersion: { increment: 1 },
       },
@@ -136,6 +137,8 @@ export class AdminAuthService {
     if (!['CAISSIER', 'VENDEUR'].includes(admin.role)) {
       throw new BadRequestException('Le PIN est reserve aux comptes vendeur et caissier');
     }
+    if (admin.passwordResetPending)
+      throw new BadRequestException('Choisissez votre nouveau mot de passe avant de modifier le PIN.');
     if (!admin.pinCode) throw new BadRequestException('Ce compte ne possede pas de PIN');
     if (oldPin === newPin) throw new BadRequestException('Choisissez un PIN different du PIN temporaire');
 
@@ -234,7 +237,9 @@ export class AdminAuthService {
     if (dto.motDePasse) {
       data.motDePasse = await bcrypt.hash(dto.motDePasse, 12);
       if (dto.mustChangeCredential === undefined) data.mustChangeCredential = true;
+      data.passwordResetPending = data.mustChangeCredential === true;
     }
+    if (dto.mustChangeCredential === false) data.passwordResetPending = false;
     if (dto.pin) {
       data.pinCode = await bcrypt.hash(dto.pin, 10);
       if (dto.mustChangeCredential === undefined) data.mustChangeCredential = true;
@@ -282,6 +287,7 @@ export class AdminAuthService {
       where: { id },
       data: {
         motDePasse: hashed,
+        passwordResetPending: true,
         mustChangeCredential: true,
         sessionVersion: { increment: 1 },
       },
@@ -444,6 +450,8 @@ export class AdminAuthService {
       photoUrl: admin.photoUrl,
       isActive: admin.isActive,
       peutVendreSousDemiGros: admin.peutVendreSousDemiGros,
+      peutValiderCatalogue: admin.peutValiderCatalogue,
+      passwordResetPending: admin.passwordResetPending,
       mustChangeCredential: admin.mustChangeCredential,
       lastLoginAt: admin.lastLoginAt,
     };

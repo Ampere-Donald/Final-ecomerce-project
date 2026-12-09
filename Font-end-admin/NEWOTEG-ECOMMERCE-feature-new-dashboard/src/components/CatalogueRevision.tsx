@@ -152,7 +152,9 @@ function DesktopRow({
 
 export function CatalogueRevision() {
   const { admin } = useAdminAuth();
-  const canValidate = ["ADMIN", "SUPER_ADMIN"].includes(admin?.role || "");
+  const canAdminister = ["ADMIN", "SUPER_ADMIN"].includes(admin?.role || "");
+  const canValidate = canAdminister ||
+    (["VENDEUR", "CAISSIER"].includes(admin?.role || "") && admin?.peutValiderCatalogue === true);
   const userId = admin?.id || "";
   const [params, setParams] = useSearchParams();
   const article = params.get("article") || "";
@@ -488,6 +490,9 @@ export function CatalogueRevision() {
         ...expected(p),
       });
       setNotice(`${p.nomProduit} a été marqué comme vérifié.`);
+      if (originalFilter === filterRef.current && state === "A_VERIFIER") {
+        setListing((current) => ({ ...current, data: current.data.filter((product) => product.id !== p.id) }));
+      }
       try {
         const response = await load();
         if (originalFilter === filterRef.current && response.page > response.lastPage) {
@@ -582,6 +587,7 @@ export function CatalogueRevision() {
         categories={categories}
         userId={userId}
         canValidate={canValidate}
+        canArchive={canAdminister}
         onBack={back}
         onDone={() => next(true)}
         onSkip={() => void next(false)}
@@ -990,7 +996,7 @@ export function CatalogueRevision() {
           Suivant
         </button>
       </nav>
-      {canValidate && (
+      {canAdminister && (
         <Subcategories categories={categories} reload={reloadCategories} />
       )}
       {preview && (

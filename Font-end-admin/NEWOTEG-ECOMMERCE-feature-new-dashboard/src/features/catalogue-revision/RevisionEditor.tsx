@@ -107,6 +107,7 @@ export function RevisionEditor({
   categories,
   userId,
   canValidate,
+  canArchive = canValidate,
   onBack,
   onDone,
   onSkip,
@@ -115,6 +116,7 @@ export function RevisionEditor({
   categories: Category[];
   userId: string;
   canValidate: boolean;
+  canArchive?: boolean;
   onBack: () => void;
   onDone: () => Promise<void>;
   onSkip: () => void;
@@ -516,7 +518,7 @@ export function RevisionEditor({
           <ArrowLeft size={18} /> Liste
         </button>
         <span className="text-xs text-slate-500">
-          {canValidate ? "Validation administrateur" : "Proposition à l’équipe"}
+          {canValidate ? "Validation de la fiche" : "Proposition à l’équipe"}
         </span>
       </header>
       <div className="revision-product-heading">
@@ -575,7 +577,7 @@ export function RevisionEditor({
             onChange={(e) => switchSubject(e.target.value as Subject)}
             disabled={busy}
           >
-            {(["COMPLET", ...reviewSubjects, "ARCHIVAGE"] as Subject[]).map(
+            {(["COMPLET", ...reviewSubjects, ...(!canValidate || canArchive ? ["ARCHIVAGE"] : [])] as Subject[]).map(
               (topic) => (
                 <option value={topic} key={topic}>
                   {subjectLabels[topic]}

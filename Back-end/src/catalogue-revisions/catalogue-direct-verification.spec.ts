@@ -45,6 +45,17 @@ describe('Vérification directe du catalogue', () => {
     expect(count).not.toHaveBeenCalled();
   });
 
+  it('autorise la révision individuelle avec délégation, avec archivage réservé aux admins', async () => {
+    const actor = { id: 'reviewer', role: 'CAISSIER', peutValiderCatalogue: true };
+    const transaction = jest.fn().mockResolvedValue({});
+    const service = new CatalogueRevisionsService({ $transaction: transaction } as any);
+    await service.mutate('product', dto, actor);
+    expect(transaction).toHaveBeenCalledTimes(1);
+    await expect(service.mutate('product', { ...dto, action: 'ARCHIVER', sujet: 'ARCHIVAGE' }, actor))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
   it('interdit une modification de prix et respecte les rôles existants', async () => {
     const service = new CatalogueRevisionsService({} as any);
     await expect(service.mutate('product', { ...dto, changements: { prixDetail: 55 } }, admin))

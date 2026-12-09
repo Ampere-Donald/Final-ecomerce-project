@@ -16,6 +16,8 @@ export interface AdminUser {
   role: string;
   photoUrl?: string | null;
   mustChangeCredential?: boolean;
+  passwordResetPending?: boolean;
+  peutValiderCatalogue?: boolean;
 }
 
 interface AdminAuthContextType {

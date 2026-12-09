@@ -5,7 +5,7 @@ import { adminAuthApi, getApiErrorMessage } from '../services/api';
 
 export const FirstLoginCredentialChange = () => {
   const { admin, logout, refreshAdmin } = useAdminAuth();
-  const pinAccount = admin?.role === 'VENDEUR' || admin?.role === 'CAISSIER';
+  const pinAccount = !admin?.passwordResetPending && (admin?.role === 'VENDEUR' || admin?.role === 'CAISSIER');
   const [currentSecret, setCurrentSecret] = useState('');
   const [newSecret, setNewSecret] = useState('');
   const [confirmation, setConfirmation] = useState('');

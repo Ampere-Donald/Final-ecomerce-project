@@ -114,6 +114,12 @@ describe('AdminAuthService login security', () => {
     });
   });
 
+  it('demande le mot de passe avant le changement du PIN après un reset', async () => {
+    db.adminUser.findUnique.mockResolvedValue({ ...admin, passwordResetPending: true });
+    await expect(service.changePin(admin.id, '0000', '4827')).rejects.toThrow('nouveau mot de passe');
+    expect(db.adminUser.update).not.toHaveBeenCalled();
+  });
+
   it('remplace le PIN temporaire et leve le blocage de premiere connexion', async () => {
     compareMock.mockResolvedValue(true);
     hashMock.mockResolvedValue('new-pin-hash' as never);
