@@ -96,6 +96,9 @@ describe('Prix à renseigner', () => {
       expect.any(AbortSignal),
     ));
     await user.click(within(article).getByText('Calculer par majoration'));
+    await user.clear(within(article).getByLabelText('Détail (%)'));
+    await user.clear(within(article).getByLabelText('Demi-gros (%)'));
+    await user.clear(within(article).getByLabelText('Gros (%)', { exact: true }));
     await user.type(within(article).getByLabelText('Détail (%)'), '30');
     await user.click(within(article).getByRole('button', { name: 'Utiliser ces prix' }));
     const field = within(article).getByLabelText(/Prix de vente détail/) as HTMLInputElement;
@@ -147,7 +150,10 @@ describe('Prix à renseigner', () => {
       .toBe('/revision-catalogue?article=p1&etat=PRIX_COMPTOIR_A_VERIFIER');
     expect(article.queryByRole('button', { name: /Enregistrer le prix/ })).toBeNull();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Détail (%)'), '70');
+    expect(article.queryByText(/^1.020 FCFA$/)).toBeNull();
+    const detailRate = screen.getByLabelText('Détail (%)', { exact: true });
+    await user.clear(detailRate);
+    await user.type(detailRate, '70');
     expect(article.getByText(/^1.020 FCFA$/)).toBeTruthy();
     expect(cataloguePricingApi.complete).not.toHaveBeenCalled();
     await user.click(screen.getByLabelText('Prix manquants uniquement'));
@@ -166,6 +172,9 @@ describe('Prix à renseigner', () => {
     const rates = within(screen.getByRole('region', { name: 'Majorations du lot' }));
     expect(cataloguePricingApi.list).toHaveBeenCalledWith(expect.objectContaining({ achatId: 'lot' }), expect.any(AbortSignal));
     expect(within(article).getByText('600 FCFA')).toBeTruthy();
+    await user.clear(rates.getByLabelText('Détail (%)'));
+    await user.clear(rates.getByLabelText('Demi-gros (%)'));
+    await user.clear(rates.getByLabelText('Gros (%)', { exact: true }));
     await user.type(rates.getByLabelText('Détail (%)'), '30');
     await user.type(rates.getByLabelText('Demi-gros (%)'), '20,5');
     await user.type(rates.getByLabelText('Gros (%)', { exact: true }), '40');
@@ -180,6 +189,41 @@ describe('Prix à renseigner', () => {
     await user.click(within(article).getByRole('button', { name: /Enregistrer le prix/ }));
     await waitFor(() => expect(cataloguePricingApi.complete).toHaveBeenCalledWith('p1', {
       prixDetail: 780, prixDemiGros: 723, prixGros: 660, version: 4,
+    }));
+  });
+
+  it.each([false, true])('propose 70/50/30 sans écrire avant validation (lot : %s)', async (lot) => {
+    auth.role = 'ADMIN';
+    if (lot) result.lot = { id: 'lot', fournisseur: 'Fournisseur', dateAchat: '2026-11-28T12:00:00.000Z' };
+    result.data[0] = { ...item, dernierCoutAchatFcfa: lot ? '900' : '1000', coutAchatLotFcfa: lot ? 1000 : undefined };
+    const user = userEvent.setup();
+    renderPrices(lot ? '/prix-a-renseigner?achatId=lot' : '/prix-a-renseigner');
+    const article = within(await screen.findByRole('article', { name: item.nomProduit }));
+    if (!lot) await user.click(article.getByText('Calculer par majoration'));
+    const markup = lot ? within(screen.getByRole('region', { name: 'Majorations du lot' })) : article;
+    for (const [label, rate] of [['Détail (%)', '70'], ['Demi-gros (%)', '50'], ['Gros (%)', '30']]) {
+      expect((markup.getByLabelText(label, { exact: true }) as HTMLInputElement).value).toBe(rate);
+    }
+    expect((article.getByLabelText(/Prix de vente détail/) as HTMLInputElement).value).toBe('');
+    await user.click(article.getByRole('button', { name: 'Utiliser ces prix' }));
+    expect(cataloguePricingApi.complete).not.toHaveBeenCalled();
+    await user.click(article.getByRole('button', { name: /Enregistrer le prix/ }));
+    await waitFor(() => expect(cataloguePricingApi.complete).toHaveBeenCalledWith('p1', {
+      prixDetail: 1700, prixDemiGros: 1500, prixGros: 1300, version: 4,
+    }));
+  });
+
+  it('n’écrase pas un demi-gros existant lorsqu’un détail manque', async () => {
+    auth.role = 'ADMIN';
+    result.data[0] = { ...item, dernierCoutAchatFcfa: '1000', prixDemiGros: 1450 };
+    const user = userEvent.setup();
+    renderPrices();
+    const article = within(await screen.findByRole('article', { name: item.nomProduit }));
+    await user.click(article.getByText('Calculer par majoration'));
+    await user.click(article.getByRole('button', { name: 'Utiliser ces prix' }));
+    await user.click(article.getByRole('button', { name: /Enregistrer le prix/ }));
+    await waitFor(() => expect(cataloguePricingApi.complete).toHaveBeenCalledWith('p1', {
+      prixDetail: 1700, prixGros: 1300, version: 4,
     }));
   });
 
