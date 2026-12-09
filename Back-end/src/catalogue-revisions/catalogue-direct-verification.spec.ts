@@ -30,6 +30,21 @@ describe('Vérification directe du catalogue', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it('préserve la vérification du prix comptoir d’une référence vendue en ligne', async () => {
+    const count = jest.fn();
+    const tx = {
+      $queryRawUnsafe: jest.fn(),
+      catalogueEvenement: { findUnique: jest.fn().mockResolvedValue(null) },
+      produit: { findUnique: jest.fn().mockResolvedValue({
+        ...dto, estActif: false, desactiveLe: null, prixWeb: 1500, prixVerifieRevision: null,
+      }) },
+      catalogueProposition: { count },
+    };
+    const service = new CatalogueRevisionsService({ $transaction: (fn) => fn(tx) } as any);
+    await expect(service.mutate('product', dto, admin)).rejects.toThrow('Vérifiez le prix comptoir');
+    expect(count).not.toHaveBeenCalled();
+  });
+
   it('interdit une modification de prix et respecte les rôles existants', async () => {
     const service = new CatalogueRevisionsService({} as any);
     await expect(service.mutate('product', { ...dto, changements: { prixDetail: 55 } }, admin))

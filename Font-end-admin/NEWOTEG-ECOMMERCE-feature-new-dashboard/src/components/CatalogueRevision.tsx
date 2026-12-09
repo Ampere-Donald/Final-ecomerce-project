@@ -509,7 +509,8 @@ export function CatalogueRevision() {
     }
   }
   function directAction(p: Product) {
-    if (!canValidate || state === "PRIX_COMPTOIR_A_VERIFIER" || !p.imageUrl ||
+    const needsCounterReview = p.prixWeb && !p.estActif && !p.desactiveLe && !isVerified(p, "PRIX");
+    if (needsCounterReview || !canValidate || state === "PRIX_COMPTOIR_A_VERIFIER" || !p.imageUrl ||
         p.propositionsCatalogue?.length || selected.has(p.id) || edits[p.id] ||
         reviewSubjects.every((subject) => isVerified(p, subject))) return null;
     return <VerifyButton product={p} pending={verifying} onClick={() => void verify(p)} />;

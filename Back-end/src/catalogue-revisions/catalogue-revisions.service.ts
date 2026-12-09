@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
-import { isPublicProduct, unpublishedWhere, webListingWhere, webOnlyWhere } from '../pricing/web-listing';
+import { isPublicProduct, isWebOnly, unpublishedWhere, webListingWhere, webOnlyWhere } from '../pricing/web-listing';
 import {
   CatalogueBatchDto,
   CatalogueChangesDto,
@@ -460,6 +460,9 @@ export class CatalogueRevisionsService {
       }
       if (!isPublicProduct(before))
         throw new BadRequestException('Cet article est archivé.');
+      if (dto.verificationDirecte && isWebOnly(before) && before.prixVerifieRevision !== before.prixRevision) {
+        throw new ConflictException('Vérifiez le prix comptoir dans la fiche avant de confirmer l’article.');
+      }
       if (dto.verificationDirecte && await tx.catalogueProposition.count({
         where: { produitId: id, statut: 'EN_ATTENTE' },
       })) {
