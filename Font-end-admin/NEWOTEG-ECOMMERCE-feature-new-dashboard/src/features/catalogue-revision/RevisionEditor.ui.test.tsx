@@ -302,3 +302,28 @@ it("laisse un vendeur corriger le prix comptoir d’une fiche web sans photo", a
     action: "PROPOSER", sujet: "PRIX", changements: { prixDetail: 1400 },
   }));
 });
+
+it("enregistre directement le prix ordinaire édité par un vendeur", async () => {
+  const user = userEvent.setup();
+  const p = { ...props(), canValidate: false, canCorrectPrices: true };
+  render(<RevisionEditor {...p} />);
+  const detail = screen.getByLabelText("Prix détail");
+  await user.clear(detail);
+  await user.type(detail, "1600");
+  await user.click(screen.getByRole("button", { name: "Enregistrer les prix et suivant" }));
+  await waitFor(() => expect(p.onDone).toHaveBeenCalledWith("seller-price"));
+  expect(revisionApi.action).toHaveBeenCalledWith("p1", expect.objectContaining({
+    action: "VALIDER", sujet: "PRIX", changements: { prixDetail: 1600 },
+  }));
+});
+
+it("garde la promotion hors du circuit direct du vendeur", async () => {
+  const user = userEvent.setup();
+  render(<RevisionEditor {...props()} canValidate={false} canCorrectPrices />);
+  const promo = screen.getByLabelText(/Prix promo/i);
+  await user.type(promo, "1300");
+  await user.click(screen.getByRole("button", { name: "Envoyer et suivant" }));
+  await waitFor(() => expect(revisionApi.action).toHaveBeenCalledWith("p1", expect.objectContaining({
+    action: "PROPOSER", sujet: "PRIX", changements: { prixPromo: 1300 },
+  })));
+});

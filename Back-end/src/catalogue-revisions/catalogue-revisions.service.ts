@@ -102,6 +102,13 @@ const adminRole = (actor: any) =>
 const canValidateCatalogue = (actor: any) =>
   adminRole(actor) || (['VENDEUR', 'CAISSIER'].includes(actor?.role) && actor.peutValiderCatalogue === true);
 // Staff can attest the current values without gaining any permission to edit or archive.
+const vendorRegularPrices = new Set(['prixDetail', 'prixDemiGros', 'prixGros']);
+const canCorrectVendorPrices = (actor: any, dto: CatalogueMutationDto) => {
+  if (actor?.role !== 'VENDEUR' || dto.action !== 'VALIDER' || dto.sujet !== 'PRIX' ||
+      dto.propositionId || dto.verificationDirecte) return false;
+  const changes = Object.entries(dto.changements ?? {}).filter(([, value]) => value !== undefined);
+  return changes.length > 0 && changes.every(([key]) => vendorRegularPrices.has(key));
+};
 const canCheckCatalogue = (actor: any) =>
   adminRole(actor) || ['VENDEUR', 'CAISSIER', 'MANAGER'].includes(actor?.role);
 export const priceKeys = [
@@ -423,7 +430,7 @@ export class CatalogueRevisionsService {
     ) throw new BadRequestException('La vérification directe confirme les valeurs actuelles de la fiche.');
     const mayDecide = dto.verificationDirecte === true
       ? canCheckCatalogue(actor)
-      : canValidateCatalogue(actor);
+      : canValidateCatalogue(actor) || canCorrectVendorPrices(actor, dto);
     if (!isProposal && !mayDecide) {
       throw new ForbiddenException('Votre compte ne peut pas prendre cette décision.');
     }
