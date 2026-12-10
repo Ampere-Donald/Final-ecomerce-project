@@ -419,7 +419,7 @@ export class CatalogueRevisionsService {
     if (
       dto.verificationDirecte &&
       (dto.action !== 'VALIDER' || dto.sujet !== 'COMPLET' ||
-        dto.propositionId || Object.keys(dto.changements ?? {}).length)
+        dto.propositionId || Object.values(dto.changements ?? {}).some((value) => value !== undefined))
     ) throw new BadRequestException('La vérification directe confirme les valeurs actuelles de la fiche.');
     const mayDecide = dto.verificationDirecte === true
       ? canCheckCatalogue(actor)
@@ -687,8 +687,9 @@ export class CatalogueRevisionsService {
     const keys: string[] = subjectsFor(sujet).flatMap(
       (subject) => subjectKeys[subject],
     );
-    for (const key of Object.keys(changes))
-      if (!keys.includes(key))
+    // Nest transforms the request into a DTO with absent fields set to undefined.
+    for (const [key, value] of Object.entries(changes))
+      if (value !== undefined && !keys.includes(key))
         throw new BadRequestException(
           'Les champs proposés ne correspondent pas au sujet.',
         );

@@ -1,4 +1,7 @@
-import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
+import { CatalogueMutationDto } from './catalogue-revisions.dto';
+import { BadRequestException, ConflictException, ForbiddenException, ValidationPipe } from '@nestjs/common';
 import { CatalogueRevisionsService } from './catalogue-revisions.service';
 
 describe('Vérification directe du catalogue', () => {
@@ -63,6 +66,32 @@ describe('Vérification directe du catalogue', () => {
     await expect(service.mutate('product', { ...dto, verificationDirecte: false }, { id: 'vendor', role: 'VENDEUR' }))
       .rejects.toBeInstanceOf(ForbiddenException);
   });
+  it('accepte un prix seul après transformation HTTP sans accepter les champs hors sujet', async () => {
+    const pipe = new ValidationPipe({ transform: true, whitelist: true });
+    const actor = { id: 'seller', role: 'VENDEUR' };
+    const { verificationDirecte, ...base } = dto;
+    const product = { ...base, id: 'product', estActif: true, prixDetail: 1500 };
+    const create = jest.fn().mockResolvedValue({ id: 'proposal' });
+    const tx = {
+      $queryRawUnsafe: jest.fn(),
+      produit: { findUnique: jest.fn().mockResolvedValue(product) },
+      catalogueEvenement: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn() },
+      catalogueProposition: { create },
+    };
+    const service = new CatalogueRevisionsService({ $transaction: (fn) => fn(tx) } as any);
+    const payload = (changements: object) => pipe.transform(
+      { ...base, operationId: randomUUID(), action: 'PROPOSER', sujet: 'PRIX', changements },
+      { type: 'body', metatype: CatalogueMutationDto },
+    );
+    await service.mutate('product', await payload({ prixDetail: 1400 }), actor);
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ changements: { prixDetail: 1400 } }),
+    }));
+    await expect(service.mutate('product', await payload({ prixDetail: 1400, marque: null }), actor))
+      .rejects.toThrow('Les champs proposés ne correspondent pas au sujet.');
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['VENDEUR', 'CAISSIER', 'MANAGER'])('enregistre uniquement la vérification existante pour %s', async (role) => {
     const product = { id: 'product', ...dto, estActif: true, categorieId: 'category', nomProduit: 'Article', prixDetail: 1500,
       imageUrl: 'https://example.test/product.jpg' };
