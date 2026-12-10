@@ -101,6 +101,9 @@ const adminRole = (actor: any) =>
   ['ADMIN', 'SUPER_ADMIN'].includes(actor?.role);
 const canValidateCatalogue = (actor: any) =>
   adminRole(actor) || (['VENDEUR', 'CAISSIER'].includes(actor?.role) && actor.peutValiderCatalogue === true);
+// Staff can attest the current values without gaining any permission to edit or archive.
+const canCheckCatalogue = (actor: any) =>
+  adminRole(actor) || ['VENDEUR', 'CAISSIER', 'MANAGER'].includes(actor?.role);
 export const priceKeys = [
   'prixDetail',
   'prixDemiGros',
@@ -410,8 +413,7 @@ export class CatalogueRevisionsService {
 
   async mutate(id: string, dto: CatalogueMutationDto, actor: any) {
     const isProposal = ['PROPOSER', 'DISCUTER'].includes(dto.action);
-    if (!isProposal && (!canValidateCatalogue(actor) ||
-      ((dto.sujet === 'ARCHIVAGE' || dto.action === 'ARCHIVER') && !adminRole(actor)))) {
+    if (!isProposal && (dto.sujet === 'ARCHIVAGE' || dto.action === 'ARCHIVER') && !adminRole(actor)) {
       throw new ForbiddenException('Votre compte ne peut pas prendre cette décision.');
     }
     if (
@@ -419,6 +421,12 @@ export class CatalogueRevisionsService {
       (dto.action !== 'VALIDER' || dto.sujet !== 'COMPLET' ||
         dto.propositionId || Object.keys(dto.changements ?? {}).length)
     ) throw new BadRequestException('La vérification directe confirme les valeurs actuelles de la fiche.');
+    const mayDecide = dto.verificationDirecte === true
+      ? canCheckCatalogue(actor)
+      : canValidateCatalogue(actor);
+    if (!isProposal && !mayDecide) {
+      throw new ForbiddenException('Votre compte ne peut pas prendre cette décision.');
+    }
     const hash = createHash('sha256')
       .update(JSON.stringify(stable({ id, ...dto })))
       .digest('hex');

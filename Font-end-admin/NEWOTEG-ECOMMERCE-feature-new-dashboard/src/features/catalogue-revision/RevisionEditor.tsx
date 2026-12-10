@@ -155,6 +155,7 @@ export function RevisionEditor({
   const skipPersist = useRef(false);
   const p = latest.produit;
   const conflict = revisionChanged(p, base, subject);
+  const archived = !!p.desactiveLe || (!p.estActif && !(Number.isSafeInteger(p.prixWeb) && Number(p.prixWeb) > 0));
   useEffect(() => {
     let active = true;
     photoDraft(userId, p.id)
@@ -374,8 +375,14 @@ export function RevisionEditor({
         return;
       }
     }
-    const data =
-      action === "REFUSER" || action === "DISCUTER" ? {} : changes(currentForm);
+    let data: Record<string, unknown>;
+    try {
+      data = action === "REFUSER" || action === "DISCUTER" ? {} : changes(currentForm);
+    } catch {
+      setError("Vérifiez la date de fin de promotion et les valeurs saisies.");
+      setBusy(false);
+      return;
+    }
     if (
       Object.values(data).some(
         (value) => typeof value === "number" && !Number.isFinite(value),
@@ -387,9 +394,15 @@ export function RevisionEditor({
     }
     const effectiveAction =
       subject === "ARCHIVAGE" && action === "VALIDER" ? "ARCHIVER" : action;
+    // A one-topic employee correction does not attest unrelated fields (e.g. an absent photo).
+    const editedKeys = Object.keys(data);
+    const singleTopic = effectiveAction === "PROPOSER" && subject === "COMPLET" && editedKeys.length
+      ? reviewSubjects.find((topic) => editedKeys.every((key) => keysFor(topic).includes(key)))
+      : undefined;
+    const sentSubject = singleTopic ?? subject;
     const content = {
       action: effectiveAction,
-      sujet: subject,
+      sujet: sentSubject,
       ...expected(base),
       propositionId: ["ACCEPTER", "REFUSER"].includes(action)
         ? proposalId
@@ -423,7 +436,7 @@ export function RevisionEditor({
       // Preserve edits prepared in another section when saving a partial review.
       const applied = ["REFUSER", "DISCUTER"].includes(action)
         ? []
-        : keysFor(subject);
+        : keysFor(sentSubject);
       const newBase = result?.produit || p;
       const original = toForm(base);
       const remaining = Object.fromEntries(
@@ -649,6 +662,11 @@ export function RevisionEditor({
             <button
               className="revision-button secondary mt-2"
               onClick={() => {
+                const previous = toForm(base);
+                setForm((old) => ({
+                  ...toForm(p),
+                  ...Object.fromEntries(Object.entries(old).filter(([key, value]) => value !== previous[key])),
+                }));
                 setBase(p);
                 setProposalId(undefined);
                 pending.current = undefined;
@@ -661,7 +679,7 @@ export function RevisionEditor({
           </div>
         </div>
       )}
-      {!p.estActif && (
+      {archived && (
         <p className="revision-notice">
           Cet article a été archivé par un autre membre de l’équipe.
         </p>
@@ -990,7 +1008,7 @@ export function RevisionEditor({
               busy ||
               !online ||
               (conflict && !canRetry) ||
-              (!p.estActif && !canRetry)
+              (archived && !canRetry)
             }
             onClick={() =>
               void send(
