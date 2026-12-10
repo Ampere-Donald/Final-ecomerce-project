@@ -153,6 +153,7 @@ function DesktopRow({
 export function CatalogueRevision() {
   const { admin } = useAdminAuth();
   const canAdminister = ["ADMIN", "SUPER_ADMIN"].includes(admin?.role || "");
+  const canCorrectPrices = admin?.role === "VENDEUR";
   const canValidate = canAdminister ||
     (["VENDEUR", "CAISSIER"].includes(admin?.role || "") && admin?.peutValiderCatalogue === true);
   const canCheck = canAdminister || ["VENDEUR", "CAISSIER", "MANAGER"].includes(admin?.role || "");
@@ -401,7 +402,7 @@ export function CatalogueRevision() {
       { replace: true },
     );
   }
-  async function next(done: boolean) {
+  async function next(done: boolean, outcome?: "seller-price") {
     const old = listing.data;
     const index = old.findIndex((p) => p.id === article);
     let response = listing;
@@ -409,8 +410,10 @@ export function CatalogueRevision() {
       try {
         response = await load();
         setNotice(
-          canValidate
-            ? "Décision enregistrée."
+          outcome === "seller-price"
+            ? "Prix enregistrés directement."
+            : canValidate
+              ? "Décision enregistrée."
             : "Proposition enregistrée. Les valeurs actuelles restent en place jusqu’à validation.",
         );
       } catch {
@@ -588,9 +591,10 @@ export function CatalogueRevision() {
         categories={categories}
         userId={userId}
         canValidate={canValidate}
+        canCorrectPrices={canCorrectPrices}
         canArchive={canAdminister}
         onBack={back}
-        onDone={() => next(true)}
+        onDone={(outcome) => next(true, outcome)}
         onSkip={() => void next(false)}
       />
     );
@@ -615,7 +619,9 @@ export function CatalogueRevision() {
           <p className="mt-2 text-sm text-slate-500">
             {canValidate
               ? "Vérifiez, corrigez et validez les articles de la boutique."
-              : "Vérifiez les fiches et proposez vos corrections à un administrateur."}
+              : canCorrectPrices
+                ? "Vérifiez les fiches, enregistrez les prix usuels et proposez les autres corrections à un administrateur."
+                : "Vérifiez les fiches et proposez vos corrections à un administrateur."}
           </p>
         </div>
         <button

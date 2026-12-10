@@ -63,6 +63,7 @@ interface Draft {
   reason?: string;
   pending?: { signature: string; payload: Mutation };
 }
+const standardVendorPriceFields = new Set(["prixDetail", "prixDemiGros", "prixGros"]);
 const priceFields = [
   "prixDetail",
   "prixDemiGros",
@@ -107,6 +108,7 @@ export function RevisionEditor({
   categories,
   userId,
   canValidate,
+  canCorrectPrices = false,
   canArchive = canValidate,
   onBack,
   onDone,
@@ -116,9 +118,10 @@ export function RevisionEditor({
   categories: Category[];
   userId: string;
   canValidate: boolean;
+  canCorrectPrices?: boolean;
   canArchive?: boolean;
   onBack: () => void;
-  onDone: () => Promise<void>;
+  onDone: (outcome?: "seller-price") => Promise<void>;
   onSkip: () => void;
 }) {
   useFlowShellFocus(true);
@@ -334,6 +337,12 @@ export function RevisionEditor({
         ]),
     );
   };
+  const isDirectSellerPrice = (changedKeys: string[]) =>
+    canCorrectPrices && !canValidate && !proposalId && ["PRIX", "COMPLET"].includes(subject) &&
+    changedKeys.length > 0 && changedKeys.every((key) => standardVendorPriceFields.has(key));
+  const directSellerPrice = isDirectSellerPrice(
+    keysFor(subject).filter((key) => form[key] !== toForm(base)[key]),
+  ) && !localPhoto;
   async function send(action: string, next = true) {
     if (busy || !navigator.onLine) {
       setError(
@@ -392,14 +401,15 @@ export function RevisionEditor({
       setBusy(false);
       return;
     }
-    const effectiveAction =
+    const editedKeys = Object.keys(data);
+    const sellerPrice = action === "PROPOSER" && isDirectSellerPrice(editedKeys);
+    const effectiveAction = sellerPrice ? "VALIDER" :
       subject === "ARCHIVAGE" && action === "VALIDER" ? "ARCHIVER" : action;
     // A one-topic employee correction does not attest unrelated fields (e.g. an absent photo).
-    const editedKeys = Object.keys(data);
     const singleTopic = effectiveAction === "PROPOSER" && subject === "COMPLET" && editedKeys.length
       ? reviewSubjects.find((topic) => editedKeys.every((key) => keysFor(topic).includes(key)))
       : undefined;
-    const sentSubject = singleTopic ?? subject;
+    const sentSubject = sellerPrice ? "PRIX" : singleTopic ?? subject;
     const content = {
       action: effectiveAction,
       sujet: sentSubject,
@@ -459,7 +469,7 @@ export function RevisionEditor({
         });
       } else removeDraft(userId, p.id);
       pending.current = undefined;
-      if (next) await onDone();
+      if (next) await onDone(sellerPrice ? "seller-price" : undefined);
       else {
         setLatest(await revisionApi.detail(p.id));
         setProposalId(undefined);
@@ -515,7 +525,7 @@ export function RevisionEditor({
       : subject === "COMPLET"
         ? "Tout valider et suivant"
         : "Valider et suivant"
-    : "Envoyer et suivant";
+    : directSellerPrice ? "Enregistrer les prix et suivant" : "Envoyer et suivant";
 
   return (
     <section
@@ -531,7 +541,7 @@ export function RevisionEditor({
           <ArrowLeft size={18} /> Liste
         </button>
         <span className="text-xs text-slate-500">
-          {canValidate ? "Validation de la fiche" : "Proposition à l’équipe"}
+          {canValidate ? "Validation de la fiche" : directSellerPrice ? "Correction directe des prix" : "Proposition à l’équipe"}
         </span>
       </header>
       <div className="revision-product-heading">

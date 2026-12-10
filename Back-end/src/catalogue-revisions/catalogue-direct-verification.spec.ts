@@ -121,3 +121,55 @@ describe('Vérification directe du catalogue', () => {
   });
 
 });
+
+describe('Correction directe des tarifs ordinaires par un vendeur', () => {
+  const seller = { id: 'seller', role: 'VENDEUR' };
+  const request = {
+    operationId: 'seller-price',
+    action: 'VALIDER',
+    sujet: 'PRIX',
+    prixRevision: 1,
+    classementRevision: 1,
+    commercialRevision: 1,
+  };
+  const product = {
+    id: 'sku', prixRevision: 1, commercialRevision: 1,
+    estActif: true, prixDetail: 1500, prixDemiGros: 1200, prixGros: 1000,
+  };
+  it('enregistre le nouveau détail via le circuit révisé et journalise le vendeur', async () => {
+    const updated = { ...product, prixDetail: 1600, prixRevision: 2 };
+    const update = jest.fn().mockResolvedValue(updated);
+    const create = jest.fn();
+    const tx = {
+      $queryRawUnsafe: jest.fn(), catalogueEvenement: { findUnique: jest.fn().mockResolvedValue(null), create },
+      catalogueProposition: { updateMany: jest.fn() },
+      produit: { findUnique: jest.fn().mockResolvedValueOnce(product).mockResolvedValue(updated), update },
+    };
+    const service = new CatalogueRevisionsService({ $transaction: (fn) => fn(tx) } as any);
+    await expect(service.mutate('sku', { ...request, changements: { prixDetail: 1600 } }, seller)).resolves.toMatchObject({ produit: updated });
+    expect(update).toHaveBeenCalledWith({ where: { id: 'sku' }, data: { prixDetail: 1600, version: { increment: 1 } } });
+    expect(update).toHaveBeenCalledWith({ where: { id: 'sku' }, data: {
+      prixVerifieRevision: 2, prixVerifieAt: expect.any(Date), prixVerifiePar: 'seller',
+    } });
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ acteurId: 'seller', action: 'VALIDER_PRIX' }) }));
+  });
+  it('ne confère ni acceptation, ni archivage, ni modification hors tarifs usuels', async () => {
+    const tx = jest.fn();
+    const service = new CatalogueRevisionsService({ $transaction: tx } as any);
+    const valid = { ...request, changements: { prixDetail: 1600 } };
+    for (const input of [
+      { ...valid, changements: {} },
+      { ...valid, propositionId: 'colleague' },
+      { ...valid, action: 'ACCEPTER', propositionId: 'colleague' },
+      { ...valid, sujet: 'COMPLET' },
+      { ...valid, action: 'ARCHIVER', sujet: 'ARCHIVAGE' },
+      { ...valid, changements: { prixPromo: 1300 } },
+      { ...valid, changements: { prixDetail: 1600, quantiteGros: 12 } },
+    ]) {
+      await expect(service.mutate('sku', input, seller)).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    for (const role of ['CAISSIER', 'MANAGER'])
+      await expect(service.mutate('sku', valid, { id: role, role })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx).not.toHaveBeenCalled();
+  });
+});
