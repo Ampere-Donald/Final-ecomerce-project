@@ -155,6 +155,7 @@ export function CatalogueRevision() {
   const canAdminister = ["ADMIN", "SUPER_ADMIN"].includes(admin?.role || "");
   const canValidate = canAdminister ||
     (["VENDEUR", "CAISSIER"].includes(admin?.role || "") && admin?.peutValiderCatalogue === true);
+  const canCheck = canAdminister || ["VENDEUR", "CAISSIER", "MANAGER"].includes(admin?.role || "");
   const userId = admin?.id || "";
   const [params, setParams] = useSearchParams();
   const article = params.get("article") || "";
@@ -410,7 +411,7 @@ export function CatalogueRevision() {
         setNotice(
           canValidate
             ? "Décision enregistrée."
-            : "Proposition envoyée à l’équipe.",
+            : "Proposition enregistrée. Les valeurs actuelles restent en place jusqu’à validation.",
         );
       } catch {
         setNotice(
@@ -515,7 +516,7 @@ export function CatalogueRevision() {
   }
   function directAction(p: Product) {
     const needsCounterReview = p.prixWeb && !p.estActif && !p.desactiveLe && !isVerified(p, "PRIX");
-    if (needsCounterReview || !canValidate || state === "PRIX_COMPTOIR_A_VERIFIER" || !p.imageUrl ||
+    if (needsCounterReview || !canCheck || state === "PRIX_COMPTOIR_A_VERIFIER" || !p.imageUrl ||
         p.propositionsCatalogue?.length || selected.has(p.id) || edits[p.id] ||
         reviewSubjects.every((subject) => isVerified(p, subject))) return null;
     return <VerifyButton product={p} pending={verifying} onClick={() => void verify(p)} />;

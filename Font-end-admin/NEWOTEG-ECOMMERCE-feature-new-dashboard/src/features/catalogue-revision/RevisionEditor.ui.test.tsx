@@ -287,3 +287,18 @@ it('un motif suffit à ouvrir une discussion sans envoyer les corrections prépa
   expect(revisionApi.action).toHaveBeenCalledWith('p1', expect.objectContaining({ action: 'DISCUTER', commentaire: 'Référence incertaine', changements: {} }));
   expect(localStorage.getItem(draftKey('admin1', 'p1'))).toContain('Nom en préparation');
 });
+
+it("laisse un vendeur corriger le prix comptoir d’une fiche web sans photo", async () => {
+  const user = userEvent.setup();
+  const p = { ...props(), canValidate: false };
+  p.detail.produit = { ...p.detail.produit, estActif: false, prixWeb: 1900, desactiveLe: null, imageUrl: null };
+  render(<RevisionEditor {...p} />);
+  expect(screen.queryByText(/a été archivé/)).toBeNull();
+  await user.clear(screen.getByLabelText("Prix détail"));
+  await user.type(screen.getByLabelText("Prix détail"), "1400");
+  await user.click(screen.getByRole("button", { name: "Envoyer et suivant" }));
+  await waitFor(() => expect(p.onDone).toHaveBeenCalledOnce());
+  expect(revisionApi.action).toHaveBeenCalledWith("p1", expect.objectContaining({
+    action: "PROPOSER", sujet: "PRIX", changements: { prixDetail: 1400 },
+  }));
+});

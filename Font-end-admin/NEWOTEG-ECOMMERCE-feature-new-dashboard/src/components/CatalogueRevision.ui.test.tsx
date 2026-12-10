@@ -5,13 +5,14 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { CatalogueRevision } from './CatalogueRevision';
 const api = vi.hoisted(() => ({ list: vi.fn(), detail: vi.fn(), categories: vi.fn(), equipe: vi.fn(), action: vi.fn(), overview: vi.fn(), presence: vi.fn().mockResolvedValue({}), releasePresence: vi.fn().mockResolvedValue({}) }));
 vi.mock('../features/catalogue-revision/api', async original => ({ ...await original<typeof import('../features/catalogue-revision/api')>(), revisionApi: api }));
-vi.mock('../context/AdminAuthContext', () => ({ useAdminAuth: () => ({ admin: { id: 'admin1', nom: 'Admin', role: 'ADMIN' } }) }));
+const login = vi.hoisted(() => ({ role: 'ADMIN' }));
+vi.mock('../context/AdminAuthContext', () => ({ useAdminAuth: () => ({ admin: { id: 'admin1', nom: 'Équipe', role: login.role } }) }));
 vi.mock('../context/FlowShellContext', () => ({ useFlowShellFocus: vi.fn() }));
 vi.mock('../services/api', () => ({ getApiErrorMessage: (_err: unknown, fallback: string) => fallback }));
 const first = { id: 'p1', nomProduit: 'Article A', prixDetail: 1500, prixDemiGros: 1200, prixGros: 1000, prixPromo: null, finPromo: null, quantiteGros: null, quantiteStock: 4, categorieId: 'c1', sousCategorieId: null, categorie: { nom: 'Composants' }, prixRevision: 1, classementRevision: 1, commercialRevision: 1, prixVerifieRevision: null, classementVerifieRevision: null, estActif: true };
 const second = { ...first, id: 'p2', nomProduit: 'Article B' };
 beforeEach(() => {
-  vi.clearAllMocks(); localStorage.clear(); sessionStorage.clear();
+  login.role = 'ADMIN'; vi.clearAllMocks(); localStorage.clear(); sessionStorage.clear();
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
   Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
@@ -93,4 +94,20 @@ it('propose la reprise du dernier article avec ses filtres pour le même compte'
   await user.click(screen.getByRole('button', { name: 'Reprendre' }));
   await screen.findByRole('heading', { name: 'Article B' });
   expect(api.list).toHaveBeenLastCalledWith({ categorieId: 'c1' });
+});
+
+it.each(['VENDEUR', 'CAISSIER', 'MANAGER'])('permet au rôle %s de vérifier sans ouvrir ni modifier la fiche', async (role) => {
+  login.role = role;
+  const user = userEvent.setup();
+  const ready = { ...first, imageUrl: 'https://example.com/product.webp', identificationRevision: 4, photoRevision: 7 };
+  api.list.mockResolvedValue({ data: [ready], total: 1, page: 1, lastPage: 1, counts: { A_VERIFIER: 1 } });
+  render(<MemoryRouter initialEntries={['/revision-catalogue?etat=A_VERIFIER']}><CatalogueRevision /></MemoryRouter>);
+  await user.click(await screen.findByRole('button', { name: 'Marquer Article A comme vérifié' }));
+  await screen.findByText('Article A a été marqué comme vérifié.');
+  expect(api.action).toHaveBeenCalledExactlyOnceWith('p1', expect.objectContaining({
+    action: 'VALIDER', sujet: 'COMPLET', verificationDirecte: true, identificationRevision: 4, photoRevision: 7,
+  }));
+  expect(api.action.mock.calls[0][1]).not.toHaveProperty('changements');
+  expect(api.detail).not.toHaveBeenCalled();
+  expect(screen.queryByText(/Examiner et valider la sélection/)).toBeNull();
 });
