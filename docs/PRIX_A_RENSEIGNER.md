@@ -8,6 +8,8 @@ Les cinq rôles du personnel (SUPER_ADMIN, ADMIN, MANAGER, VENDEUR, CAISSIER) di
 
 Un prix enregistré retire automatiquement l’article de la file, met à jour la progression et figure dans l’historique récent de l’équipe. Pour un article actif, le prix détail alimente immédiatement le calcul du prix public existant. Un brouillon reste non publié. Le changement des prix déjà présents continue à passer par les droits du propriétaire.
 
+La proposition « Calculer par majoration » démarre à +70 % au détail, +50 % au demi-gros et +30 % au gros, sur le coût unitaire disponible (coût du lot en mode lot). Les taux restent modifiables. Seuls les tarifs manquants sont proposés ; « Utiliser ces prix » remplit les champs et n’enregistre rien. Une validation explicite est nécessaire.
+
 ## Intégrité
 
 `GET /api/catalogue-pricing` fournit la pagination, la recherche par nom/référence/marque, le filtre par catégorie et la disponibilité en stock. Le filtre API `visibility=active|draft` est également disponible. Les coûts d’achat ne sont jamais retournés. Les réponses de la file ne sont pas mises en cache.
