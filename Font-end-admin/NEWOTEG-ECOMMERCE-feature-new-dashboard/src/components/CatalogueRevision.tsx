@@ -154,6 +154,7 @@ export function CatalogueRevision() {
   const { admin } = useAdminAuth();
   const canAdminister = ["ADMIN", "SUPER_ADMIN"].includes(admin?.role || "");
   const canCorrectPrices = admin?.role === "VENDEUR";
+  const canCorrectOwn = admin?.role === "CAISSIER" && admin.peutCorrigerCatalogueDirectement === true;
   const canValidate = canAdminister ||
     (["VENDEUR", "CAISSIER"].includes(admin?.role || "") && admin?.peutValiderCatalogue === true);
   const canCheck = canAdminister || ["VENDEUR", "CAISSIER", "MANAGER"].includes(admin?.role || "");
@@ -412,7 +413,7 @@ export function CatalogueRevision() {
         setNotice(
           outcome === "seller-price"
             ? "Prix enregistrés directement."
-            : canValidate
+            : canValidate || canCorrectOwn
               ? "Décision enregistrée."
             : "Proposition enregistrée. Les valeurs actuelles restent en place jusqu’à validation.",
         );
@@ -590,7 +591,8 @@ export function CatalogueRevision() {
         detail={detail}
         categories={categories}
         userId={userId}
-        canValidate={canValidate}
+        canValidate={canValidate || canCorrectOwn}
+        canReviewProposals={canValidate}
         canCorrectPrices={canCorrectPrices}
         canArchive={canAdminister}
         onBack={back}
@@ -617,7 +619,7 @@ export function CatalogueRevision() {
           </p>
           <h1 className="mt-1 text-2xl font-bold">Révision du catalogue</h1>
           <p className="mt-2 text-sm text-slate-500">
-            {canValidate
+            {canValidate || canCorrectOwn
               ? "Vérifiez, corrigez et validez les articles de la boutique."
               : canCorrectPrices
                 ? "Vérifiez les fiches, enregistrez les prix usuels et proposez les autres corrections à un administrateur."

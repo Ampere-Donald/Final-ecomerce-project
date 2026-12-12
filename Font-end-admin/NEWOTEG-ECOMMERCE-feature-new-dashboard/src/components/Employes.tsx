@@ -39,6 +39,7 @@ interface Employe {
   role: Role;
   isActive: boolean;
   peutVendreSousDemiGros?: boolean;
+  peutCorrigerCatalogueDirectement?: boolean;
   photoUrl?: string | null;
   lastLoginAt?: string | null;
   createdAt?: string;
@@ -597,6 +598,7 @@ const DetailEmployeModal = ({
     employe.peutVendreSousDemiGros ?? false,
   );
   const [saving, setSaving] = useState(false);
+  const [savingCatalogue, setSavingCatalogue] = useState(false);
 
   useEffect(() => {
     if (tab === 'roles' && roleHistory.length === 0) {
@@ -628,6 +630,20 @@ const DetailEmployeModal = ({
         .finally(() => setBusinessLoading(false));
     }
   }, [tab]);
+
+  const toggleCatalogue = async () => {
+    setSavingCatalogue(true);
+    try {
+      const updated = await adminAccountApi.update(employe.id, {
+        peutCorrigerCatalogueDirectement: !employe.peutCorrigerCatalogueDirectement,
+      });
+      onUpdated(updated);
+    } catch (e: any) {
+      onError(errorMessage(e));
+    } finally {
+      setSavingCatalogue(false);
+    }
+  };
 
   const sauverInfos = async () => {
     setSaving(true);
@@ -784,11 +800,23 @@ const DetailEmployeModal = ({
                   </label>
                 )}
                 <div className="flex gap-2">
-                  <Button onClick={sauverInfos} loading={saving}>
+                  <Button onClick={sauverInfos} loading={saving} disabled={savingCatalogue}>
                     Enregistrer
                   </Button>
                 </div>
               </div>
+
+              {canResetCredentials && employe.role === 'CAISSIER' && (
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <p className="text-sm font-semibold text-slate-900">Validation directe du catalogue</p>
+                  <p className="text-xs text-slate-500">
+                    Délégation {employe.peutCorrigerCatalogueDirectement ? 'active' : 'inactive'}. Elle permet de corriger et valider une fiche sans changer le rôle du compte ni autoriser l’archivage ou le traitement des propositions de l’équipe.
+                  </p>
+                  <Button onClick={toggleCatalogue} loading={savingCatalogue} disabled={saving}>
+                    {employe.peutCorrigerCatalogueDirectement ? 'Retirer la validation directe' : 'Autoriser la validation directe'}
+                  </Button>
+                </div>
+              )}
 
               {canResetCredentials && (
                 <div className="pt-3 border-t border-slate-100 space-y-2">

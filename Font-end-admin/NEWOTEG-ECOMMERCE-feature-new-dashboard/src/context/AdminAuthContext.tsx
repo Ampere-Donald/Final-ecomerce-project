@@ -18,6 +18,7 @@ export interface AdminUser {
   mustChangeCredential?: boolean;
   passwordResetPending?: boolean;
   peutValiderCatalogue?: boolean;
+  peutCorrigerCatalogueDirectement?: boolean;
 }
 
 interface AdminAuthContextType {

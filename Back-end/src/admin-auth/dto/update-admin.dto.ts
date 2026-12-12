@@ -1,4 +1,4 @@
-import { IsBoolean, IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MinLength, ValidateIf } from 'class-validator';
 import { AdminRole } from '@prisma/client';
 
 export class UpdateAdminDto {
@@ -42,6 +42,10 @@ export class UpdateAdminDto {
   @IsOptional()
   @IsBoolean()
   peutVendreSousDemiGros?: boolean;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  peutCorrigerCatalogueDirectement?: boolean;
 
   @IsOptional()
   @IsBoolean()

@@ -71,4 +71,22 @@ describe('Réinitialisation des accès depuis la fiche Employés', () => {
     await openDetail();
     expect(screen.queryByRole('button', { name: 'Réinitialiser le PIN' })).toBeNull();
   });
+  it('accorde puis retire uniquement la permission catalogue du caissier', async () => {
+    mocks.update.mockResolvedValueOnce({ ...employee, peutCorrigerCatalogueDirectement: true });
+    mocks.update.mockResolvedValueOnce({ ...employee, peutCorrigerCatalogueDirectement: false });
+    await openDetail();
+    fireEvent.click(screen.getByRole('button', { name: 'Autoriser la validation directe' }));
+    await screen.findByRole('button', { name: 'Retirer la validation directe' });
+    expect(mocks.update).toHaveBeenNthCalledWith(1, employee.id, { peutCorrigerCatalogueDirectement: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la validation directe' }));
+    await screen.findByRole('button', { name: 'Autoriser la validation directe' });
+    expect(mocks.update).toHaveBeenNthCalledWith(2, employee.id, { peutCorrigerCatalogueDirectement: false });
+  });
+  it('masque cette permission pour un administrateur non propriétaire', async () => {
+    mocks.role = 'ADMIN';
+    await openDetail();
+    expect(screen.queryByRole('button', { name: 'Autoriser la validation directe' })).toBeNull();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
 });
