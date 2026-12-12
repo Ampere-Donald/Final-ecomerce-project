@@ -173,3 +173,42 @@ describe('Correction directe des tarifs ordinaires par un vendeur', () => {
     expect(tx).not.toHaveBeenCalled();
   });
 });
+
+describe('Délégation individuelle de correction du caissier', () => {
+  const actor = { id: 'cashier', role: 'CAISSIER', peutCorrigerCatalogueDirectement: true };
+  const request = {
+    operationId: 'cashier-price', action: 'VALIDER', sujet: 'PRIX',
+    prixRevision: 1, classementRevision: 1, commercialRevision: 1,
+    changements: { prixDetail: 1600 },
+  };
+  const product = { id: 'sku', prixRevision: 1, commercialRevision: 1, estActif: true, prixDetail: 1500 };
+  it('enregistre une correction mais préserve les propositions en attente', async () => {
+    const updated = { ...product, prixDetail: 1600, prixRevision: 2 };
+    const update = jest.fn().mockResolvedValue(updated);
+    const count = jest.fn().mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+    const tx = {
+      $queryRawUnsafe: jest.fn(), catalogueEvenement: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn() },
+      catalogueProposition: { count, updateMany: jest.fn() },
+      produit: { findUnique: jest.fn().mockResolvedValueOnce(product).mockResolvedValueOnce(updated).mockResolvedValueOnce(updated).mockResolvedValue(product), update },
+    };
+    const service = new CatalogueRevisionsService({ $transaction: (fn) => fn(tx) } as any);
+    await expect(service.mutate('sku', request, actor)).resolves.toMatchObject({ produit: updated });
+    expect(update).toHaveBeenCalledWith({ where: { id: 'sku' }, data: { prixDetail: 1600, version: { increment: 1 } } });
+    await expect(service.mutate('sku', request, actor)).rejects.toThrow('Une proposition est en attente');
+    expect(count).toHaveBeenLastCalledWith({ where: { produitId: 'sku', statut: 'EN_ATTENTE', sujet: { in: ['PRIX', 'COMPLET'] } } });
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+  it('interdit décisions sur propositions, archivage et traitement en lot', async () => {
+    const tx = jest.fn();
+    const service = new CatalogueRevisionsService({ $transaction: tx } as any);
+    for (const raw of [
+      { ...request, propositionId: 'other' },
+      { ...request, action: 'ACCEPTER', propositionId: 'other' },
+      { ...request, action: 'REFUSER', propositionId: 'other' },
+      { ...request, action: 'ARCHIVER', sujet: 'ARCHIVAGE' },
+    ]) await expect(service.mutate('sku', raw, actor)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.mutate('sku', request, { ...actor, peutCorrigerCatalogueDirectement: false })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.batch({ items: [{ ...request, produitId: 'sku' }] }, actor)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx).not.toHaveBeenCalled();
+  });
+});

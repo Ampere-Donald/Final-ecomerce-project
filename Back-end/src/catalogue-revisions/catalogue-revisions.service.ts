@@ -428,9 +428,12 @@ export class CatalogueRevisionsService {
       (dto.action !== 'VALIDER' || dto.sujet !== 'COMPLET' ||
         dto.propositionId || Object.values(dto.changements ?? {}).some((value) => value !== undefined))
     ) throw new BadRequestException('La vérification directe confirme les valeurs actuelles de la fiche.');
+    const cashierDirectCorrection = actor?.role === 'CAISSIER' &&
+      actor.peutCorrigerCatalogueDirectement === true && !canValidateCatalogue(actor) &&
+      dto.action === 'VALIDER' && dto.sujet !== 'ARCHIVAGE' && !dto.propositionId;
     const mayDecide = dto.verificationDirecte === true
       ? canCheckCatalogue(actor)
-      : canValidateCatalogue(actor) || canCorrectVendorPrices(actor, dto);
+      : canValidateCatalogue(actor) || canCorrectVendorPrices(actor, dto) || cashierDirectCorrection;
     if (!isProposal && !mayDecide) {
       throw new ForbiddenException('Votre compte ne peut pas prendre cette décision.');
     }
@@ -484,6 +487,15 @@ export class CatalogueRevisionsService {
         where: { produitId: id, statut: 'EN_ATTENTE' },
       })) {
         throw new ConflictException('Une proposition est en attente. Ouvrez la fiche pour l’examiner.');
+      }
+      if (cashierDirectCorrection && !dto.verificationDirecte && await tx.catalogueProposition.count({
+        where: {
+          produitId: id,
+          statut: 'EN_ATTENTE',
+          ...(dto.sujet === 'COMPLET' ? {} : { sujet: { in: [dto.sujet, 'COMPLET'] } }),
+        },
+      })) {
+        throw new ConflictException('Une proposition est en attente pour ce contrôle. Un administrateur doit la traiter avant cette correction.');
       }
       const proposition = dto.propositionId
         ? await tx.catalogueProposition.findUnique({

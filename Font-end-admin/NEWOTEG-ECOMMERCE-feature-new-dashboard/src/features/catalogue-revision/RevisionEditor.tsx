@@ -108,6 +108,7 @@ export function RevisionEditor({
   categories,
   userId,
   canValidate,
+  canReviewProposals = canValidate,
   canCorrectPrices = false,
   canArchive = canValidate,
   onBack,
@@ -118,6 +119,7 @@ export function RevisionEditor({
   categories: Category[];
   userId: string;
   canValidate: boolean;
+  canReviewProposals?: boolean;
   canCorrectPrices?: boolean;
   canArchive?: boolean;
   onBack: () => void;
@@ -519,7 +521,7 @@ export function RevisionEditor({
   const subcategories =
     categories.find((c) => c.id === form.categorieId)?.sousCategories || [];
   const principal = canValidate
-    ? selectedProposal?.statut === "EN_ATTENTE" &&
+    ? canReviewProposals && selectedProposal?.statut === "EN_ATTENTE" &&
       selectedProposal.type !== "DISCUSSION"
       ? "Accepter et suivant"
       : subject === "COMPLET"
@@ -705,6 +707,7 @@ export function RevisionEditor({
                 type="button"
                 key={item.id}
                 className={`revision-proposal ${proposalId === item.id ? "selected" : ""}`}
+                disabled={canValidate && !canReviewProposals}
                 onClick={() => chooseProposal(item)}
               >
                 <span className="font-semibold">
@@ -944,7 +947,7 @@ export function RevisionEditor({
           >
             <MessageCircle size={17} /> À discuter
           </button>
-          {canValidate && selectedProposal?.statut === "EN_ATTENTE" && (
+          {canReviewProposals && selectedProposal?.statut === "EN_ATTENTE" && (
             <button
               className="revision-button secondary"
               disabled={busy || !online}
@@ -1023,7 +1026,7 @@ export function RevisionEditor({
             onClick={() =>
               void send(
                 canValidate
-                  ? selectedProposal?.statut === "EN_ATTENTE" &&
+                  ? canReviewProposals && selectedProposal?.statut === "EN_ATTENTE" &&
                     selectedProposal.type !== "DISCUSSION"
                     ? "ACCEPTER"
                     : "VALIDER"

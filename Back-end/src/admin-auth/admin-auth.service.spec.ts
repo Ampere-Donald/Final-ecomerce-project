@@ -174,4 +174,20 @@ describe('AdminAuthService login security', () => {
     expect(hashMock).not.toHaveBeenCalled();
   });
 
+  it('lets only the owner toggle a cashier catalogue permission without changing their role', async () => {
+    const owner = { id: 'owner', nom: 'Propriétaire', role: 'SUPER_ADMIN' };
+    const update = jest.fn().mockImplementation(async ({ data }) => ({ ...admin, ...data }));
+    db.$transaction = (fn: any) => fn({ adminUser: { update } });
+    for (const value of [true, false]) {
+      const result = await service.updateAdmin(admin.id, { peutCorrigerCatalogueDirectement: value }, owner);
+      expect(result).toMatchObject({ role: 'CAISSIER', peutCorrigerCatalogueDirectement: value });
+      expect(update).toHaveBeenLastCalledWith({ where: { id: admin.id, role: 'CAISSIER' }, data: { peutCorrigerCatalogueDirectement: value } });
+    }
+    await expect(service.updateAdmin(admin.id, { peutCorrigerCatalogueDirectement: true }, { ...owner, role: 'ADMIN' })).rejects.toThrow('super administrateur');
+    await expect(service.updateAdmin(admin.id, { peutCorrigerCatalogueDirectement: true, role: 'ADMIN' }, owner)).rejects.toThrow('séparément');
+    db.adminUser.findUnique.mockResolvedValue({ ...admin, role: 'VENDEUR' });
+    await expect(service.updateAdmin(admin.id, { peutCorrigerCatalogueDirectement: true }, owner)).rejects.toThrow('compte caissier');
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
 });

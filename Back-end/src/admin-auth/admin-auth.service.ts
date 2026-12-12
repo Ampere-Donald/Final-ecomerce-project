@@ -173,6 +173,7 @@ export class AdminAuthService {
         role: true,
         isActive: true,
         peutVendreSousDemiGros: true,
+        peutCorrigerCatalogueDirectement: true,
         mustChangeCredential: true,
         lastLoginAt: true,
         createdAt: true,
@@ -227,6 +228,13 @@ export class AdminAuthService {
     const admin = await this.db.adminUser.findUnique({ where: { id } });
     if (!admin) throw new NotFoundException('Compte introuvable');
 
+    const hasCatalogueUpdate = dto.peutCorrigerCatalogueDirectement !== undefined;
+    if (hasCatalogueUpdate) {
+      if (actor.role !== 'SUPER_ADMIN') throw new ForbiddenException('Seul un super administrateur peut déléguer la validation du catalogue.');
+      if (admin.role !== 'CAISSIER' || dto.role !== undefined) {
+        throw new BadRequestException('La délégation catalogue se règle séparément pour un compte caissier.');
+      }
+    }
     const data: any = { ...dto };
     delete data.motifRole;
     if (dto.username) {
@@ -258,9 +266,10 @@ export class AdminAuthService {
     }
 
     const roleChanged = dto.role && dto.role !== admin.role;
+    if (roleChanged) data.peutCorrigerCatalogueDirectement = false;
     const updated = await this.db.$transaction(async (tx) => {
       const saved = await tx.adminUser.update({
-        where: { id },
+        where: hasCatalogueUpdate ? { id, role: admin.role } : { id },
         data,
       });
 
@@ -280,7 +289,10 @@ export class AdminAuthService {
     });
 
     this.logger.log(`Admin updated: ${updated.username} by ${actor.nom}`);
-    await this.activityLog.log(actor.id, 'ADMIN_UPDATE', { adminId: updated.id, roleChanged });
+    await this.activityLog.log(actor.id, 'ADMIN_UPDATE', {
+      adminId: updated.id, roleChanged,
+      ...(hasCatalogueUpdate ? { peutCorrigerCatalogueDirectement: dto.peutCorrigerCatalogueDirectement } : {}),
+    });
     await this.notifications.create('COMPTE_MAJ', `Compte ${updated.nom} (${updated.role}) modifie`, actor);
 
     return this.serializeAdmin(updated);
@@ -459,6 +471,7 @@ export class AdminAuthService {
       isActive: admin.isActive,
       peutVendreSousDemiGros: admin.peutVendreSousDemiGros,
       peutValiderCatalogue: admin.peutValiderCatalogue,
+      peutCorrigerCatalogueDirectement: admin.peutCorrigerCatalogueDirectement,
       passwordResetPending: admin.passwordResetPending,
       mustChangeCredential: admin.mustChangeCredential,
       lastLoginAt: admin.lastLoginAt,

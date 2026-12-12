@@ -33,6 +33,7 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, 'jwt-admin') {
       role: admin.role,
       photoUrl: admin.photoUrl,
       peutValiderCatalogue: admin.peutValiderCatalogue,
+      peutCorrigerCatalogueDirectement: admin.peutCorrigerCatalogueDirectement,
       mustChangeCredential: admin.mustChangeCredential,
       type: 'admin',
     };

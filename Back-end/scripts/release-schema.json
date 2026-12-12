@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sources": {
-    "schemaSha256": "eecf22984cf88664d19c0dbb0bc7457ec46e3f645a6e45500d2f1dd5110c493c",
+    "schemaSha256": "b01a546bd8d5322c2b6bc88ac2c874fcd91b635c56d0639ef54f06e5e5618678",
     "migrations": [
       {
         "name": "20260303155632_init",
@@ -282,6 +282,10 @@
       {
         "name": "20261209100000_add_catalogue_reviewer_credentials",
         "sha256": "1ba18f14972cc210e933e169f87d11ab050c2adf4c6a04feced3a5ab1bceaca0"
+      },
+      {
+        "name": "20261212120000_add_cashier_catalogue_direct_correction",
+        "sha256": "d273274e2ddce5a78d624047ca97c5fe947d7f4a61edd2f395bf0b2e8adcacdd"
       }
     ]
   },
@@ -878,6 +882,18 @@
       {
         "table_name": "admin_user",
         "column_name": "password_reset_pending",
+        "type": "bool",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "admin_user",
+        "column_name": "peut_corriger_catalogue_directement",
         "type": "bool",
         "type_schema": "pg_catalog",
         "is_nullable": "NO",

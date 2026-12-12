@@ -1326,6 +1326,7 @@ model AdminUser {
   failedLoginAttempts          Int                @default(0) @map("failed_login_attempts")
   lockedUntil                  DateTime?          @map("locked_until")
   sessionVersion               Int                @default(0) @map("session_version")
+  peutCorrigerCatalogueDirectement Boolean         @default(false) @map("peut_corriger_catalogue_directement")
   peutValiderCatalogue         Boolean            @default(false) @map("peut_valider_catalogue")
   passwordResetPending         Boolean            @default(false) @map("password_reset_pending")
   mustChangeCredential         Boolean            @default(false) @map("must_change_credential")
