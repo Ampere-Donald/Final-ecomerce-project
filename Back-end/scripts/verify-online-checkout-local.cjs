@@ -156,6 +156,112 @@ async function verify() {
           montantTotal: 1500,
           lignes: [{ ...item, nomProduit: 'Ventilateur' }],
         });
+      if (opponent === 'web') {
+        const { Settlement } = require('../dist/src/online/settlement');
+        const { PaymentVault } = require('../dist/src/online/orange');
+        const payer = '600000000';
+        const token = 'MOCK_' + randomUUID();
+        let calls = 0,
+          checks = 0;
+        const provider = {
+          merchant: '600000001',
+          init: async () => token,
+          pay: async () => {
+            calls++;
+            throw Error('response lost');
+          },
+          status: async (payToken) => ({
+            payToken,
+            orderId: intent.orderId,
+            amount: 1500,
+            txnid: 'MOCK.1',
+            status: ++checks === 1 ? 'PENDING' : 'SUCCESSFULL',
+          }),
+        };
+        const config = {
+          channel: 'simulation',
+          vault: new PaymentVault(randomBytes(32).toString('base64')),
+          provider,
+          allowNew: () => true,
+        };
+        const engine = new Settlement(db, config);
+        const isolated = randomUUID();
+        await client.query(
+          "INSERT INTO produit(id,id_categorie,nom_produit,prix_detail,quantite_stock,cmup_actuel) VALUES($1,$2,'Paid',1500,1,500)",
+          [isolated, category],
+        );
+        const paidOrder = await web.create({
+          requestId: randomUUID(),
+          nomClient: 'Fixture',
+          telephone: '000000000',
+          modeReception: 'RETRAIT_MAGASIN',
+          adresseLivraison: 'Akwa',
+          montantTotal: 1500,
+          lignes: [{ ...item, produitId: isolated, nomProduit: 'Paid' }],
+        });
+        const commandeId = paidOrder.id;
+        await db.webCheckout.create({
+          data: {
+            commandeId,
+            requestId: randomUUID(),
+            actionHash: 'A'.repeat(64),
+            actionExpiresAt: new Date(Date.now() + 600000),
+            itemsXaf: 1500,
+            deliveryXaf: 0,
+            totalXaf: 1500,
+            shipping: { kind: 'PICKUP' },
+            reservedUntil: new Date(Date.now() + 600000),
+          },
+        });
+        const reserve = () =>
+          db.$transaction((tx) =>
+            engine.reserve(tx, commandeId, randomUUID(), payer),
+          );
+        const reservations = await Promise.all([reserve(), reserve()]);
+        assert.equal(reservations.filter(Boolean).length, 1);
+        const intent = reservations.find(Boolean);
+        await Promise.all([
+          engine.send(intent, payer),
+          engine.send(intent, payer),
+        ]);
+        assert.equal(calls, 1);
+        await assert.rejects(
+          web.processPickup(commandeId, { paiementSurPlace: true }),
+          (e) => e.status === 409,
+        );
+        await assert.rejects(
+          web.update(commandeId, { statut: 'LIVREE' }),
+          (e) => e.status === 409,
+        );
+        const restored = new Settlement(db, config);
+        for (const expected of [0, 1]) {
+          await db.webPaymentAttempt.update({
+            where: { orderId: intent.orderId },
+            data: { nextCheckAt: new Date(0) },
+          });
+          await Promise.all([restored.tick(), restored.tick()]);
+          assert.equal(
+            await db.webReceipt.count({ where: { commandeId } }),
+            expected,
+          );
+        }
+        await Promise.all([restored.wake(token), restored.wake(token)]);
+        await restored.tick();
+        assert.equal(calls, 1);
+        assert.equal(checks, 2);
+        assert.equal(
+          (await db.webCheckout.findUnique({ where: { commandeId } })).state,
+          'PAID',
+        );
+        assert.equal(await db.caisse.count(), 0);
+        assert.equal(
+          await db.mouvementStock.count({ where: { produitId: isolated } }),
+          1,
+        );
+        console.log(
+          'PASS concurrent payment, lost response, restart, pending then paid, no duplicate receipt or cash',
+        );
+      }
       const sale = () =>
         pos.create({
           idempotencyKey: randomUUID(),
