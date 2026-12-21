@@ -10,7 +10,7 @@ export async function cancelOrder(
   expected: ExpectedOrder = {},
 ) {
   const changed = await tx.commande.updateMany({
-    where: { id, ...expected, statut: { in: ['EN_ATTENTE', 'CONFIRMEE'] } },
+    where: { id, ...expected, webCheckout: null, statut: { in: ['EN_ATTENTE', 'CONFIRMEE'] } },
     data: {
       statut: 'ANNULEE',
       dateAnnulation: new Date(),
@@ -53,6 +53,7 @@ export async function receiveOrder(
     where: {
       id,
       ...expected,
+      webCheckout: null,
       statut: 'EN_LIVRAISON',
       modeReception: 'LIVRAISON',
     },

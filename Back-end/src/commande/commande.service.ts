@@ -392,7 +392,7 @@ export class CommandeService {
 
     const commande = await this.db.$transaction(async (tx) => {
       const changed = await tx.commande.updateMany({
-        where: { id, version: previous.version, statut: previous.statut },
+        where: { id, webCheckout: null, version: previous.version, statut: previous.statut },
         data,
       });
       if (changed.count !== 1)
@@ -427,6 +427,8 @@ export class CommandeService {
     const commande = await this.findOne(id);
 
     await this.db.$transaction(async (tx: any) => {
+      if (await tx.webCheckout.findUnique({ where: { commandeId: id } }))
+        throw new ConflictException('Historique de paiement protégé.');
       await tx.ligneCommande.deleteMany({ where: { commandeId: id } });
       await tx.commande.delete({ where: { id } });
     });
@@ -453,6 +455,7 @@ export class CommandeService {
 
     const allowedStatuses = ['ANNULEE', 'LIVREE'];
     const where: any = {
+      webCheckout: null,
       dateCommande: { lt: before },
       statut:
         filters.statut && filters.statut !== 'TOUS'
@@ -589,6 +592,7 @@ export class CommandeService {
       const changed = await tx.commande.updateMany({
         where: {
           id,
+          webCheckout: null,
           version: commande.version,
           modeReception: 'RETRAIT_MAGASIN',
           statut: { in: ['EN_ATTENTE', 'CONFIRMEE'] },
