@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sources": {
-    "schemaSha256": "b01a546bd8d5322c2b6bc88ac2c874fcd91b635c56d0639ef54f06e5e5618678",
+    "schemaSha256": "6c01dc161fcb0e4e6412708f66e427d9257455d8a056b69d79d8ae0156d98e3b",
     "migrations": [
       {
         "name": "20260303155632_init",
@@ -286,6 +286,10 @@
       {
         "name": "20261212120000_add_cashier_catalogue_direct_correction",
         "sha256": "d273274e2ddce5a78d624047ca97c5fe947d7f4a61edd2f395bf0b2e8adcacdd"
+      },
+      {
+        "name": "20261221090000_online_checkout",
+        "sha256": "a9b0996f2eee228d6a1de6a2d97e71ab1a46502a845f9a999ee95349b898e6a7"
       }
     ]
   },
@@ -11534,6 +11538,618 @@
         "numeric_precision": null,
         "numeric_scale": null,
         "datetime_precision": 6
+      },
+      {
+        "table_name": "moto_tariff",
+        "column_name": "actorId",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "moto_tariff",
+        "column_name": "createdAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "CURRENT_TIMESTAMP",
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "moto_tariff",
+        "column_name": "id",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "moto_tariff",
+        "column_name": "revision",
+        "type": "int4",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": 32,
+        "numeric_scale": 0,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "moto_tariff",
+        "column_name": "settings",
+        "type": "jsonb",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "actionExpiresAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "actionHash",
+        "type": "bpchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 64,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "commande_id",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "courier",
+        "type": "varchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 120,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "createdAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "CURRENT_TIMESTAMP",
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "deliveryXaf",
+        "type": "int4",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": 32,
+        "numeric_scale": 0,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "handoverExpiresAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "handoverFailures",
+        "type": "int4",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "0",
+        "character_maximum_length": null,
+        "numeric_precision": 32,
+        "numeric_scale": 0,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "handoverHash",
+        "type": "bpchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 64,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "itemsXaf",
+        "type": "int4",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": 32,
+        "numeric_scale": 0,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "preparedAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "requestId",
+        "type": "uuid",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "reservedUntil",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "shipping",
+        "type": "jsonb",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "state",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "'AWAITING'::text",
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_checkout",
+        "column_name": "totalXaf",
+        "type": "int4",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": 32,
+        "numeric_scale": 0,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "checks",
+        "type": "int4",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "0",
+        "character_maximum_length": null,
+        "numeric_precision": 32,
+        "numeric_scale": 0,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "commandeId",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "createdAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "CURRENT_TIMESTAMP",
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "environment",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "nextCheckAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "orderId",
+        "type": "varchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 20,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "payerHash",
+        "type": "bpchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 64,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "payerSuffix",
+        "type": "varchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 3,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "providerId",
+        "type": "varchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 128,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "requestId",
+        "type": "uuid",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "sealedToken",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "sentAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "status",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "'INIT'::text",
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "tokenHash",
+        "type": "bpchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 64,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "column_name": "updatedAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_payment_event",
+        "column_name": "actorId",
+        "type": "varchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 100,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_event",
+        "column_name": "commandeId",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_event",
+        "column_name": "createdAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "CURRENT_TIMESTAMP",
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_payment_event",
+        "column_name": "detail",
+        "type": "jsonb",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_event",
+        "column_name": "id",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_payment_event",
+        "column_name": "kind",
+        "type": "varchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 48,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_receipt",
+        "column_name": "commandeId",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_receipt",
+        "column_name": "feeXaf",
+        "type": "int4",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": 32,
+        "numeric_scale": 0,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_receipt",
+        "column_name": "id",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_receipt",
+        "column_name": "orderId",
+        "type": "text",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_receipt",
+        "column_name": "paidAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "NO",
+        "column_default": "CURRENT_TIMESTAMP",
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_receipt",
+        "column_name": "reconciledAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
+      },
+      {
+        "table_name": "web_receipt",
+        "column_name": "refundReference",
+        "type": "varchar",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 120,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_receipt",
+        "column_name": "refundXaf",
+        "type": "int4",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": 32,
+        "numeric_scale": 0,
+        "datetime_precision": null
+      },
+      {
+        "table_name": "web_receipt",
+        "column_name": "refundedAt",
+        "type": "timestamptz",
+        "type_schema": "pg_catalog",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "datetime_precision": 3
       }
     ],
     "constraints": [
@@ -13345,6 +13961,141 @@
         "validated": true,
         "deferrable": false,
         "deferred": false
+      },
+      {
+        "table_name": "moto_tariff",
+        "name": "moto_tariff_pkey",
+        "type": "p",
+        "definition": "PRIMARY KEY (id)",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_checkout",
+        "name": "checkout_state",
+        "type": "c",
+        "definition": "CHECK ((state = ANY (ARRAY['AWAITING'::text, 'PAID'::text, 'REVIEW'::text, 'CANCELLED'::text, 'REFUND_PENDING'::text, 'REFUNDED'::text])))",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_checkout",
+        "name": "checkout_total_xaf",
+        "type": "c",
+        "definition": "CHECK (((\"itemsXaf\" > 0) AND (\"deliveryXaf\" >= 0) AND (\"totalXaf\" = (\"itemsXaf\" + \"deliveryXaf\"))))",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_checkout",
+        "name": "web_checkout_commande_id_fkey",
+        "type": "f",
+        "definition": "FOREIGN KEY (commande_id) REFERENCES commande(id) ON UPDATE CASCADE ON DELETE RESTRICT",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_checkout",
+        "name": "web_checkout_pkey",
+        "type": "p",
+        "definition": "PRIMARY KEY (commande_id)",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "attempt_environment",
+        "type": "c",
+        "definition": "CHECK ((environment = ANY (ARRAY['sandbox'::text, 'production'::text, 'simulation'::text])))",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "attempt_state",
+        "type": "c",
+        "definition": "CHECK ((status = ANY (ARRAY['INIT'::text, 'SENDING'::text, 'PENDING'::text, 'REVIEW'::text, 'PAID'::text, 'FAILED'::text, 'CANCELLED'::text, 'EXPIRED'::text])))",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "web_payment_attempt_commandeId_fkey",
+        "type": "f",
+        "definition": "FOREIGN KEY (\"commandeId\") REFERENCES web_checkout(commande_id) ON UPDATE CASCADE ON DELETE RESTRICT",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "web_payment_attempt_pkey",
+        "type": "p",
+        "definition": "PRIMARY KEY (\"orderId\")",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_payment_event",
+        "name": "web_payment_event_commandeId_fkey",
+        "type": "f",
+        "definition": "FOREIGN KEY (\"commandeId\") REFERENCES web_checkout(commande_id) ON UPDATE CASCADE ON DELETE RESTRICT",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_payment_event",
+        "name": "web_payment_event_pkey",
+        "type": "p",
+        "definition": "PRIMARY KEY (id)",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_receipt",
+        "name": "receipt_amounts",
+        "type": "c",
+        "definition": "CHECK ((((\"feeXaf\" IS NULL) OR (\"feeXaf\" >= 0)) AND (((\"refundXaf\" IS NULL) AND (\"refundedAt\" IS NULL) AND (\"refundReference\" IS NULL)) OR ((\"refundXaf\" IS NOT NULL) AND (\"refundXaf\" > 0) AND (\"refundedAt\" IS NOT NULL) AND (\"refundReference\" IS NOT NULL)))))",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_receipt",
+        "name": "web_receipt_commandeId_fkey",
+        "type": "f",
+        "definition": "FOREIGN KEY (\"commandeId\") REFERENCES web_checkout(commande_id) ON UPDATE CASCADE ON DELETE RESTRICT",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_receipt",
+        "name": "web_receipt_commandeId_orderId_fkey",
+        "type": "f",
+        "definition": "FOREIGN KEY (\"commandeId\", \"orderId\") REFERENCES web_payment_attempt(\"commandeId\", \"orderId\") ON UPDATE CASCADE ON DELETE RESTRICT",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
+      },
+      {
+        "table_name": "web_receipt",
+        "name": "web_receipt_pkey",
+        "type": "p",
+        "definition": "PRIMARY KEY (id)",
+        "validated": true,
+        "deferrable": false,
+        "deferred": false
       }
     ],
     "indexes": [
@@ -14759,6 +15510,153 @@
         "table_name": "product_documentary",
         "name": "product_documentary_status_idx",
         "definition": "CREATE INDEX product_documentary_status_idx ON public.product_documentary USING btree (status)",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "moto_tariff",
+        "name": "moto_tariff_pkey",
+        "definition": "CREATE UNIQUE INDEX moto_tariff_pkey ON public.moto_tariff USING btree (id)",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "moto_tariff",
+        "name": "moto_tariff_revision_key",
+        "definition": "CREATE UNIQUE INDEX moto_tariff_revision_key ON public.moto_tariff USING btree (revision)",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_checkout",
+        "name": "web_checkout_pkey",
+        "definition": "CREATE UNIQUE INDEX web_checkout_pkey ON public.web_checkout USING btree (commande_id)",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_checkout",
+        "name": "web_checkout_requestId_key",
+        "definition": "CREATE UNIQUE INDEX \"web_checkout_requestId_key\" ON public.web_checkout USING btree (\"requestId\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_checkout",
+        "name": "web_checkout_state_reservedUntil_idx",
+        "definition": "CREATE INDEX \"web_checkout_state_reservedUntil_idx\" ON public.web_checkout USING btree (state, \"reservedUntil\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "web_one_outstanding_payment",
+        "definition": "CREATE UNIQUE INDEX web_one_outstanding_payment ON public.web_payment_attempt USING btree (\"commandeId\") WHERE (status = ANY (ARRAY['INIT'::text, 'SENDING'::text, 'PENDING'::text, 'REVIEW'::text, 'PAID'::text]))",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "web_payment_attempt_commandeId_orderId_key",
+        "definition": "CREATE UNIQUE INDEX \"web_payment_attempt_commandeId_orderId_key\" ON public.web_payment_attempt USING btree (\"commandeId\", \"orderId\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "web_payment_attempt_payerHash_createdAt_idx",
+        "definition": "CREATE INDEX \"web_payment_attempt_payerHash_createdAt_idx\" ON public.web_payment_attempt USING btree (\"payerHash\", \"createdAt\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "web_payment_attempt_pkey",
+        "definition": "CREATE UNIQUE INDEX web_payment_attempt_pkey ON public.web_payment_attempt USING btree (\"orderId\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "web_payment_attempt_providerId_key",
+        "definition": "CREATE UNIQUE INDEX \"web_payment_attempt_providerId_key\" ON public.web_payment_attempt USING btree (\"providerId\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "web_payment_attempt_requestId_key",
+        "definition": "CREATE UNIQUE INDEX \"web_payment_attempt_requestId_key\" ON public.web_payment_attempt USING btree (\"requestId\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "web_payment_attempt_status_nextCheckAt_idx",
+        "definition": "CREATE INDEX \"web_payment_attempt_status_nextCheckAt_idx\" ON public.web_payment_attempt USING btree (status, \"nextCheckAt\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_payment_attempt",
+        "name": "web_payment_attempt_tokenHash_key",
+        "definition": "CREATE UNIQUE INDEX \"web_payment_attempt_tokenHash_key\" ON public.web_payment_attempt USING btree (\"tokenHash\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_payment_event",
+        "name": "web_payment_event_commandeId_createdAt_idx",
+        "definition": "CREATE INDEX \"web_payment_event_commandeId_createdAt_idx\" ON public.web_payment_event USING btree (\"commandeId\", \"createdAt\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_payment_event",
+        "name": "web_payment_event_pkey",
+        "definition": "CREATE UNIQUE INDEX web_payment_event_pkey ON public.web_payment_event USING btree (id)",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_receipt",
+        "name": "web_receipt_commandeId_key",
+        "definition": "CREATE UNIQUE INDEX \"web_receipt_commandeId_key\" ON public.web_receipt USING btree (\"commandeId\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_receipt",
+        "name": "web_receipt_commandeId_orderId_key",
+        "definition": "CREATE UNIQUE INDEX \"web_receipt_commandeId_orderId_key\" ON public.web_receipt USING btree (\"commandeId\", \"orderId\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_receipt",
+        "name": "web_receipt_orderId_key",
+        "definition": "CREATE UNIQUE INDEX \"web_receipt_orderId_key\" ON public.web_receipt USING btree (\"orderId\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_receipt",
+        "name": "web_receipt_paidAt_idx",
+        "definition": "CREATE INDEX \"web_receipt_paidAt_idx\" ON public.web_receipt USING btree (\"paidAt\")",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_receipt",
+        "name": "web_receipt_pkey",
+        "definition": "CREATE UNIQUE INDEX web_receipt_pkey ON public.web_receipt USING btree (id)",
+        "valid": true,
+        "ready": true
+      },
+      {
+        "table_name": "web_receipt",
+        "name": "web_receipt_refundReference_key",
+        "definition": "CREATE UNIQUE INDEX \"web_receipt_refundReference_key\" ON public.web_receipt USING btree (\"refundReference\")",
         "valid": true,
         "ready": true
       }
