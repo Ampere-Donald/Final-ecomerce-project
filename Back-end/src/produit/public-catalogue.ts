@@ -109,7 +109,11 @@ export async function publicCatalogue(
     filters.push(Prisma.sql`e.price >= ${params.minPrice}`);
   if (params.maxPrice !== undefined)
     filters.push(Prisma.sql`e.price <= ${params.maxPrice}`);
-  if (params.inStock) filters.push(Prisma.sql`e.available > 0`);
+  if (process.env.WEB_SELLABLE_ONLY === 'true') {
+    filters.push(Prisma.sql`e.available > 0 AND e.price > 0`);
+  } else if (params.inStock) {
+    filters.push(Prisma.sql`e.available > 0`);
+  }
   const orders = new Map<string, Prisma.Sql>([
     ['price_asc', Prisma.sql`e.price ASC NULLS LAST, e.id ASC`],
     ['price_desc', Prisma.sql`e.price DESC NULLS LAST, e.id ASC`],

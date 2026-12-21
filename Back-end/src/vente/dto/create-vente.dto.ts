@@ -1,6 +1,9 @@
 import {
   IsEnum,
   IsNumber,
+  IsInt,
+  Min,
+  ArrayNotEmpty,
   IsString,
   IsUUID,
   IsArray,
@@ -15,7 +18,8 @@ export class LigneVenteDto {
   @IsUUID()
   produitId: string;
 
-  @IsNumber()
+  @IsInt()
+  @Min(1)
   @Type(() => Number)
   quantite: number;
 
@@ -50,6 +54,7 @@ export class CreateVenteDto {
   statutPaiement?: StatutPaiement;
 
   @IsArray()
+  @ArrayNotEmpty()
   @ValidateNested({ each: true })
   @Type(() => LigneVenteDto)
   lignesVente: LigneVenteDto[];

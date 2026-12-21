@@ -62,7 +62,7 @@ export async function quoteCatalogue(
         message: `Stock insuffisant pour « ${product.nomProduit} ». Disponible : ${product.quantiteStock}.`,
       });
     const price = cataloguePricing(product, now).prixPublic;
-    if (price == null)
+    if (price == null || price <= 0)
       throw new ConflictException({
         code: 'PRICE_UNAVAILABLE',
         message: `Le prix de « ${product.nomProduit} » doit être confirmé par la boutique.`,
