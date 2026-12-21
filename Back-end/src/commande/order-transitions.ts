@@ -19,6 +19,11 @@ export async function cancelOrder(
   });
   if (changed.count !== 1)
     throw new ConflictException('Le statut a changé. Actualisez le suivi.');
+  return returnOrderStock(tx, id);
+}
+
+/** Call only after exclusively claiming cancellation within this transaction. */
+export async function returnOrderStock(tx: any, id: string) {
   const result = await tx.commande.findUnique({ where: { id }, include });
   // Stable product lock order avoids deadlocks between overlapping returns.
   for (const line of [...result.lignes].sort((a, b) =>

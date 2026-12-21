@@ -10,15 +10,20 @@ import { GuestActionController } from './guest-action.controller';
 import { GuestActionService } from './guest-action.service';
 import { GuestChallengeMaintenanceService } from './guest-challenge-maintenance.service';
 
+import { CheckoutController } from '../online/checkout.controller';
+import { CheckoutService } from '../online/checkout.service';
+
 @Module({
   imports: [AuthModule],
   controllers: [
+    CheckoutController,
     CommandeController,
     GuestOrderController,
     GuestLinkController,
     GuestActionController,
   ],
   providers: [
+    CheckoutService,
     CommandeService,
     GuestOrderService,
     GuestLinkService,

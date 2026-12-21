@@ -291,6 +291,7 @@ async function verify() {
         'PASS web vs ' + opponent + ': one allocation and one conflict',
       );
     }
+    await require('./online-http-fixture.cjs')({db,client,web,category});
     console.log('PASS restored baseline, legacy order and release structure');
   } finally {
     await db.onModuleDestroy();

@@ -8,6 +8,7 @@ export async function previousOrder(
   tx: any,
   dto: CreateCommandeDto,
   kind: 'standard' | 'checkout',
+  onlineBinding?: string,
 ) {
   const canalEntree = acquisitionChannel(dto.canalEntree);
   if (!dto.requestId) return null; // Preserve legacy clients; the new checkout always sends a key.
@@ -17,6 +18,7 @@ export async function previousOrder(
     .update(
       JSON.stringify({
         kind,
+        onlineBinding,
         ...(canalEntree ? { canalEntree } : {}),
         ...(dto.guestAccessKey !== undefined
           ? {
