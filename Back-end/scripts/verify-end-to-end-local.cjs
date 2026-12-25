@@ -23,7 +23,7 @@ const localUrl = new URL(sourceUrl);
 localUrl.pathname = '/' + database;
 for (const key of Object.keys(process.env))
   if (
-    /^(DATABASE_URL|DIRECT_URL|SMTP_|GEMINI_|GOOGLE_|CLOUDINARY_|JWT_SECRET)/.test(
+    /^(OM_|ORANGE_|GRAPHHOPPER_|WEB_SELLABLE_ONLY|DATABASE_URL|DIRECT_URL|SMTP_|GEMINI_|GOOGLE_|CLOUDINARY_|JWT_SECRET)/.test(
       key,
     )
   )

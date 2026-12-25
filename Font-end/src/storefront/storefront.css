@@ -3798,3 +3798,141 @@ body {
 .e-guest-link { padding: 24px 0 40px; border-top: 1px solid var(--e-line); }
 .e-guest-link > p { max-width: 760px; margin: 12px 0; color: var(--e-muted); }
 .e-guest-link .e-form p { overflow-wrap: anywhere; }
+
+/* Orange Money online checkout & moto delivery (Direction E) */
+.e-reception-options--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.e-online-payer legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.e-online-sandbox-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin: 0 0 18px;
+  border: 1px solid #d4b04a;
+  border-radius: 6px;
+  background: #fff8e2;
+  color: #6b4c09;
+  font-size: 13px;
+  font-weight: 600;
+}
+.e-online-status-card .e-actions {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.e-online-status-card .e-text-button,
+.e-private-link .e-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.e-private-link input {
+  width: 100%;
+}
+.e-online-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+}
+.e-online-icon--pending {
+  background: var(--e-mint);
+  color: var(--e-green);
+}
+.e-online-icon--warn {
+  background: #fff5d9;
+  color: #8a5a08;
+}
+.e-online-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--e-ink);
+  margin: 12px 0;
+}
+.e-online-receipt-meta {
+  margin: 20px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--e-line);
+  border-radius: 6px;
+  background: #f9fbfb;
+  display: grid;
+  gap: 8px;
+}
+.e-online-receipt-meta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+}
+.e-online-receipt-meta .e-total {
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid var(--e-line);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--e-ink);
+}
+.e-handover-code {
+  margin: 20px 0;
+  padding: 18px 20px;
+  border: 2px solid var(--e-green);
+  border-radius: 8px;
+  background: var(--e-mint);
+  text-align: center;
+}
+.e-handover-code small {
+  display: block;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--e-green);
+  font-weight: 700;
+}
+.e-handover-code strong {
+  display: block;
+  margin: 8px 0;
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: 0.24em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--e-ink);
+}
+.e-handover-code p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--e-ink);
+}
+.e-online-status-card button:focus-visible,
+.e-online-status-card a:focus-visible,
+.e-online-payer input:focus-visible,
+.e-field select:focus-visible {
+  outline: 2px solid var(--e-blue);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .e-reception-options--three {
+    grid-template-columns: 1fr;
+  }
+  .e-handover-code strong {
+    font-size: 26px;
+    letter-spacing: 0.18em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .e-online-status-card *,
+  .e-online-payer * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

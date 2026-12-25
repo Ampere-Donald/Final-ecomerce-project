@@ -7,7 +7,10 @@ jest.mock('bcrypt', () => ({
   hash: jest.fn(),
 }));
 
-const compareMock = bcrypt.compare as jest.MockedFunction<typeof bcrypt.compare>;
+const compareMock = bcrypt.compare as unknown as jest.Mock<
+  Promise<boolean>,
+  [string | Buffer, string]
+>;
 const hashMock = bcrypt.hash as jest.MockedFunction<typeof bcrypt.hash>;
 
 describe('AdminAuthService login security', () => {

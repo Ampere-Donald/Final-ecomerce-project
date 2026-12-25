@@ -236,7 +236,11 @@ export class CommandeService {
   /**
    * Standard order creation (for authenticated users or legacy calls).
    */
-  async create(dto: CreateCommandeDto) {
+  async create(dto: CreateCommandeDto, online?: {
+    binding: string;
+    deliveryXaf: number;
+    attach: (tx: import('@prisma/client').Prisma.TransactionClient, id: string) => Promise<void>;
+  }) {
     const canalEntree = acquisitionChannel(dto.canalEntree);
     validateGuestAccessRequest(dto);
     const { lignes, email, motDePasse, ...commandeData } = dto;
@@ -251,7 +255,7 @@ export class CommandeService {
 
     let replayed = false;
     const result = await this.db.$transaction(async (tx: any) => {
-      const previous = await previousOrder(tx, dto, 'standard');
+      const previous = await previousOrder(tx, dto, 'standard', online?.binding);
       if (previous) {
         replayed = true;
         return attachGuestAccess(tx, dto, previous, true);
@@ -268,7 +272,7 @@ export class CommandeService {
           nomClient: commandeData.nomClient,
           telephone: commandeData.telephone,
           adresseLivraison: commandeData.adresseLivraison,
-          montantTotal: quote.montantArticles,
+          montantTotal: quote.montantArticles + (online?.deliveryXaf ?? 0),
           modeReception: commandeData.modeReception,
           clientId: commandeData.clientId || undefined,
           lignes: {
@@ -319,11 +323,12 @@ export class CommandeService {
         });
       }
 
+      if (online) await online.attach(tx, commande.id);
       await completeOrderRequest(tx, dto.requestId, commande.id);
       return attachGuestAccess(tx, dto, commande, false);
     });
 
-    if (!replayed)
+    if (!replayed && !online)
       this.notifications
         .create(
           'COMMANDE_CREEE',
@@ -392,7 +397,7 @@ export class CommandeService {
 
     const commande = await this.db.$transaction(async (tx) => {
       const changed = await tx.commande.updateMany({
-        where: { id, version: previous.version, statut: previous.statut },
+        where: { id, webCheckout: null, version: previous.version, statut: previous.statut },
         data,
       });
       if (changed.count !== 1)
@@ -427,6 +432,8 @@ export class CommandeService {
     const commande = await this.findOne(id);
 
     await this.db.$transaction(async (tx: any) => {
+      if (await tx.webCheckout.findUnique({ where: { commandeId: id } }))
+        throw new ConflictException('Historique de paiement protégé.');
       await tx.ligneCommande.deleteMany({ where: { commandeId: id } });
       await tx.commande.delete({ where: { id } });
     });
@@ -453,6 +460,7 @@ export class CommandeService {
 
     const allowedStatuses = ['ANNULEE', 'LIVREE'];
     const where: any = {
+      webCheckout: null,
       dateCommande: { lt: before },
       statut:
         filters.statut && filters.statut !== 'TOUS'
@@ -589,6 +597,7 @@ export class CommandeService {
       const changed = await tx.commande.updateMany({
         where: {
           id,
+          webCheckout: null,
           version: commande.version,
           modeReception: 'RETRAIT_MAGASIN',
           statut: { in: ['EN_ATTENTE', 'CONFIRMEE'] },

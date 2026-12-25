@@ -75,7 +75,7 @@ export const Orders = () => {
   // ── Pickup state ──
   const [pickupOrder, setPickupOrder] = useState<Commande | null>(null);
   const [pickupChecked, setPickupChecked] = useState<Record<string, boolean>>({});
-  const [pickupPayment, setPickupPayment] = useState<'PREPAYE' | 'ESPECES' | 'MTN_MOBILE_MONEY' | 'ORANGE_MOBILE_MONEY' | 'CARTE'>('PREPAYE');
+  const [pickupPayment, setPickupPayment] = useState<'' | 'PREPAYE' | 'ESPECES' | 'MTN_MOBILE_MONEY' | 'ORANGE_MOBILE_MONEY' | 'CARTE'>('');
   const [pickupSubmitting, setPickupSubmitting] = useState(false);
   const [pickupError, setPickupError] = useState('');
 
@@ -110,7 +110,7 @@ export const Orders = () => {
   const openPickupModal = (order: Commande) => {
     setPickupOrder(order);
     setPickupChecked({});
-    setPickupPayment('PREPAYE');
+    setPickupPayment('');
     setPickupError('');
   };
 
@@ -119,7 +119,7 @@ export const Orders = () => {
     : false;
 
   const handleProcessPickup = async () => {
-    if (!pickupOrder || !allChecked) return;
+    if (!pickupOrder || !allChecked || !pickupPayment) return;
     setPickupSubmitting(true);
     setPickupError('');
     try {
@@ -615,7 +615,7 @@ export const Orders = () => {
                 {/* Submit */}
                 <button
                   onClick={handleProcessPickup}
-                  disabled={!allChecked || pickupSubmitting}
+                  disabled={!allChecked || !pickupPayment || pickupSubmitting}
                   className="w-full py-3 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {pickupSubmitting ? (
@@ -628,6 +628,11 @@ export const Orders = () => {
                 {!allChecked && (
                   <p className="text-xs text-amber-600 text-center">
                     Cochez tous les produits pour confirmer le retrait
+                  </p>
+                )}
+                {allChecked && !pickupPayment && (
+                  <p className="text-xs text-amber-600 text-center">
+                    Sélectionnez explicitement le mode de paiement avant de confirmer
                   </p>
                 )}
               </div>

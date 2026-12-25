@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import { inspectTicketStock, assertTicketStockAvailable } from '../ticket-vente/ticket-stock.util';
 import { DatabaseService } from 'src/database/database.service';
 import { NotificationService, NotificationActor } from 'src/notification/notification.service';
 import { CreateVenteDto } from './dto/create-vente.dto';
@@ -29,6 +30,12 @@ export class VenteService {
       if (existing) return existing;
     }
 
+    if (!lignesVente?.length || lignesVente.some(
+      ({ quantite }) => !Number.isSafeInteger(quantite) || quantite <= 0,
+    )) {
+      throw new BadRequestException('Quantités de vente invalides.');
+    }
+
     // Filet de sécurité : bornes de prix selon le rôle de l'acteur (si connu)
     const acteur = actor
       ? await this.db.adminUser.findUnique({
@@ -39,6 +46,9 @@ export class VenteService {
     const auditById = new Map<string, LignePrixResult>();
 
     const result = await this.db.$transaction(async (tx: any) => {
+      // Respect the same stock allocation as the web checkout and held tickets.
+      const available = await inspectTicketStock(tx, lignesVente, { lock: true });
+      assertTicketStockAvailable(available);
       // Vérifier le stock disponible + valider les bornes de prix
       for (const ligne of lignesVente) {
         const variante = await tx.produit.findUnique({

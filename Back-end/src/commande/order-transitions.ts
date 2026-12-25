@@ -10,7 +10,7 @@ export async function cancelOrder(
   expected: ExpectedOrder = {},
 ) {
   const changed = await tx.commande.updateMany({
-    where: { id, ...expected, statut: { in: ['EN_ATTENTE', 'CONFIRMEE'] } },
+    where: { id, ...expected, webCheckout: null, statut: { in: ['EN_ATTENTE', 'CONFIRMEE'] } },
     data: {
       statut: 'ANNULEE',
       dateAnnulation: new Date(),
@@ -19,6 +19,11 @@ export async function cancelOrder(
   });
   if (changed.count !== 1)
     throw new ConflictException('Le statut a changé. Actualisez le suivi.');
+  return returnOrderStock(tx, id);
+}
+
+/** Call only after exclusively claiming cancellation within this transaction. */
+export async function returnOrderStock(tx: any, id: string) {
   const result = await tx.commande.findUnique({ where: { id }, include });
   // Stable product lock order avoids deadlocks between overlapping returns.
   for (const line of [...result.lignes].sort((a, b) =>
@@ -53,6 +58,7 @@ export async function receiveOrder(
     where: {
       id,
       ...expected,
+      webCheckout: null,
       statut: 'EN_LIVRAISON',
       modeReception: 'LIVRAISON',
     },

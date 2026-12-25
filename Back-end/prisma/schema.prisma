@@ -1049,6 +1049,7 @@ model ParcoursRecu {
 }
 
 model Commande {
+  webCheckout      WebCheckout?
   canalEntree      String?         @map("canal_entree") @db.VarChar(24)
   guestAccess      CommandeGuestAccess?
   demandeDevis     DemandeDevis?
@@ -1939,4 +1940,92 @@ model DocumentaryEvent {
   @@index([productId, createdAt], map: "documentary_event_product_time_idx")
   @@index([batchId], map: "documentary_event_batch_idx")
   @@map("documentary_event")
+}
+
+// Online payments live separately from historical orders and till receipts.
+model WebCheckout {
+  commandeId String @id @map("commande_id")
+  commande Commande @relation(fields:[commandeId],references:[id],onDelete:Restrict)
+  requestId String @unique @db.Uuid
+  actionHash String @db.Char(64)
+  actionExpiresAt DateTime @db.Timestamptz(3)
+  itemsXaf Int
+  deliveryXaf Int
+  totalXaf Int
+  shipping Json
+  state String @default("AWAITING")
+  reservedUntil DateTime @db.Timestamptz(3)
+  handoverHash String? @db.Char(64)
+  handoverExpiresAt DateTime? @db.Timestamptz(3)
+  handoverFailures Int @default(0)
+  courier String? @db.VarChar(120)
+  preparedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  attempts WebPaymentAttempt[]
+  receipt WebReceipt?
+  events WebPaymentEvent[]
+  @@index([state, reservedUntil])
+  @@map("web_checkout")
+}
+
+model WebPaymentAttempt {
+  orderId String @id @db.VarChar(20)
+  commandeId String
+  checkout WebCheckout @relation(fields:[commandeId],references:[commandeId],onDelete:Restrict)
+  requestId String @unique @db.Uuid
+  environment String
+  payerHash String @db.Char(64)
+  payerSuffix String @db.VarChar(3)
+  tokenHash String? @unique @db.Char(64)
+  sealedToken String? @db.Text
+  providerId String? @unique @db.VarChar(128)
+  status String @default("INIT")
+  sentAt DateTime? @db.Timestamptz(3)
+  nextCheckAt DateTime? @db.Timestamptz(3)
+  checks Int @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  receipt WebReceipt?
+  @@unique([commandeId, orderId])
+  @@index([status, nextCheckAt])
+  @@index([payerHash, createdAt])
+  @@map("web_payment_attempt")
+}
+
+model WebReceipt {
+  id String @id @default(uuid())
+  commandeId String @unique
+  checkout WebCheckout @relation(fields:[commandeId],references:[commandeId],onDelete:Restrict)
+  orderId String @unique
+  attempt WebPaymentAttempt @relation(fields:[commandeId,orderId], references:[commandeId,orderId],onDelete:Restrict)
+  paidAt DateTime @default(now()) @db.Timestamptz(3)
+  feeXaf Int?
+  reconciledAt DateTime? @db.Timestamptz(3)
+  refundXaf Int?
+  refundReference String? @unique @db.VarChar(120)
+  refundedAt DateTime? @db.Timestamptz(3)
+  @@unique([commandeId, orderId])
+  @@index([paidAt])
+  @@map("web_receipt")
+}
+
+model WebPaymentEvent {
+  id String @id @default(uuid())
+  commandeId String
+  checkout WebCheckout @relation(fields:[commandeId],references:[commandeId],onDelete:Restrict)
+  kind String @db.VarChar(48)
+  actorId String? @db.VarChar(100)
+  detail Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([commandeId, createdAt])
+  @@map("web_payment_event")
+}
+
+model MotoTariff {
+  id String @id @default(uuid())
+  revision Int @unique
+  settings Json
+  actorId String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@map("moto_tariff")
 }

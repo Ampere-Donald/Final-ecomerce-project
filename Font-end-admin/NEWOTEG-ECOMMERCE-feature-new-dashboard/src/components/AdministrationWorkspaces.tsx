@@ -5,6 +5,7 @@ import {
   Boxes,
   Building2,
   ClipboardList,
+  CreditCard,
   FileText,
   Landmark,
   Package,
@@ -37,6 +38,7 @@ const Invoices = lazy(() => import('./Invoices').then((module) => ({ default: mo
 const Paie = lazy(() => import('./Paie').then((module) => ({ default: module.Paie })));
 const Ventes = lazy(() => import('./Ventes').then((module) => ({ default: module.Ventes })));
 const Orders = lazy(() => import('./Orders').then((module) => ({ default: module.Orders })));
+const OnlineOrdersPanel = lazy(() => import('./OnlineOrdersPanel').then((module) => ({ default: module.OnlineOrdersPanel })));
 const FileCaissier = lazy(() => import('./FileCaissier').then((module) => ({ default: module.FileCaissier })));
 const Proformas = lazy(() => import('./Proformas').then((module) => ({ default: module.Proformas })));
 const Employes = lazy(() => import('./Employes').then((module) => ({ default: module.Employes })));
@@ -123,6 +125,7 @@ export const SalesOrdersWorkspace = () => {
   const tabs: WorkspaceTab[] = [
     { id: 'ventes', label: 'Ventes', icon: ReceiptText, content: load(<Ventes />) },
     { id: 'commandes', label: 'Commandes web', icon: ShoppingCart, content: load(<Orders />) },
+    { id: 'paiements-en-ligne', label: 'Paiements Orange', icon: CreditCard, content: load(<OnlineOrdersPanel />) },
     { id: 'encaissements', label: 'À encaisser', icon: WalletCards, content: load(<FileCaissier />) },
     { id: 'factures', label: 'Factures', icon: FileText, content: load(<Invoices />) },
     { id: 'proformas', label: 'Proformas', icon: ClipboardList, content: load(<Proformas />) },

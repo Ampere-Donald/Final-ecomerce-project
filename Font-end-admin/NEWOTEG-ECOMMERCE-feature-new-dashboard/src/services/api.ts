@@ -459,6 +459,18 @@ export const commandeApi = {
     api.patch(`/commandes/${id}/pickup`, data).then(res => res.data),
 };
 
+// Paiements en ligne Orange Money & tarifs livraison moto
+export const onlineAdminApi = {
+  listOrders: (params?: { page?: number; search?: string }): Promise<import('../types').OnlineCheckoutListResponse> =>
+    api.get('/online/admin/orders', { params }).then(res => res.data),
+  operateOrder: (id: string, data: import('../types').OnlineOrderOperation): Promise<{ ok: boolean }> =>
+    api.post(`/online/admin/orders/${id}`, data).then(res => res.data),
+  getTariff: (): Promise<import('../types').MotoTariffRecord | null> =>
+    api.get('/online/admin/tariff').then(res => res.data),
+  publishTariff: (data: { revision: number; settings: import('../types').MotoTariffSettings }): Promise<import('../types').MotoTariffRecord> =>
+    api.post('/online/admin/tariff', data).then(res => res.data),
+};
+
 // Notifications
 export const notificationApi = {
   getAll: () => api.get('/notifications').then(toArray),

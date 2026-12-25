@@ -34,6 +34,7 @@ import {
   History,
   CreditCard,
   Search,
+  Smartphone,
 } from 'lucide-react';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { brand } from '../config/brand';
@@ -255,6 +256,11 @@ export const Sidebar = ({ open, onClose, compact = false }: SidebarProps) => {
           label: 'Commandes en ligne',
           icon: Globe,
           path: '/orders',
+        }),
+        ...add(['SUPER_ADMIN', 'ADMIN', 'VENDEUR', 'CAISSIER'].includes(role || ''), {
+          label: 'Paiements Orange',
+          icon: Smartphone,
+          path: '/paiements-en-ligne',
         }),
         ...add(['SUPER_ADMIN', 'ADMIN', 'VENDEUR'].includes(role || ''), {
           label: 'Devis en ligne',

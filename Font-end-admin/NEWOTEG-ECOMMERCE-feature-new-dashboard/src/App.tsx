@@ -14,6 +14,7 @@ import { AppErrorBoundary } from './components/AppErrorBoundary';
 const Dashboard = lazy(() => import('./components/RoleDashboard').then((m) => ({ default: m.RoleDashboard })));
 const MissingPrices = lazy(() => import('./components/MissingPrices').then((m) => ({ default: m.MissingPrices })));
 const Orders = lazy(() => import('./components/Orders').then((m) => ({ default: m.Orders })));
+const OnlineOrdersPanel = lazy(() => import('./components/OnlineOrdersPanel').then((m) => ({ default: m.OnlineOrdersPanel })));
 const DemandesDevis = lazy(() => import('./components/DemandesDevis').then((m) => ({ default: m.DemandesDevis })));
 const Projets = lazy(() => import('./components/Projets').then((m) => ({ default: m.Projets })));
 const Avis = lazy(() => import('./components/Avis').then((m) => ({ default: m.Avis })));
@@ -94,6 +95,7 @@ export default function App() {
             <Route path="caisse-admin" element={<RoleProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CashWorkspace /></RoleProtectedRoute>} />
             <Route path="analyses" element={<RoleProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Analyses /></RoleProtectedRoute>} />
             <Route path="orders" element={<Orders />} />
+            <Route path="paiements-en-ligne" element={<RoleProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'VENDEUR', 'CAISSIER']}><OnlineOrdersPanel /></RoleProtectedRoute>} />
             <Route path="demandes-devis" element={<RoleProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'VENDEUR']}><DemandesDevis /></RoleProtectedRoute>} />
             <Route path="projets" element={<RoleProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Projets /></RoleProtectedRoute>} />
             <Route path="avis" element={<RoleProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Avis /></RoleProtectedRoute>} />
