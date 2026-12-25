@@ -153,6 +153,60 @@ module.exports = async function exercise({ db, client, web, category }) {
       2350,
     );
     assert(!JSON.stringify(paid).includes('sealedToken'));
+    const { OnlineOperations } = require('../dist/src/online/operations');
+    const ops = new OnlineOperations(db);
+    const seller = { role: 'VENDEUR', id: 'seller' };
+    const cashier = { role: 'CAISSIER', id: 'cashier' };
+    const manager = { role: 'ADMIN', id: 'manager' };
+    const change = (action, actor, fields = {}) =>
+      ops.change(commandeId, { action, ...fields }, actor);
+    await assert.rejects(change('prepare', cashier), (e) => e.status === 403);
+    await change('prepare', seller);
+    await change('dispatch', seller, { courier: 'Livreur 1' });
+    await db.webCheckout.update({
+      where,
+      data: { actionExpiresAt: new Date(0) },
+    });
+    const ready = await post('status', access);
+    assert.match(ready.handoverCode, /^\d{6}$/);
+    await post(
+      'retry',
+      { ...access, payer: input.payer, attemptId: randomUUID() },
+      404,
+    );
+    await assert.rejects(
+      change('handover', cashier, { code: 'invalid' }),
+      (e) => e.status === 400,
+    );
+    assert.equal(
+      (await db.webCheckout.findUnique({ where })).handoverFailures,
+      1,
+    );
+    const claim = () =>
+      change('handover', cashier, { code: ready.handoverCode });
+    const results = await Promise.allSettled([claim(), claim()]);
+    assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+    assert.equal((await post('status', access)).handoverCode, null);
+    await change('reconcile', manager, { feeXaf: 20 });
+    await assert.rejects(
+      change('reconcile', manager, { feeXaf: 20 }),
+      (e) => e.status === 409,
+    );
+    const listed = await ops.list(cashier, 1, paid.reference);
+    assert.equal(listed.rows[0].commande.statut, 'LIVREE');
+    assert.equal(listed.rows[0].commande.telephone, undefined);
+    assert.equal(listed.rows[0].receipt.feeXaf, undefined);
+    assert.equal(
+      await db.mouvementStock.count({ where: { produitId: id } }),
+      1,
+    );
+    assert.equal(
+      await db.caisse.count({ where: { motif: { contains: paid.reference } } }),
+      0,
+    );
+    console.log(
+      'PASS roles, code attempt limits, one handover, reconciliation and no cash entry',
+    );
     await post('quote', { lignes, destination: { kind: 'PICKUP' } }, 503);
     console.log(
       'PASS simulated HTTP: 1500 + 850, tampered price, double submit, private guest, forged notification, pause, one receipt',

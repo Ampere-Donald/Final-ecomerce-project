@@ -1,3 +1,4 @@
+import { handoverCode } from './operations';
 import {
   BadRequestException,
   ConflictException,
@@ -230,12 +231,22 @@ export class CheckoutService {
     if (intent) await engine.send(intent, dto.payer);
     return this.status(dto, clientId);
   }
-  private async access(db: Db, dto: AccessDto, clientId?: string) {
+  private async access(
+    db: Db,
+    dto: AccessDto,
+    clientId?: string,
+    paymentAction = false,
+  ) {
     const row = await db.webCheckout.findUnique({
       where: { requestId: dto.requestId },
       include: {
         commande: {
-          select: { numeroSuivi: true, clientId: true, statut: true },
+          select: {
+            numeroSuivi: true,
+            clientId: true,
+            statut: true,
+            guestAccess: { select: { expiresAt: true, revokedAt: true } },
+          },
         },
         receipt: true,
         attempts: {
@@ -251,7 +262,10 @@ export class CheckoutService {
         ? row.commande.clientId !== clientId
         : !dto.actionKey ||
           guestTokenHash(dto.actionKey) !== row.actionHash ||
-          row.actionExpiresAt <= new Date()
+          !row.commande.guestAccess ||
+          row.commande.guestAccess.revokedAt ||
+          row.commande.guestAccess.expiresAt <= new Date() ||
+          (paymentAction && row.actionExpiresAt <= new Date())
     )
       throw missing();
     return row;
@@ -259,6 +273,14 @@ export class CheckoutService {
   async status(dto: AccessDto, clientId?: string) {
     const row = await this.access(this.db, dto, clientId);
     return {
+      handoverCode:
+        row.state === 'PAID' &&
+        row.handoverHash &&
+        row.handoverExpiresAt &&
+        row.handoverExpiresAt > new Date() &&
+        row.handoverFailures < 5
+          ? handoverCode(row.commandeId, row.handoverExpiresAt)
+          : null,
       reference: row.commande.numeroSuivi,
       commandeId: row.commandeId,
       fulfilment: row.commande.statut,
@@ -281,7 +303,7 @@ export class CheckoutService {
   async retry(dto: RetryDto, clientId?: string) {
     const engine = this.payments();
     const intent = await this.db.$transaction(async (tx) => {
-      const row = await this.access(tx, dto, clientId);
+      const row = await this.access(tx, dto, clientId, true);
       if (row.attempts[0]?.environment !== engine.config.channel)
         throw changed();
       if (

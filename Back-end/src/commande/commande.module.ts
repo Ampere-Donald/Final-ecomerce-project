@@ -13,9 +13,13 @@ import { GuestChallengeMaintenanceService } from './guest-challenge-maintenance.
 import { CheckoutController } from '../online/checkout.controller';
 import { CheckoutService } from '../online/checkout.service';
 
+import { OnlineOperations } from '../online/operations';
+import { OperationsController } from '../online/operations.controller';
+
 @Module({
   imports: [AuthModule],
   controllers: [
+    OperationsController,
     CheckoutController,
     CommandeController,
     GuestOrderController,
@@ -23,6 +27,7 @@ import { CheckoutService } from '../online/checkout.service';
     GuestActionController,
   ],
   providers: [
+    OnlineOperations,
     CheckoutService,
     CommandeService,
     GuestOrderService,
