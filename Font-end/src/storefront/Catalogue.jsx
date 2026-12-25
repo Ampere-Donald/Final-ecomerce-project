@@ -1,5 +1,5 @@
 import EquivalenceEntry from "./EquivalenceEntry";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { seoFamilies, seoFamily, familyPath, familyParameters } from './seoFamilies.js';
 import PageMeta from "./PageMeta";
@@ -34,18 +34,20 @@ export default function Catalogue() {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState(false);
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
-  const [photoSession, setPhotoSession] = useState(null);
+  const [localPhotoSession, setLocalPhotoSession] = useState(null);
   const photoMode = params.get("photoSearch") === "1";
-  useEffect(() => {
-    setPhotoSession(photoMode ? loadPhotoSearchSession() : null);
-  }, [photoMode]);
+  const { lang } = useI18n();
+  const ready = useBrowserReady();
+  const storedPhotoSession = useMemo(
+    () => (ready && photoMode ? loadPhotoSearchSession() : null),
+    [ready, photoMode],
+  );
+  const photoSession = photoMode ? localPhotoSession || storedPhotoSession : null;
   const photoChips = useMemo(
     () => buildPhotoRefinementChips(photoSession?.analysis, 5),
     [photoSession],
   );
   const showingPhotoResults = photoMode && Boolean(photoSession);
-  const { lang } = useI18n();
-  const ready = useBrowserReady();
   const { query, category, subcategory, inStock, sort, page, path } = catalogueQuery(effectiveParams);
   const resource = useResource(path, true);
   const categories = useResource("/categories");
@@ -253,7 +255,7 @@ export default function Catalogue() {
                 disabled={!ready}
                 onClick={() => {
                   clearPhotoSearchSession();
-                  setPhotoSession(null);
+                  setLocalPhotoSession(null);
                   setParams({});
                 }}
               >
@@ -437,7 +439,7 @@ export default function Catalogue() {
             open={photoModalOpen}
             onClose={() => setPhotoModalOpen(false)}
             onResults={(session) => {
-              setPhotoSession(session);
+              setLocalPhotoSession(session);
               setParams({ photoSearch: "1" });
             }}
           />
