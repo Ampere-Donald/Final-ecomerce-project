@@ -1,6 +1,6 @@
-import { createElement, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Store, Truck, ArrowRight } from "lucide-react";
+import { Store, Truck, ArrowRight, MapPin, ShieldCheck, Smartphone } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
@@ -9,6 +9,18 @@ import { formatFCFA } from "../utils/formatFCFA";
 import { Copy, Crumbs } from "./Elements";
 import { apiMessage, validQuote } from "./orderData";
 import Confirmation from "./Confirmation";
+import OnlinePaymentStatus from "./OnlinePaymentStatus";
+import {
+  buildDestination,
+  fetchOnlineOptions,
+  forgetOnlineSession,
+  normalizeCameroonPhone,
+  readOnlineSession,
+  requestOnlineQuote,
+  saveOnlineSession,
+  startOnlinePayment,
+  validOnlineQuote,
+} from "./onlineCheckout";
 import { newGuestKey, rememberGuestKey } from "./guestAccess";
 import {
   readAttempt,
@@ -54,7 +66,27 @@ function CheckoutForm() {
     guestEmail: "",
     password: "",
     createAccount: false,
+    destinationKind: reception.mode === "LIVRAISON" ? "STOP" : "PICKUP",
+    zoneId: "",
+    stopId: "",
+    landmark: "",
+    lat: "",
+    lng: "",
+    payerSameAsPhone: true,
+    payer: user?.telephone || "",
   }));
+  const [onlineOptions, setOnlineOptions] = useState({ enabled: false });
+  const [onlineSession, setOnlineSession] = useState(() => {
+    const saved = readOnlineSession();
+    if (!saved) return null;
+    if (saved.userId && (!isAuthenticated || user?.id !== saved.userId))
+      return null;
+    return saved;
+  });
+  const [onlineStatus, setOnlineStatus] = useState(
+    () => onlineSession?.status || null,
+  );
+  const [geoBusy, setGeoBusy] = useState(false);
   const [quote, setQuote] = useState(null);
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,6 +98,48 @@ function CheckoutForm() {
   const feeSession = useRef(null);
   if (!feeSession.current) feeSession.current = newFeeObservation();
   const heading = useRef();
+
+  useEffect(() => {
+    let active = true;
+    fetchOnlineOptions(apiClient).then((opts) => {
+      if (!active) return;
+      setOnlineOptions(opts);
+      if (opts.enabled && Array.isArray(opts.zones) && opts.zones.length > 0) {
+        const firstZone = opts.zones[0];
+        setForm((prev) => ({
+          ...prev,
+          zoneId: prev.zoneId || firstZone.id,
+          stopId: prev.stopId || firstZone.stops?.[0]?.id || "",
+          destinationKind:
+            prev.destinationKind === "PICKUP" ? "PICKUP" : prev.destinationKind,
+        }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleOnlineStatusUpdate = useCallback(
+    (next) => {
+      setOnlineStatus(next);
+      setOnlineSession((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, status: next };
+        try {
+          saveOnlineSession(updated);
+        } catch {
+          /* Ignore storage errors during status updates. */
+        }
+        if (next?.state === "PAID" && sameCart(cartItems, prev.lines)) {
+          clearCart();
+        }
+        return updated;
+      });
+    },
+    [cartItems, clearCart],
+  );
+
   // Apply an explicit header change without erasing contact details or reusing consent.
   if (appliedReception !== reception) {
     setAppliedReception(reception);
@@ -73,18 +147,42 @@ function CheckoutForm() {
       ...previous,
       mode: reception.mode,
       ville: reception.ville,
+      destinationKind:
+        reception.mode === "LIVRAISON"
+          ? onlineOptions.zones?.length
+            ? "STOP"
+            : "PICKUP"
+          : "PICKUP",
     }));
     setAccepted(false);
     setQuote(null);
   }
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-  const delivery = form.mode === "LIVRAISON";
-  const quoteMatches = quote && validQuote(quote, cartItems);
+  const onlineEnabled = Boolean(onlineOptions.enabled);
+  const onlineZones = Array.isArray(onlineOptions.zones)
+    ? onlineOptions.zones
+    : [];
+  const activeZone =
+    onlineZones.find((item) => item.id === form.zoneId) || onlineZones[0];
+  const delivery = onlineEnabled
+    ? form.destinationKind !== "PICKUP"
+    : form.mode === "LIVRAISON";
+  const quoteMatches =
+    quote &&
+    (onlineEnabled
+      ? validOnlineQuote(quote, cartItems)
+      : validQuote(quote, cartItems));
   const reviewing = Boolean(quoteMatches);
   const feeRef = useVisibleFees(
     feeSession.current,
-    reviewing && !success && !uncertain,
-    delivery ? "LIVRAISON_A_CONFIRMER" : "RETRAIT",
+    reviewing && !success && !uncertain && !onlineSession,
+    onlineEnabled
+      ? delivery
+        ? "LIVRAISON_MOTO"
+        : "RETRAIT"
+      : delivery
+        ? "LIVRAISON_A_CONFIRMER"
+        : "RETRAIT",
     lang,
   );
   const priceChanged =
@@ -99,12 +197,119 @@ function CheckoutForm() {
       heading.current?.focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: "instant" });
     });
+  function requestGeolocation() {
+    if (!navigator.geolocation) {
+      setError(
+        tr(
+          "La géolocalisation n’est pas disponible sur ce navigateur. Saisissez les coordonnées ou choisissez un carrefour.",
+          "Geolocation is unavailable in this browser. Enter coordinates or pick a junction.",
+        ),
+      );
+      return;
+    }
+    setGeoBusy(true);
+    setError("");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setForm((prev) => ({
+          ...prev,
+          lat: pos.coords.latitude.toFixed(6),
+          lng: pos.coords.longitude.toFixed(6),
+        }));
+        setGeoBusy(false);
+      },
+      () => {
+        setError(
+          tr(
+            "Impossible de récupérer votre position. Choisissez un carrefour ou le retrait à Akwa.",
+            "Unable to retrieve your position. Pick a junction or Akwa pickup.",
+          ),
+        );
+        setGeoBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }
   async function review(event) {
     event.preventDefault();
     if (lock.current) return;
+    setError("");
+    if (onlineEnabled) {
+      const contactPhone = normalizeCameroonPhone(form.telephone);
+      const payerPhone = normalizeCameroonPhone(
+        form.payerSameAsPhone ? form.telephone : form.payer,
+      );
+      if (!contactPhone) {
+        setError(
+          tr(
+            "Indiquez un numéro camerounais valide à 9 chiffres (ex. 690000000).",
+            "Enter a valid 9-digit Cameroon phone number (e.g. 690000000).",
+          ),
+        );
+        return;
+      }
+      if (!payerPhone) {
+        setError(
+          tr(
+            "Indiquez un numéro Orange Money valide à 9 chiffres (ex. 690000000).",
+            "Enter a valid 9-digit Orange Money number (e.g. 690000000).",
+          ),
+        );
+        return;
+      }
+      const { destination, error: destError } = buildDestination(
+        {
+          ...form,
+          zoneId: form.zoneId || activeZone?.id || "",
+          stopId: form.stopId || activeZone?.stops?.[0]?.id || "",
+        },
+        onlineOptions,
+      );
+      if (destError || !destination) {
+        setError(destError);
+        return;
+      }
+      lock.current = true;
+      setBusy(true);
+      setReception({
+        mode: destination.kind === "PICKUP" ? "RETRAIT_MAGASIN" : "LIVRAISON",
+        ville: form.ville || "Douala",
+      });
+      try {
+        const data = await requestOnlineQuote(
+          apiClient,
+          {
+            lignes: cartItems.map((i) => ({
+              produitId: i.id,
+              quantite: i.quantity,
+            })),
+            destination,
+          },
+          isAuthenticated ? token : undefined,
+        );
+        if (!validOnlineQuote(data, cartItems))
+          throw new Error("Invalid online quote");
+        setQuote(data);
+        setAccepted(false);
+        focusTitle();
+      } catch (e) {
+        setError(
+          apiMessage(
+            e,
+            tr(
+              "Impossible de calculer votre devis de paiement. Votre panier est conservé.",
+              "Unable to calculate your payment quote. Your cart has been kept.",
+            ),
+          ),
+        );
+      } finally {
+        lock.current = false;
+        setBusy(false);
+      }
+      return;
+    }
     lock.current = true;
     setBusy(true);
-    setError("");
     setReception({ mode: form.mode, ville: form.ville });
     const receptionAtReview = getReceptionSnapshot();
     try {
@@ -249,7 +454,116 @@ function CheckoutForm() {
       setBusy(false);
     }
   }
+  async function submitOnline(event) {
+    event.preventDefault();
+    if (lock.current || !accepted || !reviewing || !onlineEnabled) return;
+    const contactPhone = normalizeCameroonPhone(form.telephone);
+    const payerPhone = normalizeCameroonPhone(
+      form.payerSameAsPhone ? form.telephone : form.payer,
+    );
+    if (!contactPhone || !payerPhone) {
+      setError(
+        tr(
+          "Vérifiez vos numéros de téléphone (9 chiffres commençant par 6).",
+          "Check your phone numbers (9 digits starting with 6).",
+        ),
+      );
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    const requestId = newRequestId();
+    const actionKey = newGuestKey();
+    const guestKey = isAuthenticated ? "" : newGuestKey();
+    let session;
+    try {
+      if (guestKey) rememberGuestKey(guestKey);
+      session = saveOnlineSession({
+        requestId,
+        actionKey,
+        guestKey,
+        userId: isAuthenticated ? user?.id || null : null,
+        beneficiary: onlineOptions.beneficiary || "NEWOTEG",
+        environment: onlineOptions.environment || "",
+        payer: payerPhone,
+        lines: quote.lignes.map(({ produitId, quantite }) => ({
+          produitId,
+          quantite,
+        })),
+        itemsXaf: quote.montantArticles,
+        deliveryXaf: quote.fraisLivraison,
+        totalXaf: quote.totalXaf,
+        shipping: quote.shipping,
+        status: null,
+      });
+    } catch {
+      lock.current = false;
+      setBusy(false);
+      setError(
+        tr(
+          "Votre navigateur ne peut pas conserver la session de paiement. Autorisez le stockage de session puis réessayez.",
+          "Your browser cannot save the payment session. Enable session storage and try again.",
+        ),
+      );
+      return;
+    }
+    const payload = {
+      requestId,
+      actionKey,
+      payer: payerPhone,
+      name: form.nom.trim(),
+      phone: contactPhone,
+      quoteToken: quote.quoteToken,
+      totalXaf: quote.totalXaf,
+      ...(!isAuthenticated
+        ? {
+            guestAccessKey: guestKey,
+            ...(form.guestEmail.trim() ? { email: form.guestEmail.trim() } : {}),
+          }
+        : {}),
+    };
+    try {
+      const statusData = await startOnlinePayment(
+        apiClient,
+        payload,
+        isAuthenticated ? token : undefined,
+      );
+      const updated = saveOnlineSession({ ...session, status: statusData });
+      setOnlineSession(updated);
+      setOnlineStatus(statusData);
+      if (statusData?.state === "PAID" && sameCart(cartItems, updated.lines)) {
+        clearCart();
+      }
+      window.scrollTo(0, 0);
+    } catch (e) {
+      const status = e.response?.status;
+      if (status === 409 || status === 400) {
+        forgetOnlineSession();
+        setQuote(null);
+        setAccepted(false);
+        setError(
+          apiMessage(
+            e,
+            tr(
+              "Le tarif ou la disponibilité a changé. Vérifiez le nouveau total avant de payer.",
+              "The price or availability changed. Check the new total before paying.",
+            ),
+          ),
+        );
+        focusTitle();
+      } else {
+        setOnlineSession(session);
+        setOnlineStatus(null);
+        window.scrollTo(0, 0);
+      }
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
   async function submit(event) {
+    if (onlineEnabled) return submitOnline(event);
     event.preventDefault();
     if (lock.current || !accepted || !reviewing || uncertain) return;
     const payload = {
@@ -297,6 +611,22 @@ function CheckoutForm() {
     }
     await sendAttempt(attempt);
   }
+  if (onlineSession)
+    return (
+      <OnlinePaymentStatus
+        session={onlineSession}
+        initialStatus={onlineStatus}
+        token={token}
+        isAuthenticated={isAuthenticated}
+        onStatusUpdate={handleOnlineStatusUpdate}
+        onReset={() => {
+          setOnlineSession(null);
+          setOnlineStatus(null);
+          setQuote(null);
+          setAccepted(false);
+        }}
+      />
+    );
   if (success)
     return (
       <Confirmation
@@ -469,42 +799,194 @@ function CheckoutForm() {
               <form className="e-form" onSubmit={review}>
                 <fieldset disabled={busy || uncertain}>
                   <legend>{tr("Mode de réception", "Delivery method")}</legend>
-                  <div className="e-reception-options">
-                    {[
-                      [
-                        "RETRAIT_MAGASIN",
-                        Store,
-                        tr("Retrait à Akwa", "Collect at Akwa"),
-                        tr(
-                          "Camp Yabassi, Douala. Attendez l’avis de disponibilité.",
-                          "Camp Yabassi, Douala. Wait for confirmation before collecting.",
-                        ),
-                      ],
-                      [
-                        "LIVRAISON",
-                        Truck,
-                        tr("Livraison", "Delivery"),
-                        tr(
-                          "Adresse et frais à confirmer avec la boutique.",
-                          "Address and delivery fees to be confirmed with the shop.",
-                        ),
-                      ],
-                    ].map(([value, Icon, title, description]) => (
-                      <label className="e-reception-option" key={value}>
+                  {onlineEnabled ? (
+                    <div className="e-reception-options e-reception-options--three">
+                      <label className="e-reception-option">
                         <input
                           type="radio"
-                          name="mode"
-                          value={value}
-                          checked={form.mode === value}
+                          name="destinationKind"
+                          value="PICKUP"
+                          checked={form.destinationKind === "PICKUP"}
                           onChange={change}
                         />
-                        {createElement(Icon, { size: 24 })}
-                        <strong>{title}</strong>
-                        <span>{description}</span>
+                        {createElement(Store, { size: 24 })}
+                        <strong>{tr("Retrait à Akwa", "Collect at Akwa")}</strong>
+                        <span>
+                          {tr(
+                            "Camp Yabassi, Douala — Gratuit.",
+                            "Camp Yabassi, Douala — Free.",
+                          )}
+                        </span>
                       </label>
-                    ))}
-                  </div>
+                      {onlineZones.length > 0 && (
+                        <label className="e-reception-option">
+                          <input
+                            type="radio"
+                            name="destinationKind"
+                            value="STOP"
+                            checked={form.destinationKind === "STOP"}
+                            onChange={change}
+                          />
+                          {createElement(Truck, { size: 24 })}
+                          <strong>
+                            {tr("Livraison moto (carrefour)", "Moto delivery (junction)")}
+                          </strong>
+                          <span>
+                            {tr(
+                              "Tarif fixe selon la zone et le carrefour.",
+                              "Fixed fee by zone and junction.",
+                            )}
+                          </span>
+                        </label>
+                      )}
+                      {onlineOptions.deliveryToAddress && onlineZones.length > 0 && (
+                        <label className="e-reception-option">
+                          <input
+                            type="radio"
+                            name="destinationKind"
+                            value="ADDRESS"
+                            checked={form.destinationKind === "ADDRESS"}
+                            onChange={change}
+                          />
+                          {createElement(MapPin, { size: 24 })}
+                          <strong>
+                            {tr("Livraison moto (adresse)", "Moto delivery (address)")}
+                          </strong>
+                          <span>
+                            {tr(
+                              "Calculé sur trajet moto selon votre position.",
+                              "Calculated from moto route to your position.",
+                            )}
+                          </span>
+                        </label>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="e-reception-options">
+                      {[
+                        [
+                          "RETRAIT_MAGASIN",
+                          Store,
+                          tr("Retrait à Akwa", "Collect at Akwa"),
+                          tr(
+                            "Camp Yabassi, Douala. Attendez l’avis de disponibilité.",
+                            "Camp Yabassi, Douala. Wait for confirmation before collecting.",
+                          ),
+                        ],
+                        [
+                          "LIVRAISON",
+                          Truck,
+                          tr("Livraison", "Delivery"),
+                          tr(
+                            "Adresse et frais à confirmer avec la boutique.",
+                            "Address and delivery fees to be confirmed with the shop.",
+                          ),
+                        ],
+                      ].map(([value, Icon, title, description]) => (
+                        <label className="e-reception-option" key={value}>
+                          <input
+                            type="radio"
+                            name="mode"
+                            value={value}
+                            checked={form.mode === value}
+                            onChange={change}
+                          />
+                          {createElement(Icon, { size: 24 })}
+                          <strong>{title}</strong>
+                          <span>{description}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </fieldset>
+                {onlineEnabled && delivery && onlineZones.length > 0 && (
+                  <fieldset disabled={busy || uncertain}>
+                    <legend>
+                      {form.destinationKind === "STOP"
+                        ? tr("Zone et carrefour", "Zone and junction")
+                        : tr("Zone et adresse exacte", "Zone and exact address")}
+                    </legend>
+                    <div className="e-field-grid">
+                      <label className="e-field">
+                        {tr("Zone desservie", "Covered zone")}
+                        <select
+                          name="zoneId"
+                          value={activeZone?.id || ""}
+                          onChange={(e) => {
+                            const nextZone = onlineZones.find(
+                              (z) => z.id === e.target.value,
+                            );
+                            setForm((prev) => ({
+                              ...prev,
+                              zoneId: e.target.value,
+                              stopId: nextZone?.stops?.[0]?.id || "",
+                            }));
+                          }}
+                        >
+                          {onlineZones.map((zone) => (
+                            <option key={zone.id} value={zone.id}>
+                              {zone.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {form.destinationKind === "STOP" && (
+                        <label className="e-field">
+                          {tr("Carrefour / point de remise", "Junction / pickup stop")}
+                          <select
+                            name="stopId"
+                            value={
+                              form.stopId || activeZone?.stops?.[0]?.id || ""
+                            }
+                            onChange={change}
+                          >
+                            {(activeZone?.stops || []).map((stop) => (
+                              <option key={stop.id} value={stop.id}>
+                                {stop.label} — {formatFCFA(stop.priceXaf)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                    {form.destinationKind === "ADDRESS" && (
+                      <>
+                        {input(
+                          "landmark",
+                          tr(
+                            "Repère précis pour le livreur",
+                            "Exact landmark for the courier",
+                          ),
+                          { maxLength: 120 },
+                        )}
+                        <div className="e-field-grid">
+                          {input("lat", tr("Latitude GPS", "GPS latitude"), {
+                            inputMode: "decimal",
+                            placeholder: "4.051056",
+                          })}
+                          {input("lng", tr("Longitude GPS", "GPS longitude"), {
+                            inputMode: "decimal",
+                            placeholder: "9.767869",
+                          })}
+                        </div>
+                        <button
+                          type="button"
+                          className="e-text-button"
+                          disabled={geoBusy}
+                          onClick={requestGeolocation}
+                        >
+                          <MapPin size={15} />{" "}
+                          {geoBusy
+                            ? tr("Localisation…", "Locating…")
+                            : tr(
+                                "Utiliser ma position GPS",
+                                "Use my GPS location",
+                              )}
+                        </button>
+                      </>
+                    )}
+                  </fieldset>
+                )}
                 <fieldset disabled={busy || uncertain}>
                   <legend>{tr("Vos coordonnées", "Contact details")}</legend>
                   <div className="e-field-grid">
@@ -541,7 +1023,7 @@ function CheckoutForm() {
                       </p>
                     </>
                   )}
-                  {delivery && (
+                  {!onlineEnabled && delivery && (
                     <>
                       {input("ville", tr("Ville", "City"), {
                         autoComplete: "address-level2",
@@ -563,7 +1045,65 @@ function CheckoutForm() {
                     </>
                   )}
                 </fieldset>
-                {!isAuthenticated && (
+                {onlineEnabled && (
+                  <fieldset disabled={busy || uncertain} className="e-online-payer">
+                    <legend>
+                      <Smartphone size={18} />{" "}
+                      {tr("Paiement Orange Money", "Orange Money payment")}
+                    </legend>
+                    {(onlineOptions.environment === "sandbox" ||
+                      onlineOptions.environment === "simulation") && (
+                      <p className="e-online-sandbox-banner" role="status">
+                        <ShieldCheck size={16} />
+                        <span>
+                          {tr(
+                            "Mode test Sandbox — aucun débit réel.",
+                            "Sandbox test mode — no real charge.",
+                          )}
+                        </span>
+                      </p>
+                    )}
+                    <label className="e-check">
+                      <input
+                        type="checkbox"
+                        checked={form.payerSameAsPhone}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            payerSameAsPhone: e.target.checked,
+                            payer: e.target.checked ? prev.telephone : prev.payer,
+                          }))
+                        }
+                      />
+                      <span>
+                        {tr(
+                          "Le numéro Orange Money à débiter est identique au téléphone de contact.",
+                          "The Orange Money number to charge matches my contact phone.",
+                        )}
+                      </span>
+                    </label>
+                    {!form.payerSameAsPhone &&
+                      input(
+                        "payer",
+                        tr(
+                          "Numéro Orange Money à débiter",
+                          "Orange Money number to charge",
+                        ),
+                        {
+                          type: "tel",
+                          inputMode: "numeric",
+                          placeholder: "690000000",
+                        },
+                      )}
+                    <p className="e-field-help">
+                      {tr(
+                        `Bénéficiaire : ${onlineOptions.beneficiary || "NEWOTEG"}. Ne saisissez jamais votre code PIN Orange Money sur le site web : la validation se fait sur votre téléphone.`,
+                        `Beneficiary: ${onlineOptions.beneficiary || "NEWOTEG"}. Never enter your Orange Money PIN on the website: approve on your phone.`,
+                      )}
+                    </p>
+                  </fieldset>
+                )}
+                {!isAuthenticated && !onlineEnabled && (
                   <fieldset disabled={busy || uncertain}>
                     <legend>
                       {tr(
@@ -674,9 +1214,11 @@ function CheckoutForm() {
                       <br />
                       {form.telephone}
                       <br />
-                      {delivery
-                        ? `${form.ville} — ${form.adresse}`
-                        : "Akwa, Douala"}
+                      {onlineEnabled
+                        ? quote.shipping?.label || "Akwa • Camp Yabassi"
+                        : delivery
+                          ? `${form.ville} — ${form.adresse}`
+                          : "Akwa, Douala"}
                     </p>
                   </div>
                   <button
@@ -693,6 +1235,34 @@ function CheckoutForm() {
                     {tr("Modifier", "Edit")}
                   </button>
                 </div>
+                {onlineEnabled && (
+                  <div className="e-online-receipt-meta">
+                    <div>
+                      <span>{tr("Sous-total articles", "Items subtotal")}</span>
+                      <strong>{formatFCFA(quote.montantArticles)}</strong>
+                    </div>
+                    <div>
+                      <span>{tr("Livraison moto", "Moto delivery")}</span>
+                      <strong>
+                        {quote.fraisLivraison > 0
+                          ? formatFCFA(quote.fraisLivraison)
+                          : tr("Gratuite (retrait)", "Free (pickup)")}
+                      </strong>
+                    </div>
+                    <div className="e-total">
+                      <span>{tr("Total à payer TTC", "Total to pay")}</span>
+                      <strong>{formatFCFA(quote.totalXaf)}</strong>
+                    </div>
+                    <div>
+                      <span>{tr("Bénéficiaire", "Beneficiary")}</span>
+                      <span>{onlineOptions.beneficiary || "NEWOTEG"}</span>
+                    </div>
+                    <div>
+                      <span>{tr("Validité du devis", "Quote validity")}</span>
+                      <span>{tr("5 minutes", "5 minutes")}</span>
+                    </div>
+                  </div>
+                )}
                 <label className="e-check e-review-accept">
                   <input
                     type="checkbox"
@@ -702,24 +1272,38 @@ function CheckoutForm() {
                     required
                   />
                   <span>
-                    {tr(
-                      "J’ai vérifié mes articles et le montant. Je comprends que les modalités de réception et les frais éventuels restent à confirmer.",
-                      "I have checked my items and the amount. Delivery arrangements and any additional fees still need confirmation.",
-                    )}
+                    {onlineEnabled
+                      ? tr(
+                          "J’ai vérifié mes articles, le mode de réception et le montant total TTC avant de lancer la demande Orange Money.",
+                          "I have checked my items, delivery option and total amount before launching the Orange Money request.",
+                        )
+                      : tr(
+                          "J’ai vérifié mes articles et le montant. Je comprends que les modalités de réception et les frais éventuels restent à confirmer.",
+                          "I have checked my items and the amount. Delivery arrangements and any additional fees still need confirmation.",
+                        )}
                   </span>
                 </label>
                 <p className="e-field-help">
-                  {tr(
-                    "En enregistrant cette commande, vous acceptez les",
-                    "By recording this order, you accept the",
-                  )}{" "}
-                  <Link to="/terms">
-                    {tr("conditions d’utilisation", "terms of use")}
-                  </Link>
-                  .{" "}
-                  {tr(
-                    "Aucun paiement en ligne à cette étape.",
-                    "No online payment at this stage.",
+                  {onlineEnabled ? (
+                    tr(
+                      "Vous confirmerez le débit directement sur votre téléphone Orange Money. Un code de remise à 6 chiffres distinct du PIN vous sera communiqué après préparation.",
+                      "You will approve the payment directly on your Orange Money phone. A separate 6-digit handover code will be issued after preparation.",
+                    )
+                  ) : (
+                    <>
+                      {tr(
+                        "En enregistrant cette commande, vous acceptez les",
+                        "By recording this order, you accept the",
+                      )}{" "}
+                      <Link to="/terms">
+                        {tr("conditions d’utilisation", "terms of use")}
+                      </Link>
+                      .{" "}
+                      {tr(
+                        "Aucun paiement en ligne à cette étape.",
+                        "No online payment at this stage.",
+                      )}
+                    </>
                   )}
                 </p>
                 <button
@@ -727,8 +1311,15 @@ function CheckoutForm() {
                   disabled={!accepted || busy || uncertain}
                 >
                   {busy
-                    ? tr("Enregistrement…", "Recording…")
-                    : tr("Enregistrer ma commande", "Record my order")}
+                    ? onlineEnabled
+                      ? tr("Lancement du paiement…", "Starting payment…")
+                      : tr("Enregistrement…", "Recording…")
+                    : onlineEnabled
+                      ? tr(
+                          `Payer ${formatFCFA(quote.totalXaf)} avec Orange Money`,
+                          `Pay ${formatFCFA(quote.totalXaf)} with Orange Money`,
+                        )
+                      : tr("Enregistrer ma commande", "Record my order")}
                   <ArrowRight size={18} />
                 </button>
               </form>
@@ -755,16 +1346,31 @@ function CheckoutForm() {
                   : tr("Réception", "Collection")}
               </span>
               <span>
-                {delivery
-                  ? tr("À confirmer", "To confirm")
-                  : tr("En boutique", "At the shop")}
+                {onlineEnabled && reviewing
+                  ? quote.fraisLivraison > 0
+                    ? formatFCFA(quote.fraisLivraison)
+                    : tr("Gratuit", "Free")
+                  : delivery
+                    ? tr("À confirmer", "To confirm")
+                    : tr("En boutique", "At the shop")}
               </span>
             </div>
+            {onlineEnabled && reviewing && (
+              <div className="e-total">
+                <span>{tr("Total TTC", "Total")}</span>
+                <strong>{formatFCFA(quote.totalXaf)}</strong>
+              </div>
+            )}
             <p>
-              {tr(
-                "La boutique vous accompagne pour finaliser votre commande. L’enregistrement ne constitue pas un paiement.",
-                "The shop will help you complete your order. Recording an order is not a payment.",
-              )}
+              {onlineEnabled
+                ? tr(
+                    "Le montant total est verrouillé avant l’envoi de la demande Orange Money. Le stock est réservé pendant 15 minutes.",
+                    "The total amount is locked before sending the Orange Money request. Stock is reserved for 15 minutes.",
+                  )
+                : tr(
+                    "La boutique vous accompagne pour finaliser votre commande. L’enregistrement ne constitue pas un paiement.",
+                    "The shop will help you complete your order. Recording an order is not a payment.",
+                  )}
             </p>
             <Link to="/panier">
               {tr("Modifier mon panier", "Edit my cart")}
