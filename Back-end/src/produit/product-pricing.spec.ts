@@ -155,7 +155,7 @@ describe('Saisie collective des prix manquants', () => {
     }));
     expect(result.lot).toEqual({ id: 'lot', dateAchat, fournisseur: 'Fournisseur' });
     expect(result.data[0]).toMatchObject({ prixDetail: 1150, quantiteLot: 3 });
-    expect((result.data[0] as typeof product & { coutAchatLotFcfa: number }).coutAchatLotFcfa).toBeCloseTo(1801 / 3, 8);
+    expect((result.data[0] as unknown as typeof product & { coutAchatLotFcfa: number }).coutAchatLotFcfa).toBeCloseTo(1801 / 3, 8);
 
     await service.list({ page: 1, limit: 18, achatId: 'lot', missingOnly: 'true' }, 'SUPER_ADMIN');
     expect(db.produit.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
