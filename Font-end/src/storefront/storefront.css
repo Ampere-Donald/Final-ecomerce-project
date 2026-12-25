@@ -3825,6 +3825,15 @@ body {
   align-items: center;
   flex-wrap: wrap;
 }
+.e-online-status-card .e-text-button,
+.e-private-link .e-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.e-private-link input {
+  width: 100%;
+}
 .e-online-icon {
   display: inline-flex;
   align-items: center;
