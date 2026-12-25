@@ -13,13 +13,17 @@ import {
   Query,
   BadRequestException,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
   UseGuards,
   Request,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { memoryStorage, diskStorage } from 'multer';
 import { promises as fs } from 'fs';
 import { ProduitService } from './produit.service';
+import { PhotoSearchService } from './photo-search.service';
 import { CreateProduitDto } from './dto/create-produit.dto';
 import { UpdateProduitDto } from './dto/update-produit.dto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
@@ -48,6 +52,7 @@ export class ProduitController {
   constructor(
     private readonly produitService: ProduitService,
     private readonly cloudinary: CloudinaryService,
+    @Optional() private readonly photoSearch?: PhotoSearchService,
   ) {}
 
   // ── Helper: upload multer files to Cloudinary, return URLs ────────────────
@@ -247,6 +252,27 @@ export class ProduitController {
     // CSV direct (Streaming - la suppression est gérée dans le service)
     this.produitService.importCsv(file.path).catch((e) => console.error(e));
     return { message: "L'importation CSV est en cours d'exécution en arrière-plan. Vous recevrez une notification une fois terminée." };
+  }
+
+  // ── Visual product search (public, rate-limited) ──────────────────────────
+  @Throttle({ default: { limit: 12, ttl: 60000 } })
+  @Post('search-by-photo')
+  @UseInterceptors(FileInterceptor('file', memStore))
+  async searchByPhoto(
+    @UploadedFile() file?: Express.Multer.File,
+    @Query('inStock') inStock?: string,
+    @Query('limit') limit?: string,
+  ) {
+    if (!this.photoSearch) {
+      throw new ServiceUnavailableException(
+        'La recherche par photo est temporairement indisponible.',
+      );
+    }
+    const parsedLimit = limit ? parseInt(limit, 10) : undefined;
+    return this.photoSearch.searchByPhoto(file, {
+      inStock: inStock === 'true',
+      limit: Number.isFinite(parsedLimit) ? parsedLimit : undefined,
+    });
   }
 
   // ── Cleanup invalid images ────────────────────────────────────────────────

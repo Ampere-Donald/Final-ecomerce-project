@@ -1,9 +1,9 @@
 import EquivalenceEntry from "./EquivalenceEntry";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { seoFamilies, seoFamily, familyPath, familyParameters } from './seoFamilies.js';
 import PageMeta from "./PageMeta";
-import { SlidersHorizontal, X, ArrowRight } from "lucide-react";
+import { Camera, SlidersHorizontal, X, ArrowRight } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import { resolveImageUrl } from "../utils/mapProduct";
 import useResource from "./useResource";
@@ -17,6 +17,13 @@ import { catalogueQuery } from "./catalogueQuery";
 import { invalidCataloguePage, missingCataloguePage } from './cataloguePagination.js';
 import useBrowserReady from "./useBrowserReady";
 import { familyGuidance } from './familyGuidance.js';
+import {
+  buildPhotoRefinementChips,
+  clearPhotoSearchSession,
+  loadPhotoSearchSession,
+} from './photoSearch.js';
+
+const PhotoSearchModal = lazy(() => import("./PhotoSearchModal"));
 
 export default function Catalogue() {
   const [params, setParams] = useSearchParams();
@@ -26,6 +33,17 @@ export default function Catalogue() {
   const effectiveParams = familyParameters(params, family);
   const [open, setOpen] = useState(false);
   const [list, setList] = useState(false);
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
+  const [photoSession, setPhotoSession] = useState(null);
+  const photoMode = params.get("photoSearch") === "1";
+  useEffect(() => {
+    setPhotoSession(photoMode ? loadPhotoSearchSession() : null);
+  }, [photoMode]);
+  const photoChips = useMemo(
+    () => buildPhotoRefinementChips(photoSession?.analysis, 5),
+    [photoSession],
+  );
+  const showingPhotoResults = photoMode && Boolean(photoSession);
   const { lang } = useI18n();
   const ready = useBrowserReady();
   const { query, category, subcategory, inStock, sort, page, path } = catalogueQuery(effectiveParams);
@@ -165,7 +183,9 @@ export default function Catalogue() {
         <Crumbs title={family ? (lang === 'en' ? family.en : family.fr) : 'Catalogue'} />
         <div className="e-page-lead">
           <h1>
-            {query ? (
+            {showingPhotoResults ? (
+              <Copy fr="Résultats de recherche par photo" en="Photo search results" />
+            ) : query ? (
               lang === "fr" ? (
                 `Résultats pour « ${query} »`
               ) : (
@@ -177,7 +197,9 @@ export default function Catalogue() {
           </h1>
           {family && <p>{lang === 'en' ? family.descriptionEn : family.descriptionFr}</p>}
           <p aria-live="polite">
-            {resource.loading ? (
+            {showingPhotoResults ? (
+              `${photoSession.products.length} ${lang === "fr" ? "référence(s)" : "product(s)"}`
+            ) : resource.loading ? (
               <Copy fr="Recherche en cours…" en="Searching…" />
             ) : resource.error || parseError ? (
               <Copy fr="Résultats indisponibles" en="Results unavailable" />
@@ -186,6 +208,61 @@ export default function Catalogue() {
             )}
           </p>
         </div>
+        {showingPhotoResults && (
+          <section className="e-photo-banner" aria-label={lang === "en" ? "Photo search summary" : "Résumé de la recherche par photo"}>
+            {photoSession.thumbnail && (
+              <img
+                src={photoSession.thumbnail}
+                alt={lang === "en" ? photoSession.analysis?.labelEn || "" : photoSession.analysis?.label || ""}
+                className="e-photo-banner-thumb"
+              />
+            )}
+            <div className="e-photo-banner-body">
+              <strong>
+                {lang === "en"
+                  ? photoSession.analysis?.labelEn || photoSession.analysis?.label || "Photo match"
+                  : photoSession.analysis?.label || "Résultat photo"}
+              </strong>
+              {photoChips.length > 0 && (
+                <div className="e-photo-chips">
+                  {photoChips.map((chip) => (
+                    <Link
+                      key={chip}
+                      className="e-photo-chip"
+                      to={`/catalogue?search=${encodeURIComponent(chip)}`}
+                    >
+                      {chip}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="e-photo-banner-actions">
+              <button
+                type="button"
+                className="e-btn e-secondary"
+                disabled={!ready}
+                onClick={() => setPhotoModalOpen(true)}
+              >
+                <Camera size={16} aria-hidden="true" />
+                <Copy fr="Nouvelle photo" en="New photo" />
+              </button>
+              <button
+                type="button"
+                className="e-btn e-secondary"
+                disabled={!ready}
+                onClick={() => {
+                  clearPhotoSearchSession();
+                  setPhotoSession(null);
+                  setParams({});
+                }}
+              >
+                <X size={16} aria-hidden="true" />
+                <Copy fr="Effacer" en="Clear" />
+              </button>
+            </div>
+          </section>
+        )}
         <nav className="e-chips e-family-links" aria-label={lang === 'en' ? 'Specialist categories' : 'Familles spécialisées'}>
           {seoFamilies.map(item => <Link key={item.slug} to={familyPath(item)} aria-current={item === family ? 'page' : undefined}>{lang === 'en' ? item.en : item.fr}</Link>)}
           {family && <Link to="/catalogue"><Copy fr="Tout le catalogue" en="All products" /></Link>}
@@ -265,6 +342,24 @@ export default function Catalogue() {
               </span>
             ))}
         </div>
+        {showingPhotoResults ? (
+          photoSession.products.length ? (
+            <CatalogueGrid products={photoSession.products} list={list} />
+          ) : (
+            <div className="e-state">
+              <h2>
+                <Copy
+                  fr="Aucun article trouvé pour cette photo"
+                  en="No product matched this photo"
+                />
+              </h2>
+              <button type="button" className="e-btn" disabled={!ready} onClick={() => setPhotoModalOpen(true)}>
+                <Camera size={16} aria-hidden="true" />
+                <Copy fr="Tester une autre photo" en="Try another photo" />
+              </button>
+            </div>
+          )
+        ) : (
         <State {...resource} error={resource.error || parseError}>
           {result.rows.length ? (
             <CatalogueGrid products={result.rows} list={list} />
@@ -285,6 +380,15 @@ export default function Catalogue() {
               <button className="e-btn" disabled={!ready} onClick={() => setParams({})}>
                 <Copy fr="Voir tous les produits" en="View all products" />
               </button>
+              <button
+                type="button"
+                className="e-btn e-secondary"
+                disabled={!ready}
+                onClick={() => setPhotoModalOpen(true)}
+              >
+                <Camera size={16} aria-hidden="true" />
+                <Copy fr="Rechercher par photo" en="Search by photo" />
+              </button>
               {query.trim() && query.trim().length <= 100 && (
                 <Link className="e-btn e-secondary" to="/devis" state={{ requestedReference: query.trim() }}>
                   <Copy fr="Demander cette pièce" en="Request this part" />
@@ -296,7 +400,8 @@ export default function Catalogue() {
             </div>
           )}
         </State>
-        {!resource.error && result.pages > 1 && (
+        )}
+        {!showingPhotoResults && !resource.error && result.pages > 1 && (
           <nav className="e-pagination" aria-label="Pagination">
             {page > 1 ? <Link to={pageLink(page - 1)} rel="prev"><Copy fr="Précédent" en="Previous" /></Link> : <span aria-disabled="true"><Copy fr="Précédent" en="Previous" /></span>}
             <span>
@@ -326,6 +431,18 @@ export default function Catalogue() {
           <Copy fr="Voir les résultats" en="View results" />
         </button>
       </Modal>
+      {photoModalOpen && (
+        <Suspense fallback={null}>
+          <PhotoSearchModal
+            open={photoModalOpen}
+            onClose={() => setPhotoModalOpen(false)}
+            onResults={(session) => {
+              setPhotoSession(session);
+              setParams({ photoSearch: "1" });
+            }}
+          />
+        </Suspense>
+      )}
       <Footer />
     </>
   );

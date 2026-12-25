@@ -68,6 +68,35 @@ export class GeminiClient {
     schema: unknown,
     timeoutMs = 30000,
   ): Promise<any> {
+    return this.requestJson([{ text: prompt }], schema, timeoutMs);
+  }
+
+  async generateJsonFromImage(
+    prompt: string,
+    image: { mimeType: string; dataBase64: string },
+    schema: unknown,
+    timeoutMs = 25000,
+  ): Promise<any> {
+    return this.requestJson(
+      [
+        { text: prompt },
+        {
+          inlineData: {
+            mimeType: image.mimeType,
+            data: image.dataBase64,
+          },
+        },
+      ],
+      schema,
+      timeoutMs,
+    );
+  }
+
+  private async requestJson(
+    parts: unknown[],
+    schema: unknown,
+    timeoutMs: number,
+  ): Promise<any> {
     const key = this.config.get<string>('GEMINI_API_KEY');
     if (!key) {
       throw new ServiceUnavailableException(
@@ -86,7 +115,7 @@ export class GeminiClient {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [{ parts }],
           generationConfig: {
             responseMimeType: 'application/json',
             responseSchema: schema,

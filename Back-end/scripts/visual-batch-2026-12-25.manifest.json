@@ -1,0 +1,611 @@
+{
+  "batch": "visual-batch-2026-12-25",
+  "generatedAt": "2026-12-25T22:50:00+01:00",
+  "replacements": [
+    {
+      "id": "9a2be977-8e41-4c51-9020-35fdbcbdb8fe",
+      "code": "0000737",
+      "nomProduit": "Pile STARGOLD R3 AAA à l’unité",
+      "localWebpFilename": "0000737.webp",
+      "previousImageUrl": null,
+      "category": "missing"
+    },
+    {
+      "id": "b43338f3-b147-46e2-abe6-de71cbb75ad1",
+      "code": "0000738",
+      "nomProduit": "Pile STARGOLD R6 AA à l’unité",
+      "localWebpFilename": "0000738.webp",
+      "previousImageUrl": null,
+      "category": "missing"
+    },
+    {
+      "id": "f3fd7b4d-e2b9-43fa-b26f-b18262b530b5",
+      "code": "215219",
+      "nomProduit": "HAUT PARLEUR ORDINATEUR D7",
+      "localWebpFilename": "215219.webp",
+      "previousImageUrl": null,
+      "category": "missing"
+    },
+    {
+      "id": "a092cc95-6e1b-4097-a38e-f56e29d6c59e",
+      "code": "215345",
+      "nomProduit": "Enceintes pour ordinateur HOTMAI, modèle à confirmer",
+      "localWebpFilename": "215345.webp",
+      "previousImageUrl": null,
+      "category": "missing"
+    },
+    {
+      "id": "6556fc08-edaa-40ff-a503-88316fb292ac",
+      "code": "264014",
+      "nomProduit": "REPARTITEUR HDMI (SPLITER) 4 VOIES 1080P 3D",
+      "localWebpFilename": "264014.webp",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/4ee6d1d6e28df8f9e87778b2b29fc4e98883d31b/Font-end/public/product-images/arrivage-20261124-fs06-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "b33224b5-513f-4249-96fb-be5aebab3635",
+      "code": "0000261",
+      "nomProduit": "PILE 9V  HIWATT BLEUE",
+      "localWebpFilename": "0000261.webp",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/fb275054b0b1765868ea561988d852af829c6840/Font-end/public/product-images/arrivage-20261128-mt01-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "2c297706-9698-466e-b8c3-7b6c138f677e",
+      "code": "0000292",
+      "nomProduit": "TOURNEVIS SAC NOIR JEUX DE 10",
+      "localWebpFilename": "0000292.webp",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/8eb2a32d27834e8c97f7afe5366a92fb7a224431/Font-end/public/product-images/arrivage-20261126-zx05-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "a0ee3ca6-c781-43b2-8d56-b4c329f473ee",
+      "code": "0000282",
+      "nomProduit": "PINCE UNIVERSELLE (VERT BLANCHE)",
+      "localWebpFilename": "0000282.webp",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/4ee6d1d6e28df8f9e87778b2b29fc4e98883d31b/Font-end/public/product-images/arrivage-20261124-fs01-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "fb925ffc-e675-4ca9-9292-ee0d4c9e0061",
+      "code": "0000151",
+      "nomProduit": "TESTEUR ELECTRIQUE EPICA EP 10367",
+      "localWebpFilename": "0000151.webp",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261125-ep01-source.jpg",
+      "category": "raw-source"
+    }
+  ],
+  "pendingReplacements": [
+    {
+      "id": "c5786fd2-044f-48af-ab09-e5cf2c5abaee",
+      "code": "0000211",
+      "nomProduit": "ADAPTATEUR MERKAN (2P+T)",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cf6768ed1d219a1cc7c78b3f1f790223ee8fcd9c/Font-end/public/product-images/arrivage-20261128-ro12-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "68151cd7-a09c-490e-ba0b-752eebe89b47",
+      "code": "0000274",
+      "nomProduit": "PINCES AMPERIMETRIQUE  EPICA EP60552",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261125-ep08-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "23a2c8aa-2078-4a3b-9f1b-b0ef05fe866d",
+      "code": "403011",
+      "nomProduit": "PINCE UNIV  8''",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/419330fc9c95866bb03a95d173337729c04d19e6/Font-end/public/product-images/arrivage-20261126-zx02-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "e3b764da-ac1e-4a60-8630-d6b8ef63b24b",
+      "code": "0000170",
+      "nomProduit": "CUTTER EPICA EP 10076 19MM",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261125-ep03-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "745058f3-7a4b-4577-851a-7320b34388e9",
+      "code": "0000308",
+      "nomProduit": "MULTIMETRE UNIT 33C+",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261128-ro02-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "ce76e9b6-0e11-4eef-a8f6-7993c134c380",
+      "code": "215028",
+      "nomProduit": "CUTTER",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/0fe38f90d91ed4e3882c135dcf3f59e6c3c39b48/Font-end/public/product-images/arrivage-20261126-ch02-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "73072957-825c-43c2-b479-a79d439cff2c",
+      "code": "202001",
+      "nomProduit": "CLE ETOILE EN JEUX PM",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d4d74e588e725eb9ca88106d6ee15c44baaa2d92/Font-end/public/product-images/arrivage-20261128-ro07-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "ae92b01c-ec33-495b-a3c7-9ba1a1dd1afd",
+      "code": "202002",
+      "nomProduit": "CLE ETOILE EN JEUX GM",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d4d74e588e725eb9ca88106d6ee15c44baaa2d92/Font-end/public/product-images/arrivage-20261128-ro09-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "c7544a2a-a417-42ac-80dd-c8a28dac4462",
+      "code": "202004",
+      "nomProduit": "CLE A LAINE EN JEUX PM",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/7ae524628a8d02d355bbff5cdf5d9de31e20f3cb/Font-end/public/product-images/arrivage-20261128-ro08-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "0e7d413d-f4b4-4ebc-a595-4e41a2f698a0",
+      "code": "0000226",
+      "nomProduit": "SCOTCH DOUBLE FACE JAUNE",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/4ee6d1d6e28df8f9e87778b2b29fc4e98883d31b/Font-end/public/product-images/arrivage-20261124-mcp04-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "74d50cc1-bffb-42da-a9bc-bcc13ff2135a",
+      "code": "0000219",
+      "nomProduit": "PRISE YAKI (2P+T)",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261128-ro06-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "f860f1cd-030b-427f-bf01-00d83abd8d2c",
+      "code": "0000069",
+      "nomProduit": "BOUGIE COLLE PM",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/b5aeffe98b3caf34e7e21a4408080508b9d5c54b/Font-end/public/product-images/arrivage-20261124-mcp02-source.jpg",
+      "category": "raw-source"
+    },
+    {
+      "id": "652ded78-21a0-423a-8d0c-6532f3d892d6",
+      "code": "0000731",
+      "nomProduit": "Tournevis à manche à motifs rouges, blancs et bleus",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261126-ch06.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "dd6fd387-e669-4e8b-a26a-150e504b0af6",
+      "code": "0000735",
+      "nomProduit": "Batterie rechargeable à cosses, modèle à identifier",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261128-bc28-02.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "34176cd2-b1c9-44e4-82be-1e7506f0db28",
+      "code": "111016",
+      "nomProduit": "1N4001 – Diode redresseuse axiale, série 1n400x",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790435589/produits/eq95gzd2zyfgtrrcud9r.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "f28d9da2-0568-473b-b04b-08c6f1f8beed",
+      "code": "111019",
+      "nomProduit": "1N4007 – Diode redresseuse axiale, série 1n400x",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790435592/produits/xwi6dznqcbez7qvzviqw.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "8acc236c-d6db-496c-ae95-3e333a2b172d",
+      "code": "111021",
+      "nomProduit": "1N5392 – Diode redresseuse axiale",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790435594/produits/bhi5xnpjmpdywnqswlv0.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "e9f93e4d-cff7-48b9-a710-81c29f509706",
+      "code": "1031106",
+      "nomProduit": "Module amplificateur artisanal à 8 transistors A1943 / C5200, 4 paires",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790438029/produits/enjtfvishxvxfvzma47u.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "cd15e565-b0f2-4730-a389-8ef5b605b517",
+      "code": "1031108",
+      "nomProduit": "Module amplificateur local à 2 transistors 2SA1302 / 2SC3281",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790438079/produits/bjhhllgfuijoveynxytb.webp",
+      "category": "raw-box"
+    }
+  ],
+  "clearSecondarySourceIds": [
+    {
+      "id": "07edff19-4b97-47d9-8277-ef521a2fcf4b",
+      "code": "0000733",
+      "nomProduit": "Convertisseur VGA vers HDMI monobloc avec entrée audio",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261127-fi09-source.jpg"
+    },
+    {
+      "id": "192d6d8b-9d92-4107-af34-74e10e95003e",
+      "code": "0000730",
+      "nomProduit": "Ciseaux universels, poignées bicolores, couleurs assorties",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261126-ch03-source.jpg"
+    },
+    {
+      "id": "4b7fd100-8af3-4022-85a2-34616716a4d7",
+      "code": "0000736",
+      "nomProduit": "Chargeur USB-C, 45 W indiqués sur l’emballage",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261130-bc30-02-source.jpg"
+    },
+    {
+      "id": "514f416d-9700-48cd-9485-1e52e8228918",
+      "code": "0000734",
+      "nomProduit": "Tournevis à manche noir et rouge translucide",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261128-mt02-source.jpg"
+    },
+    {
+      "id": "652ded78-21a0-423a-8d0c-6532f3d892d6",
+      "code": "0000731",
+      "nomProduit": "Tournevis à manche à motifs rouges, blancs et bleus",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261126-ch06-source.jpg"
+    },
+    {
+      "id": "c85751a1-e8a2-4b74-a4d8-bd7985206d64",
+      "code": "0000732",
+      "nomProduit": "Convertisseur VGA vers HDMI à câble VGA et jack audio",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261127-fi08-source.jpg"
+    },
+    {
+      "id": "dd6fd387-e669-4e8b-a26a-150e504b0af6",
+      "code": "0000735",
+      "nomProduit": "Batterie rechargeable à cosses, modèle à identifier",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261128-bc28-02-source.jpg"
+    },
+    {
+      "id": "1bcd6c1f-9a88-40e7-8fd2-221e5d2240a4",
+      "code": "0000728",
+      "nomProduit": "Pile rechargeable Rakieta AA, 2 700 mAh annoncés",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/fb275054b0b1765868ea561988d852af829c6840/Font-end/public/product-images/arrivage-20261125-nr05-source.jpg"
+    },
+    {
+      "id": "5ac35e48-0ea0-4d37-b974-198a9a510ec6",
+      "code": "0000727",
+      "nomProduit": "Ruban adhésif transparent, lot de 6 rouleaux",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/7d90449d4fbdd184fd50c8cdd0438279a9cc90b7/Font-end/public/product-images/arrivage-20261128-bc28-12-source.jpg"
+    },
+    {
+      "id": "0b1965be-306d-4035-a3ad-acb52ee5f2f6",
+      "code": "0000726",
+      "nomProduit": "Ruban adhésif d’emballage transparent ambré, grand format",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/926f7ff7089821a7dbf2f9837294dc13fdc42800/Font-end/public/product-images/arrivage-20261126-zx03-source.jpg?v=926f7ff7"
+    },
+    {
+      "id": "b89fa787-0f03-490e-9c8d-f9830646a985",
+      "code": "0000725",
+      "nomProduit": "Pince universelle ABCY 8 pouces, poignées bleues et rouges",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/9429e7d34768ab6b8c9823ac1b4c3960ca59db0c/Font-end/public/product-images/arrivage-20261126-ch05-source.jpg"
+    },
+    {
+      "id": "124cf44c-562b-4235-ad17-cf6e10ba49b1",
+      "code": "0000724",
+      "nomProduit": "Jeu de 9 clés hexagonales BISSO, format moyen, 1,5 à 10 mm",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/b5aeffe98b3caf34e7e21a4408080508b9d5c54b/Font-end/public/product-images/arrivage-20261128-ro10-source.jpg"
+    },
+    {
+      "id": "3efdb31c-1d05-42ef-b90d-5f452302ee42",
+      "code": "0000723",
+      "nomProduit": "Ruban adhésif rose grand format",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/fd06729f4c339336bd0432a7a931c0ebf57679c1/Font-end/public/product-images/arrivage-20261126-ch07-source.jpg"
+    },
+    {
+      "id": "386b07d1-407f-4d95-8bdf-55faebfea72d",
+      "code": "0000717",
+      "nomProduit": "Casque marqué Sony WH-XB910N · provenance à vérifier",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-bc28-01-source.jpg"
+    },
+    {
+      "id": "4a2d8549-b063-45d6-887c-011697a5ae3a",
+      "code": "0000713",
+      "nomProduit": "Pince à bec long OKFORT, Pliers Series",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-mt03-source.jpg"
+    },
+    {
+      "id": "627d52ff-c6ca-482d-9048-0143439e2d8a",
+      "code": "0000712",
+      "nomProduit": "Adaptateur multiprise blanc avec USB-A et USB-C",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-ro11-source.jpg"
+    },
+    {
+      "id": "6cc92a48-9465-473d-b841-d728cc85403a",
+      "code": "0000710",
+      "nomProduit": "Jeu de 3 pinces orange et noires, blister bleu",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261126-zx04-source.jpg"
+    },
+    {
+      "id": "7bfd492c-a487-4843-94a7-188c712c70fd",
+      "code": "0000711",
+      "nomProduit": "Pince ampèremétrique UNI-T UT200+ · variante à vérifier",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-ro04-source.jpg"
+    },
+    {
+      "id": "80e80333-1322-44f9-9ca1-c847d5b4e9eb",
+      "code": "0000714",
+      "nomProduit": "Pince multifonction à manches noirs et gris, blister rouge",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-mt04-source.jpg"
+    },
+    {
+      "id": "8e0b6f32-c336-43db-b8f6-e34efc854c75",
+      "code": "0000719",
+      "nomProduit": "Kit double microphone sans fil 2,4 GHz",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-bc28-08-source.jpg"
+    },
+    {
+      "id": "a6358057-69fd-4370-91dd-b6771e5ed6d0",
+      "code": "0000720",
+      "nomProduit": "Chargeur Li-ion à deux emplacements · formats à vérifier",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-bc28-09-source.jpg"
+    },
+    {
+      "id": "aeb3d6be-19e6-49f9-b4fc-24b930f60540",
+      "code": "0000721",
+      "nomProduit": "Support de téléphone Desktop à base carrée",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-bc28-11-source.jpg"
+    },
+    {
+      "id": "af8bfb8b-27aa-4248-921e-8a82f83322e0",
+      "code": "0000722",
+      "nomProduit": "Jeu de 6 tournevis plats et cruciformes gris et bleus",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261130-bc30-03-source.jpg"
+    },
+    {
+      "id": "b4efd8c7-0e41-4d86-8482-815e3dca5a26",
+      "code": "0000718",
+      "nomProduit": "Écouteurs sans fil à clip, étui violet",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-bc28-07-source.jpg"
+    },
+    {
+      "id": "b70a3a89-efda-457a-b27d-00a6c618b67d",
+      "code": "0000715",
+      "nomProduit": "Jeu de 3 pinces rouges et noires, blister jaune à bordure rouge",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-mt05-source.jpg"
+    },
+    {
+      "id": "ec80c535-1c1f-4079-bba8-ed48b808c014",
+      "code": "0000709",
+      "nomProduit": "Convertisseur DC-AC Par Par AS-500, 500 W",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261125-pp02-source.jpg"
+    },
+    {
+      "id": "f3e24c54-4370-443b-8cbe-fd431e1a975a",
+      "code": "0000716",
+      "nomProduit": "Colle instantanée en tube, embout rouge",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261128-mt06-source.jpg"
+    },
+    {
+      "id": "58b7ad48-ff9c-4c06-ab83-0491de8e0a34",
+      "code": "0000705",
+      "nomProduit": "Rouleau de câble coaxial STAR HD RG-6/U",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/4ee6d1d6e28df8f9e87778b2b29fc4e98883d31b/Font-end/public/product-images/arrivage-20261126-ch01-source.jpg"
+    },
+    {
+      "id": "7f75786d-ceeb-45eb-b8f6-a42267f9cb2f",
+      "code": "0000704",
+      "nomProduit": "Trousse d’outillage RJ45 avec testeur réseau",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/4ee6d1d6e28df8f9e87778b2b29fc4e98883d31b/Font-end/public/product-images/arrivage-20261125-nr06-source.jpg"
+    },
+    {
+      "id": "b145f33f-0c26-46b0-8e95-ccfd439da2b0",
+      "code": "0000706",
+      "nomProduit": "Jeu de 3 pinces GOODWILL 8 pouces, modèle 30182",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/4ee6d1d6e28df8f9e87778b2b29fc4e98883d31b/Font-end/public/product-images/arrivage-20261126-ch04-source.jpg"
+    },
+    {
+      "id": "c268447e-b9c2-46fd-a0c5-284f52afd84b",
+      "code": "0000708",
+      "nomProduit": "Adaptateur Ethernet Gigabit USB 3.0, modèle sous blister",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/4ee6d1d6e28df8f9e87778b2b29fc4e98883d31b/Font-end/public/product-images/arrivage-20261127-fi12-source.jpg"
+    },
+    {
+      "id": "e684ae8b-2ee2-42b4-bb0e-f6676ae24bd5",
+      "code": "0000707",
+      "nomProduit": "Adaptateur réseau USB vers Ethernet RJ45, boîte blanche et bleue",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/4ee6d1d6e28df8f9e87778b2b29fc4e98883d31b/Font-end/public/product-images/arrivage-20261127-fi10-source.jpg"
+    },
+    {
+      "id": "0d19e5b1-fac7-4a66-ae97-8192c2a10d73",
+      "code": "0000702",
+      "nomProduit": "Montre connectée GUS-06 Series 11",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/eba9a8e692e77aaea2617494bddc6e117b9c715f/Font-end/public/product-images/arrivage-20261128-bc28-13-source.jpg"
+    },
+    {
+      "id": "211351f7-2643-40df-b0ad-f07a33f3397c",
+      "code": "0000703",
+      "nomProduit": "Multimètre numérique VICKY VC9804A+",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/eba9a8e692e77aaea2617494bddc6e117b9c715f/Font-end/public/product-images/arrivage-20261128-ro03-source.jpg"
+    },
+    {
+      "id": "259256c5-32d6-41b4-955e-eecfa383fa73",
+      "code": "0000700",
+      "nomProduit": "Écouteurs sans fil B55 avec boîtier à afficheur",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/eba9a8e692e77aaea2617494bddc6e117b9c715f/Font-end/public/product-images/arrivage-20261128-bc28-06-source.jpg"
+    },
+    {
+      "id": "313a8698-df7c-42b0-91a7-ea675def3386",
+      "code": "0000699",
+      "nomProduit": "Écouteurs ouverts ANCOSUN Clip HT27",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/eba9a8e692e77aaea2617494bddc6e117b9c715f/Font-end/public/product-images/arrivage-20261128-bc28-05-source.jpg"
+    },
+    {
+      "id": "6a9dcd9e-7fd2-4eae-9d66-e57e8a968c02",
+      "code": "0000701",
+      "nomProduit": "Support téléphone pliable Alloy à base ronde",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/eba9a8e692e77aaea2617494bddc6e117b9c715f/Font-end/public/product-images/arrivage-20261128-bc28-10-source.jpg"
+    },
+    {
+      "id": "73596731-ddee-4cad-a0d5-148cb4e09b7f",
+      "code": "0000698",
+      "nomProduit": "Écouteurs sans fil tour de cou KL50",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/eba9a8e692e77aaea2617494bddc6e117b9c715f/Font-end/public/product-images/arrivage-20261128-bc28-04-source.jpg"
+    },
+    {
+      "id": "f8e9bd8a-6375-4f3f-adbb-b1802f2dc5e0",
+      "code": "0000697",
+      "nomProduit": "Support pliable argenté pour ordinateur portable",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/eba9a8e692e77aaea2617494bddc6e117b9c715f/Font-end/public/product-images/arrivage-20261128-bc28-03-source.jpg"
+    },
+    {
+      "id": "3b5c58f9-38e2-4ac1-9503-6269960b3557",
+      "code": "0000695",
+      "nomProduit": "Multimètre numérique DT33 Series",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261128-ro01-source.jpg"
+    },
+    {
+      "id": "44de3f18-f8b7-4804-ab87-c411f8bf51dc",
+      "code": "0000696",
+      "nomProduit": "Enrouleur SINAR à 4 prises, réf. 1734/5",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261128-ro05-source.jpg"
+    },
+    {
+      "id": "a1a08aaf-20a0-4157-9ca0-fd68bc98d6c8",
+      "code": "0000694",
+      "nomProduit": "Hub 7-en-1 à double connectique USB-A / USB-C",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261127-fi13-source.jpg"
+    },
+    {
+      "id": "b506be22-88e6-4973-8c93-ff534364eafe",
+      "code": "0000692",
+      "nomProduit": "Convertisseur vidéo USB-A vers HDMI",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261127-fi07-source.jpg"
+    },
+    {
+      "id": "f94f9d2b-94da-44b6-8411-38f9058e5736",
+      "code": "0000691",
+      "nomProduit": "Convertisseur Smart Inverter Par Par 300 W à deux ports USB",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261125-pp05-source.jpg"
+    },
+    {
+      "id": "ff0045d1-d922-4d74-a6b0-be2adb284f02",
+      "code": "0000693",
+      "nomProduit": "Hub USB 3.0 à 7 ports avec interrupteurs",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261127-fi11-source.jpg"
+    },
+    {
+      "id": "067c0795-6747-4889-b277-fea26d03b4fa",
+      "code": "0000685",
+      "nomProduit": "Hub USB-C vers HDMI 4-en-1",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/8e89cb4b2c9801aabded5a23406e862acf85c83c/Font-end/public/product-images/arrivage-20261127-fi01-source.jpg"
+    },
+    {
+      "id": "1ec40ab6-6ce7-4383-ab1b-9ea4ed0f72a1",
+      "code": "0000687",
+      "nomProduit": "Adaptateur USB-C vers HDMI 3-en-1",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/8e89cb4b2c9801aabded5a23406e862acf85c83c/Font-end/public/product-images/arrivage-20261127-fi03-source.jpg"
+    },
+    {
+      "id": "9dad7d44-8b9b-4a6c-9212-c8bd732ad176",
+      "code": "0000686",
+      "nomProduit": "Hub USB-C vers HDMI 5-en-1",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/8e89cb4b2c9801aabded5a23406e862acf85c83c/Font-end/public/product-images/arrivage-20261127-fi02-source.jpg"
+    },
+    {
+      "id": "aff371a1-e08a-4520-9ad8-3924e8dbc9bc",
+      "code": "0000689",
+      "nomProduit": "Hub USB-C 8-en-1 avec réseau RJ45",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/8e89cb4b2c9801aabded5a23406e862acf85c83c/Font-end/public/product-images/arrivage-20261127-fi05-source.jpg"
+    },
+    {
+      "id": "ba46129c-4bdc-4886-b084-9edaa2c8a23c",
+      "code": "0000688",
+      "nomProduit": "Hub USB-C vers HDMI 7-en-1",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/8e89cb4b2c9801aabded5a23406e862acf85c83c/Font-end/public/product-images/arrivage-20261127-fi04-source.jpg"
+    },
+    {
+      "id": "f1a946b4-3d85-4432-9fca-eb639c7de09d",
+      "code": "0000690",
+      "nomProduit": "Station d’accueil USB-C 11-en-1",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/8e89cb4b2c9801aabded5a23406e862acf85c83c/Font-end/public/product-images/arrivage-20261127-fi06-source.jpg"
+    },
+    {
+      "id": "6cf9d475-2027-4838-bc2c-0d3a7aef0d8a",
+      "code": "0000684",
+      "nomProduit": "Chargeur de batterie 6 A Par Par JJ01-6A",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/4077d6ffd29000b711358a095749d5fcf2b96e5c/Font-end/public/product-images/arrivage-20261125-parpar-jj01-6a-source.jpg"
+    },
+    {
+      "id": "4ba55701-6dee-438a-98b3-f515530001b9",
+      "code": "0000682",
+      "nomProduit": "Convertisseur DC-AC USB Par Par 220 W",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d63f693d34de689acf6ed9bca9f7ebec2e47c107/Font-end/public/product-images/arrivage-20261125-parpar-220w-source.jpg"
+    },
+    {
+      "id": "9d740caa-5f32-4b6a-980f-5bd74c3e6b99",
+      "code": "0000683",
+      "nomProduit": "Convertisseur Smart Inverter Par Par 200 W à deux ports USB",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d63f693d34de689acf6ed9bca9f7ebec2e47c107/Font-end/public/product-images/arrivage-20261125-parpar-200w-source.jpg"
+    },
+    {
+      "id": "b6d4dcb8-b62a-4acd-bb28-2bbc8036b234",
+      "code": "0000681",
+      "nomProduit": "Pince à sertir RJ45 EPICA STAR EP-50241",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/21cf3e4c43cd7bc4bd429b4935281c4b8d43f4e0/Font-end/public/product-images/arrivage-20261125-ep-50241-source.jpg"
+    },
+    {
+      "id": "2db4635e-bc7f-4115-b299-a5146b1b2567",
+      "code": "0000680",
+      "nomProduit": "Trépied télescopique pour smartphone Q185",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/21cf3e4c43cd7bc4bd429b4935281c4b8d43f4e0/Font-end/public/product-images/arrivage-20261125-q185-source.jpg"
+    },
+    {
+      "id": "148263ae-c7aa-4803-9510-8ef5249997c7",
+      "code": "237117",
+      "nomProduit": "Câble HDMI noir 3 m",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee213ef2285344c85f09dd68ae2594a7782567df/Font-end/public/product-images/arrivage-20261124-hdmi-noir-3m-source.jpg"
+    },
+    {
+      "id": "aa7e5cb2-e4fc-46d6-8e36-93ce7e0426db",
+      "code": "215344",
+      "nomProduit": "Ruban adhésif nano transparent, grand modèle",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/704e988dc61d230597750683d51dbcca90e9b01a/Font-end/public/product-images/arrivage-20261124-mcp05-source.jpg"
+    },
+    {
+      "id": "e98f928b-6570-423a-afe0-9686629293c7",
+      "code": "000478",
+      "nomProduit": "Jeu de 3 pinces Rowton RT-8002",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261125-ep04-source.jpg"
+    },
+    {
+      "id": "28f52f4c-b649-493b-9650-6f97ecc14e8b",
+      "code": "0000465",
+      "nomProduit": "BATTERIE RECH. 3,7V FIL 4EN1",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261125-nr03-source.jpg"
+    },
+    {
+      "id": "44417901-165c-4052-9553-4b6ef987e0f6",
+      "code": "0000462",
+      "nomProduit": "BATTERIE RECH. 3,7V FIL 1EN1",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261125-nr04-source.jpg"
+    },
+    {
+      "id": "783495ba-c002-495f-a6ae-0c79ad56f590",
+      "code": "0000463",
+      "nomProduit": "BATTERIE RECH. 3,7V FIL 2EN1",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d800396da37848424fbb87a9bbf51b72144035cc/Font-end/public/product-images/arrivage-20261125-nr02-source.jpg"
+    },
+    {
+      "id": "8797d8ea-a758-4932-aa2b-40c1eeb6111f",
+      "code": "0000286",
+      "nomProduit": "PINCE ROWTON RT-8007 EN JEUX",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261125-ep05-source.jpg"
+    },
+    {
+      "id": "01c4196c-5e44-47bf-8061-cdc06ef6ae9b",
+      "code": "0000162",
+      "nomProduit": "MULTIMETRE EPICA EP-60551",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261125-ep07-source.jpg"
+    },
+    {
+      "id": "ba45bbad-b98e-4b9e-b7c4-4a0a7d9eb81f",
+      "code": "237057",
+      "nomProduit": "CORDON HDMI M/ HDMI M 5M",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/7b2fa12fac0379de6b0703ef5db1acd3c7470e79/Font-end/public/product-images/arrivage-20261130-bc30-01-source.jpg"
+    },
+    {
+      "id": "775ecd46-e394-46da-af16-6831744010da",
+      "code": "0000009",
+      "nomProduit": "ALIMENTATION STABILISEE 12V 10A",
+      "previousImageUrl2": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/8eb2a32d27834e8c97f7afe5366a92fb7a224431/Font-end/public/product-images/arrivage-20261125-nr07-source.jpg"
+    }
+  ]
+}
