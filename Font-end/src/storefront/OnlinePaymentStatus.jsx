@@ -41,7 +41,7 @@ export default function OnlinePaymentStatus({
   onReset,
 }) {
   const { lang } = useI18n();
-  const tr = (fr, en) => (lang === "en" ? en : fr);
+  const tr = useCallback((fr, en) => (lang === "en" ? en : fr), [lang]);
   const [status, setStatus] = useState(initialStatus || session?.status || null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -106,7 +106,7 @@ export default function OnlinePaymentStatus({
         if (!silent) setBusy(false);
       }
     },
-    [applyStatus, isAuthenticated, session?.actionKey, session?.requestId, token, lang],
+    [applyStatus, isAuthenticated, session?.actionKey, session?.requestId, token, tr],
   );
 
   useEffect(() => {
