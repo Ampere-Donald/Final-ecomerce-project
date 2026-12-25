@@ -57,4 +57,66 @@ describe('GeminiClient bounded requests', () => {
       suggestions: [],
     });
   });
+  it('envoie inlineData pour generateJsonFromImage et parse le JSON retourné', async () => {
+    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [{ text: '{"label":"Multimètre","markings":["UT33C+"]}' }],
+            },
+          },
+        ],
+      }),
+    } as Response);
+
+    const res = await client().generateJsonFromImage(
+      'Identifie cet article',
+      { mimeType: 'image/jpeg', dataBase64: 'YWJj' },
+      { type: 'OBJECT' },
+    );
+    expect(res).toEqual({ label: 'Multimètre', markings: ['UT33C+'] });
+    const body = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
+    expect(body.contents[0].parts).toEqual([
+      { text: 'Identifie cet article' },
+      { inlineData: { mimeType: 'image/jpeg', data: 'YWJj' } },
+    ]);
+  });
+  it('signale un quota atteint (429) sur generateJsonFromImage', async () => {
+    jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue({ ok: false, status: 429 } as Response);
+    await expect(
+      client().generateJsonFromImage(
+        'test',
+        { mimeType: 'image/jpeg', dataBase64: 'YWJj' },
+        {},
+      ),
+    ).rejects.toThrow('Quota IA atteint.');
+  });
+  it('interrompt generateJsonFromImage en cas de timeout', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(global, 'fetch').mockImplementation(
+      (_url, options) =>
+        new Promise((_resolve, reject) => {
+          options?.signal?.addEventListener('abort', () =>
+            reject(new Error('aborted')),
+          );
+        }),
+    );
+    const pending = client().generateJsonFromImage(
+      'test',
+      { mimeType: 'image/jpeg', dataBase64: 'YWJj' },
+      {},
+      500,
+    );
+    const assertion = expect(pending).rejects.toThrow(
+      'Service IA momentanement injoignable.',
+    );
+    await jest.advanceTimersByTimeAsync(500);
+    await assertion;
+    expect(jest.getTimerCount()).toBe(0);
+  });
 });

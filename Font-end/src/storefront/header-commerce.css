@@ -109,6 +109,28 @@
 .e-header .e-search button {
   background: #096ce5;
 }
+.e-header .e-search .e-search-photo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 10px;
+  background: transparent;
+  color: #405c70;
+  border-left: 1px solid #e1e9f0;
+  flex-shrink: 0;
+}
+.e-header .e-search .e-search-photo-btn svg {
+  display: block;
+}
+.e-header .e-search .e-search-photo-btn:hover {
+  background: #edf4fc;
+  color: #096ce5;
+}
+.e-header .e-search .e-search-photo-btn:focus-visible {
+  outline: 2px solid #2877cb;
+  outline-offset: -2px;
+}
 .e-header .e-search:focus-within {
   outline: 2px solid #2877cb;
   outline-offset: 2px;

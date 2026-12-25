@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, Camera, Search } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import apiClient from "../utils/apiClient";
 import { resolveImageUrl } from "../utils/mapProduct";
 import { adaptProduct, resultPage } from "./productData";
 import { Copy, Photo, Price, Stock } from "./Elements";
 import { highlightParts, suggestionPath } from "./catalogueNavigation";
+
+const PhotoSearchModal = lazy(() => import("./PhotoSearchModal"));
 
 function Highlight({ text, query }) {
   return highlightParts(text, query).map((part, i) =>
@@ -18,6 +20,7 @@ export default function HeaderSearch({ initial = "", preserveInitialValue = fals
   const [value, setValue] = useState(() => preserveInitialValue && typeof document !== 'undefined'
     ? document.getElementById('header-product-search')?.value || initial : initial);
   const [open, setOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [selected, setSelected] = useState(-1);
   const [result, setResult] = useState({ query: "", rows: [], error: false });
   const root = useRef(null);
@@ -171,6 +174,21 @@ export default function HeaderSearch({ initial = "", preserveInitialValue = fals
             "A product, a reference, a project…",
           )}
         />
+        <button
+          type="button"
+          className="e-search-photo-btn"
+          aria-label={tr(
+            "Rechercher un article par photo",
+            "Search product by photo",
+          )}
+          title={tr("Rechercher par photo", "Search by photo")}
+          onClick={() => {
+            setOpen(false);
+            setPhotoOpen(true);
+          }}
+        >
+          <Camera size={19} aria-hidden="true" />
+        </button>
         <button aria-label={tr("Rechercher", "Search")}>
           <span>
             <Copy fr="Rechercher" en="Search" />
@@ -178,6 +196,14 @@ export default function HeaderSearch({ initial = "", preserveInitialValue = fals
           <ArrowRight size={20} />
         </button>
       </form>
+      {photoOpen && (
+        <Suspense fallback={null}>
+          <PhotoSearchModal
+            open={photoOpen}
+            onClose={() => setPhotoOpen(false)}
+          />
+        </Suspense>
+      )}
       {visible && (
         <div className="e-search-panel">
           <p className="e-search-feedback" role="status" aria-live="polite">
