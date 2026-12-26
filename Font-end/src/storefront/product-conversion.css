@@ -1,0 +1,53 @@
+/* Chantier 1 — Conversion-first product page layout */
+.e-product-info .e-product-price{margin:14px 0 8px}
+.e-product-info .e-description{margin:14px 0}
+.e-product-info .e-catalogue-subfamilies{margin:8px 0 12px;padding-top:8px}
+.e-purchase-stack{display:flex;flex-direction:column;gap:10px;margin:14px 0 16px}
+.e-purchase-stack .e-purchase{margin:0;gap:10px}
+.e-btn-whatsapp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:11px 16px;border-radius:6px;border:1px solid #15803d;background:#15803d;color:#fff;font-size:14px;font-weight:650;line-height:1.25;text-decoration:none;cursor:pointer;width:100%}
+.e-btn-whatsapp:hover{background:#166534;border-color:#166534;color:#fff}
+.e-btn-whatsapp:focus-visible{outline:3px solid #86efac;outline-offset:2px}
+.e-product-secondary-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 4px}
+.e-product-secondary-actions .e-help-product{margin:0;width:auto;flex:1 1 200px}
+
+/* Delivery & pickup estimator */
+.e-delivery-estimator{margin:14px 0 16px;padding:14px;background:#f8fbfe;border:1px solid #dce5ed;border-radius:10px;display:flex;flex-direction:column;gap:12px}
+.e-delivery-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#eaf1f8;padding:4px;border-radius:8px}
+.e-delivery-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:#34536b;font-size:13px;font-weight:600;cursor:pointer;line-height:1.2}
+.e-delivery-tabs button.is-active{background:#fff;color:#096ce5;box-shadow:0 1px 4px #14243b14}
+.e-delivery-tabs button:focus-visible{outline:3px solid #86b9ef;outline-offset:2px}
+.e-delivery-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.e-delivery-field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#34536b}
+.e-delivery-field select{min-height:44px;padding:8px 10px;border:1px solid #cbd7e2;border-radius:6px;background:#fff;color:#14243b;font-size:14px;width:100%}
+.e-delivery-field select:focus-visible{outline:3px solid #86b9ef;outline-offset:1px}
+.e-delivery-result{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;background:#fff;border:1px solid #e2eaf2;font-size:13px;line-height:1.45;color:#14243b}
+.e-delivery-result.is-free{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.e-delivery-result.is-exact{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}
+.e-delivery-result>svg{flex:none;margin-top:2px}
+.e-delivery-result strong{display:block;font-size:13.5px}
+.e-delivery-result p{margin:2px 0 0;font-size:12.5px;color:#475569}
+.e-delivery-result.is-free p{color:#047857}
+.e-delivery-tip{margin-top:6px!important;font-size:12px!important;color:#096ce5!important;font-weight:550}
+.e-delivery-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding-top:8px;border-top:1px solid #e3ebf3}
+.e-payment-badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12px;color:#4b6275}
+.e-payment-badges>span{display:inline-flex;align-items:center;gap:4px}
+.e-payment-badges>a{color:#096ce5;text-decoration:underline;text-underline-offset:2px;min-height:36px;display:inline-flex;align-items:center}
+.e-delivery-confirm-wa{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:6px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:12.5px;font-weight:650;text-decoration:none}
+.e-delivery-confirm-wa:hover{background:#dcfce7}
+
+/* Mobile sticky action bar with quick WhatsApp button */
+.e-buy-fixed-wa{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:6px;background:#15803d;color:#fff;border:1px solid #15803d}
+.e-buy-fixed-wa:hover{background:#166534;color:#fff}
+.e-buy-fixed-wa:focus-visible{outline:3px solid #86efac;outline-offset:2px}
+
+.e-cross-sell-section{border-top:1px solid #e2eaf0}
+
+@media(max-width:760px){
+ .e-delivery-tabs button{font-size:12px;padding:8px 6px}
+ .e-buy-fixed{gap:8px}
+ .e-buy-fixed .e-price{max-width:34%;font-size:17px}
+ .e-buy-fixed .e-btn{flex:1;max-width:none;min-height:44px;font-size:12px;padding:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .e-btn-whatsapp,.e-delivery-tabs button,.e-delivery-confirm-wa{transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+}
