@@ -1,12 +1,13 @@
 /* Chantier 1 — Boutique homepage sections & enriched footer */
 
 /* Compact action-oriented hero + Photo search button */
-.e-home .e-commerce-hero{min-height:330px}
-.e-home .e-hero-copy{padding-top:20px;padding-bottom:20px}
+.e-home{overflow-x:clip}
+.e-home .e-commerce-hero{min-height:320px}
+.e-home .e-hero-copy{padding-top:18px;padding-bottom:18px}
 .e-home .e-commerce-hero h1{font-size:clamp(32px,3vw,46px);margin-bottom:11px}
-.e-home .e-hero-description{font-size:15px;margin-bottom:15px}
-.e-home .e-hero-actions{gap:10px}
-.e-home .e-hero-actions .e-btn{gap:10px;padding:10px 16px;font-size:13.5px}
+.e-home .e-hero-description{font-size:15px;margin-bottom:14px}
+.e-home .e-hero-actions{gap:8px;align-items:center}
+.e-home .e-hero-actions .e-btn{gap:7px;padding:9px 13px;font-size:13px;min-height:44px}
 .e-home .e-hero-actions .e-hero-photo-btn{background:#0f172a;border-color:#0f172a;color:#fff}
 .e-home .e-hero-actions .e-hero-photo-btn:hover{background:#1e293b;border-color:#1e293b}
 .e-home .e-hero-actions .e-hero-photo-btn:focus-visible{outline:3px solid #86b9ef;outline-offset:2px}
@@ -23,9 +24,10 @@
 
 /* Top Brands strip */
 .e-brands-section{padding:20px 0 16px}
-.e-brands-section .e-section-head{margin-bottom:12px}
+.e-brands-section .e-section-head{margin-bottom:12px;gap:12px;align-items:flex-end}
 .e-brands-section .e-section-head h2{font-size:23px;margin:0 0 4px}
 .e-brands-section .e-section-head p{font-size:13px;margin:0;color:#526a7e}
+.e-brands-section .e-section-head>a{flex-shrink:0;white-space:nowrap}
 .e-brands-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
 .e-brand-tile{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:64px;padding:10px 8px;border:1px solid #dce5ed;border-radius:9px;background:#fff;text-decoration:none;gap:3px}
 .e-brand-tile strong{font-size:14px;font-weight:800;letter-spacing:.03em;color:#14243b}
@@ -62,6 +64,7 @@
  .e-home .e-visual-families-grid .e-visual-family strong{font-size:12px}
  .e-home .e-visual-families-grid .e-visual-family small{display:none}
  .e-home .e-visual-families-grid .e-visual-family>svg{display:none}
+ .e-brands-section .e-section-head{flex-direction:column;align-items:flex-start;gap:6px}
  .e-brands-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .e-packs-grid{grid-template-columns:1fr}
 }

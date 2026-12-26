@@ -79,7 +79,7 @@ export default function Home() {
         <nav className="e-visual-families-grid" aria-label={lang === "fr" ? "Catégories principales" : "Main categories"}>
           {VISUAL_FAMILIES.map(([fr, en, image, href, detailFr, detailEn]) => (
             <Link className="e-visual-family" key={href} to={href}>
-              <img src={image} alt="" width="52" height="52" loading="lazy" decoding="async" />
+              <img src={image} alt="" width="52" height="52" loading="eager" decoding="async" />
               <span><strong><Copy fr={fr} en={en} /></strong><small><Copy fr={detailFr} en={detailEn} /></small></span>
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
