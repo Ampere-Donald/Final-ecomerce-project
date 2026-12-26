@@ -1,10 +1,10 @@
 import ProductKnowledge, { EssentialSpecifications } from './ProductKnowledge';
 import { readProductContent, essentialSpecifications } from './productContent';
 import EquivalenceEntry from "./EquivalenceEntry";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import PageMeta from "./PageMeta";
-import { ShoppingCart, ZoomIn, FileText } from "lucide-react";
+import { ShoppingCart, ZoomIn, FileText, MessageCircle } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import { useCart } from "../context/CartContext";
 import { resolveImageUrl } from "../utils/mapProduct";
@@ -21,7 +21,7 @@ import {
 } from "./Elements";
 import Footer from "./Footer";
 import ProductAdvice from "./ProductAdvice";
-import { ReceptionSummary } from "./ReceptionChoice";
+import ProductDeliveryEstimator from "./ProductDeliveryEstimator";
 import ComparisonAction, { ComparisonLink } from "./ComparisonAction";
 import OfferDetails from "./OfferDetails";
 import ProductCarousel from "./ProductCarousel";
@@ -30,16 +30,81 @@ import ProductReviews from "./ProductReviews";
 import TechnicalSource from "./TechnicalSource";
 import ProductEditorial from './ProductEditorial.jsx';
 import { isWebsiteHomepage } from './productEditorial.js';
+import { recordObservation } from "./journey.js";
 import { useJourneyObservation } from "./useJourney.js";
 import { productSchemaJSON } from './productSchema.js';
 import { productPreviewDescription, productPreviewImage } from './productPreview.js';
 import { seoFamilies, familyPath } from './seoFamilies.js';
+import { publicCollectionGet } from "./publicCollectionCache";
+import {
+  crossSellQueryPaths,
+  estimateDeliverySummary,
+  whatsappOrderHref,
+} from "./boutiqueConversion.js";
+import "./product-conversion.css";
 const ProductViewer = lazy(() => import("./ProductViewer"));
+
+function CrossSellShelf({ product }) {
+  const { lang } = useI18n();
+  const [rows, setRows] = useState([]);
+  useEffect(() => {
+    let active = true;
+    publicCollectionGet("/categories")
+      .then(async (categories) => {
+        const paths = crossSellQueryPaths(product, Array.isArray(categories) ? categories : []);
+        if (!paths.length) return;
+        const responses = await Promise.all(paths.map(publicCollectionGet));
+        const seen = new Set([product.id]);
+        const merged = [];
+        for (const res of responses) {
+          const list = Array.isArray(res) ? res : res?.data || [];
+          for (const raw of list) {
+            if (!raw?.id || seen.has(raw.id) || raw.estActif === false) continue;
+            seen.add(raw.id);
+            merged.push(adaptProduct(raw, resolveImageUrl));
+          }
+        }
+        if (active) setRows(merged.slice(0, 8));
+      })
+      .catch(() => {
+        if (active) setRows([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product]);
+  if (!rows.length) return null;
+  return (
+    <section className="e-section e-cross-sell-section">
+      <h2>
+        <Copy fr="Complétez votre panier" en="Complete your cart" />
+      </h2>
+      <p>
+        <Copy
+          fr="Accessoires et essentiels complémentaires en stock pour amortir votre retrait ou votre livraison moto."
+          en="Complementary in-stock essentials to make the most of your pickup or moto delivery."
+        />
+      </p>
+      <ProductCarousel
+        products={rows}
+        label={lang === "fr" ? "Complétez votre panier" : "Complete your cart"}
+        compare={false}
+      />
+    </section>
+  );
+}
 
 function Detail({ product }) {
   const [quantity, setQuantity] = useState(1),
     [active, setActive] = useState(0),
-    [zoom, setZoom] = useState(false);
+    [zoom, setZoom] = useState(false),
+    [deliverySelection, setDeliverySelection] = useState({
+      mode: "DELIVERY",
+      city: "Douala",
+      quartier: "Akwa",
+      zoneId: "",
+      stopId: "",
+    });
   const { addToCart } = useCart();
   const { lang } = useI18n();
   useJourneyObservation("FICHE_OUVERTE", Boolean(product.id), product.id, lang);
@@ -62,6 +127,14 @@ function Detail({ product }) {
   const essentials = essentialSpecifications(product,lang);
   const chosen = { ...product, image: product.images[active] || product.image };
   const family = seoFamilies.find(f => f.category === product.categoryId && f.subcategory === product.subcategoryId);
+  const deliverySummary = estimateDeliverySummary({
+    ...deliverySelection,
+    unitPrice: product.retailPrice || 0,
+    quantity,
+    lang,
+  });
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://newoteg.com";
+  const waHref = whatsappOrderHref(product, quantity, lang, origin, deliverySummary.whatsappNote);
   const purchase = (
     <>
       {buy ? (
@@ -146,13 +219,102 @@ function Detail({ product }) {
                 ? `${lang === "fr" ? "Référence" : "Reference"} : ${product.reference}`
                 : product.brand || product.categoryName}
             </p>
-            {(content?.summary || product.description) && (
-              <p className="e-description">{content?.summary || product.description}</p>
-            )}
             {product.categoryId && <nav className="e-catalogue-subfamilies" aria-label={lang === "fr" ? "Classement du produit" : "Product categories"}>
               <Link to={`/catalogue?category=${encodeURIComponent(product.categoryId)}`}>{product.categoryName}</Link>
               {product.subcategoryId && <Link to={family ? familyPath(family) : `/catalogue?category=${encodeURIComponent(product.categoryId)}&sub=${encodeURIComponent(product.subcategoryId)}`}>{product.subcategoryName}</Link>}
             </nav>}
+            <div className="e-product-price">
+              <Price value={product.retailPrice} />
+              <span>
+                <Copy fr="Prix unitaire" en="Unit price" />
+              </span>
+            </div>
+            <OfferDetails product={product} />
+            {product.wholesalePrice > 0 && (
+              <p className="e-note e-volume-note">
+                <Copy fr="Tarif gros" en="Wholesale price" /> :{" "}
+                {formatFCFA(product.wholesalePrice)}
+                {product.wholesaleMinimum
+                  ? ` · ${lang === "fr" ? "Dès" : "From"} ${product.wholesaleMinimum} ${lang === "fr" ? "unités" : "units"}`
+                  : null}
+                .{" "}
+                <Copy
+                  fr="Faites confirmer les conditions auprès de la boutique avant l’achat. Le panier utilise le prix unitaire affiché."
+                  en="Confirm volume terms with the shop before purchasing. The cart uses the displayed unit price."
+                />
+              </p>
+            )}
+            <div className="e-purchase-stack">
+              <div className="e-purchase">
+                <div className="e-quantity">
+                  <button
+                    disabled={!buy || quantity <= 1}
+                    aria-label={
+                      lang === "fr" ? "Diminuer la quantité" : "Decrease quantity"
+                    }
+                    onClick={() => setQuantity((n) => Math.max(1, n - 1))}
+                  >
+                    −
+                  </button>
+                  <output>{quantity}</output>
+                  <button
+                    disabled={!buy || quantity >= product.stock}
+                    aria-label={
+                      lang === "fr"
+                        ? "Augmenter la quantité"
+                        : "Increase quantity"
+                    }
+                    onClick={() =>
+                      setQuantity((n) => Math.min(product.stock, n + 1))
+                    }
+                  >
+                    +
+                  </button>
+                </div>
+                {purchase}
+              </div>
+              <a
+                className="e-btn-whatsapp"
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => recordObservation("WHATSAPP_OUVERT", lang)}
+              >
+                <MessageCircle size={19} aria-hidden="true" />
+                <Copy fr="Commander sur WhatsApp" en="Order on WhatsApp" />
+              </a>
+            </div>
+            <ProductDeliveryEstimator
+              selection={deliverySelection}
+              onChange={setDeliverySelection}
+              unitPrice={product.retailPrice || 0}
+              quantity={quantity}
+              whatsappHref={waHref}
+              onWhatsappClick={() => recordObservation("WHATSAPP_OUVERT", lang)}
+            />
+            <div className="e-product-secondary-actions">
+              <ProductAdvice product={product} quantity={quantity} />
+            </div>
+            <div className="e-product-comparison">
+              <ComparisonAction product={product} />
+              <ComparisonLink />
+            </div>
+            {product.urlDatasheet && (
+              <a
+                className="e-datasheet"
+                href={product.urlDatasheet}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <FileText size={20} />
+                {isWebsiteHomepage(product.urlDatasheet)
+                  ? <Copy fr="Consulter le site indiqué" en="Open listed website" />
+                  : <Copy fr="Voir la fiche technique" en="View datasheet" />}
+              </a>
+            )}
+            {(content?.summary || product.description) && (
+              <p className="e-description">{content?.summary || product.description}</p>
+            )}
             {content ? <EssentialSpecifications rows={essentials}/> : <section className="e-specs">
               <h2>
                 <Copy fr="Les repères essentiels" en="Key specifications" />
@@ -181,78 +343,11 @@ function Detail({ product }) {
               </dl>
             </section>
             }
-            <div className="e-product-price">
-              <Price value={product.retailPrice} />
-              <span>
-                <Copy fr="Prix unitaire" en="Unit price" />
-              </span>
-            </div>
-            <OfferDetails product={product} />
-            {product.wholesalePrice > 0 && (
-              <p className="e-note e-volume-note">
-                <Copy fr="Tarif gros" en="Wholesale price" /> :{" "}
-                {formatFCFA(product.wholesalePrice)}
-                {product.wholesaleMinimum
-                  ? ` · ${lang === "fr" ? "Dès" : "From"} ${product.wholesaleMinimum} ${lang === "fr" ? "unités" : "units"}`
-                  : null}
-                .{" "}
-                <Copy
-                  fr="Faites confirmer les conditions auprès de la boutique avant l’achat. Le panier utilise le prix unitaire affiché."
-                  en="Confirm volume terms with the shop before purchasing. The cart uses the displayed unit price."
-                />
-              </p>
-            )}
-            <div className="e-purchase">
-              <div className="e-quantity">
-                <button
-                  disabled={!buy || quantity <= 1}
-                  aria-label={
-                    lang === "fr" ? "Diminuer la quantité" : "Decrease quantity"
-                  }
-                  onClick={() => setQuantity((n) => Math.max(1, n - 1))}
-                >
-                  −
-                </button>
-                <output>{quantity}</output>
-                <button
-                  disabled={!buy || quantity >= product.stock}
-                  aria-label={
-                    lang === "fr"
-                      ? "Augmenter la quantité"
-                      : "Increase quantity"
-                  }
-                  onClick={() =>
-                    setQuantity((n) => Math.min(product.stock, n + 1))
-                  }
-                >
-                  +
-                </button>
-              </div>
-              {purchase}
-            </div>
-            <ReceptionSummary />
-            <ProductAdvice product={product} quantity={quantity} />
-            <div className="e-product-comparison">
-              <ComparisonAction product={product} />
-              <ComparisonLink />
-            </div>
-            {product.urlDatasheet && (
-              <a
-                className="e-datasheet"
-                href={product.urlDatasheet}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <FileText size={20} />
-                {isWebsiteHomepage(product.urlDatasheet)
-                  ? <Copy fr="Consulter le site indiqué" en="Open listed website" />
-                  : <Copy fr="Voir la fiche technique" en="View datasheet" />}
-              </a>
-            )}
           </section>
         </div>
         {content ? <ProductKnowledge product={product} content={content}/> : <ProductEditorial product={product} />}
         <EquivalenceEntry query={name} productId={product.id} />
+        <CrossSellShelf product={product} />
         <ProductReviews key={product.id} productId={product.id} />
         {relatedRows.length > 0 && (
           <section className="e-section">
@@ -276,6 +371,16 @@ function Detail({ product }) {
       <aside className="e-buy-fixed">
         <Price value={product.retailPrice} />
         {purchase}
+        <a
+          className="e-buy-fixed-wa"
+          href={waHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={lang === "fr" ? "Commander sur WhatsApp" : "Order on WhatsApp"}
+          onClick={() => recordObservation("WHATSAPP_OUVERT", lang)}
+        >
+          <MessageCircle size={20} aria-hidden="true" />
+        </a>
       </aside>
       {zoom && <Suspense fallback={<div className="e-viewer-loading" role="status"><Copy fr="Ouverture de l’image…" en="Opening image…" /></div>}>
         <ProductViewer product={product} initial={active} onSelect={setActive} onClose={() => setZoom(false)} />

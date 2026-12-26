@@ -1,6 +1,6 @@
 import { createElement, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, MapPin, Search, MessageCircle, Truck } from "lucide-react";
+import { ArrowRight, MapPin, Camera, ShieldCheck, Truck } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import { Copy } from "./ProductPrimitives";
 import { State } from "./Elements";
@@ -90,10 +90,10 @@ function MerchBanner({ workshop = false }) {
 }
 export function StoreReassurance() {
   return <section className="e-store-reassurance"><h2><Copy fr="Pourquoi acheter chez NEWOTEG ?" en="Why shop with NEWOTEG?" /></h2><div>{[
-    [MessageCircle, "Conseil et assistance", "Advice and assistance", "Une référence ou un doute ? Parlons de votre besoin.", "A reference or a question? Tell us what you need.", "/contact"],
-    [MapPin, "Retrait à Akwa, Douala", "Pickup in Akwa, Douala", "Faites confirmer la disponibilité avant votre déplacement.", "Confirm availability before travelling.", "/livraison"],
-    [Truck, "Préparer votre livraison", "Plan your delivery", "Destination, disponibilité, frais et délai à confirmer.", "Destination, availability, fees and timing to be confirmed.", "/livraison"],
-    [Search, "Chercher la bonne référence", "Find the right reference", "Comparez les caractéristiques et explorez les équivalents.", "Compare specifications and explore alternatives.", "/equivalences"],
+    [MapPin, "Retrait gratuit à Akwa", "Free pickup in Akwa", "Camp Yabassi, Douala. Faites confirmer la disponibilité avant votre passage.", "Camp Yabassi, Douala. Confirm availability before travelling.", "/livraison"],
+    [Truck, "Livraison moto Douala", "Moto delivery in Douala", "Livraison rapide en ville et expédition par agence vers les autres villes.", "Fast city delivery and intercity agency shipping across Cameroon.", "/livraison"],
+    [ShieldCheck, "Orange Money & paiement boutique", "Orange Money & shop payment", "Réglez en boutique à Akwa ou par Orange Money selon activation.", "Pay at the Akwa shop or with Orange Money when active.", "/livraison"],
+    [Camera, "Conseil technicien & photo", "Technician advice & photo search", "Une pièce sans référence ? Recherchez par photo ou écrivez-nous.", "Missing a part number? Search by photo or message our team.", "/contact"],
   ].map(([Icon, fr, en, detailFr, detailEn, href]) => <Link key={fr} to={href}>{createElement(Icon, { size: 24, "aria-hidden": true })}<strong><Copy fr={fr} en={en} /></strong><span><Copy fr={detailFr} en={detailEn} /></span></Link>)}</div></section>;
 }
 export default function HomeMerchandising() {

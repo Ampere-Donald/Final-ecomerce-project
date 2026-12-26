@@ -1,15 +1,22 @@
+import { lazy, Suspense, useState } from "react";
 import EquivalenceEntry from "./EquivalenceEntry";
 import HomeMerchandising, { CommercialCollection } from "./HomeMerchandising";
 import ArrivalCampaign, { CampaignLinks } from "./ArrivalCampaign";
 import "./home-hero.css";
+import "./boutique-home.css";
 import HomeSelection from "./HomeSelection";
 import HomeHeroHighlights from "./HomeHeroHighlights";
-import ProductRail from "./ProductRail";
+import {
+  BestSellersShelf,
+  BrandsStrip,
+  WorkshopPacksSection,
+} from "./HomeBoutiqueSections";
 import { useI18n } from "../context/I18nContext";
 import { Link } from "react-router-dom";
 import PageMeta from "./PageMeta";
 import {
   ArrowRight,
+  Camera,
   MapPin,
   MessageCircle,
   Truck,
@@ -17,16 +24,24 @@ import {
 import { Copy } from "./Elements";
 import Footer from "./Footer";
 
+const PhotoSearchModal = lazy(() => import("./PhotoSearchModal"));
+
+const VISUAL_FAMILIES = [
+  ["Condensateurs", "Capacitors", "/design-e/category-v2-components.webp", "/catalogue/condensateurs", "Chimiques, céramiques, MKP", "Electrolytic, ceramic, film"],
+  ["Transistors", "Transistors", "/design-e/equivalence-parts-v2.webp", "/catalogue/transistors", "MOSFET, bipolaires, puissance", "MOSFET, bipolar, power"],
+  ["Circuits intégrés", "Integrated circuits", "/design-e/category-composants-144.webp", "/catalogue/circuits-integres-audio", "Audio, TV et commande", "Audio, TV and control"],
+  ["Alimentations", "Power supplies", "/design-e/category-v2-power.webp", "/catalogue/alimentations-stabilisees", "Modules et régulation", "Modules and regulation"],
+  ["Multimètres", "Multimeters", "/design-e/category-multimetre-144.webp", "/catalogue/multimetres", "Mesure et diagnostic", "Measurement and testing"],
+  ["Adaptateurs", "Adapters", "/design-e/category-v2-cables.webp", "/catalogue/adaptateurs", "Connectique et conversion", "Connectivity and conversion"],
+  ["Tournevis & pinces", "Screwdrivers & pliers", "/design-e/category-v2-tools.webp", "/catalogue/tournevis-pinces", "Atelier et précision", "Workshop and precision"],
+  ["Cartes TV", "TV boards", "/design-e/category-v2-video.webp", "/catalogue/cartes-tv", "Modules et réparation TV", "TV repair modules"],
+  ["Diodes & ponts", "Diodes & bridges", "/design-e/category-v2-components-144.webp", "/catalogue/diodes-ponts-redresseurs", "Redressement et protection", "Rectification and protection"],
+  ["Tout le catalogue", "All products", "/design-e/category-v2-catalogue.webp", "/catalogue", "Toutes nos catégories", "Browse every category"],
+];
+
 export default function Home() {
   const { lang } = useI18n();
-  const families = [
-    ["Câbles & connectique", "Cables & connectors", "/design-e/category-v2-cables.webp", "câble", "Fils, câbles et connecteurs", "Wires, cables and connectors"],
-    ["Alimentation", "Power supplies", "/design-e/category-v2-power.webp", "alimentation", "Modules et chargeurs", "Modules and chargers"],
-    ["Composants", "Components", "/design-e/category-v2-components.webp", "composant", "Condensateurs, relais et circuits", "Capacitors, relays and circuits"],
-    ["Outillage", "Tools", "/design-e/category-v2-tools.webp", "outillage", "Mesure et réparation", "Measurement and repair"],
-    ["Vidéo & adaptateurs", "Video & adapters", "/design-e/category-v2-video.webp", "adaptateur", "HDMI, VGA et conversion", "HDMI, VGA and conversion"],
-    ["Tout le catalogue", "All products", "/design-e/category-v2-catalogue.webp", "", "Toutes nos catégories", "Browse every category"],
-  ];
+  const [photoOpen, setPhotoOpen] = useState(false);
   return (
     <>
       <PageMeta />
@@ -41,10 +56,18 @@ export default function Home() {
           <div className="e-hero-copy">
             <p className="e-hero-location"><MapPin size={16} aria-hidden="true" /><Copy fr="Votre boutique électronique à Douala · Akwa" en="Your electronics shop in Douala · Akwa" /></p>
             <h1 id="home-hero-title"><Copy fr={<>Tout l’essentiel pour vos <span>réparations et projets électroniques.</span></>} en={<>Everything for your <span>electronics repairs and projects.</span></>} /></h1>
-            <p className="e-hero-description"><Copy fr="Composants, câbles, alimentation et outillage. Pour les techniciens, les passionnés et les professionnels, avec le conseil pour bien choisir." en="Components, cables, power supplies and tools. For technicians, enthusiasts and professionals, with advice to help you choose." /></p>
+            <p className="e-hero-description"><Copy fr="Composants, câbles, alimentation et outillage disponibles à Akwa, Douala. Recherche par photo, retrait gratuit ou livraison moto." en="Components, cables, power supplies and tools in Akwa, Douala. Photo search, free pickup or moto delivery." /></p>
             <div className="e-hero-actions">
-              <Link className="e-btn" to="/catalogue"><Copy fr="Explorer le catalogue" en="Explore the catalogue" /><ArrowRight size={18} /></Link>
-              <Link className="e-btn e-secondary" to="/equivalences"><Copy fr="Trouver un équivalent" en="Find an equivalent" /><ArrowRight size={18} /></Link>
+              <Link className="e-btn" to="/catalogue"><Copy fr="Explorer le catalogue" en="Explore the catalogue" /><ArrowRight size={17} /></Link>
+              <button
+                type="button"
+                className="e-btn e-hero-photo-btn"
+                onClick={() => setPhotoOpen(true)}
+              >
+                <Camera size={17} aria-hidden="true" />
+                <Copy fr="Rechercher par photo" en="Search by photo" />
+              </button>
+              <Link className="e-btn e-secondary" to="/equivalences"><Copy fr="Trouver un équivalent" en="Find an equivalent" /><ArrowRight size={17} /></Link>
             </div>
             <Link className="e-hero-advice" to="/contact"><MessageCircle size={17} /><Copy fr="Un doute sur une pièce ? Demandez conseil" en="Unsure about a part? Ask for advice" /></Link>
           </div>
@@ -52,18 +75,23 @@ export default function Home() {
             <HomeHeroHighlights />
           </div>
         </section>
-        <ArrivalCampaign />
-        <CommercialCollection mode="arrivages" />
-        <CommercialCollection mode="offres" />
-        <ProductRail className="e-visual-families" label={lang === "fr" ? "Catégories" : "Categories"}>
-          {families.map(([fr, en, image, q, detailFr, detailEn]) => (
-            <Link className="e-visual-family" key={fr} to={"/catalogue" + (q ? "?search=" + encodeURIComponent(q) : "")}>
-              <img src={image} alt="" width="72" height="72" loading="lazy" />
+
+        <nav className="e-visual-families-grid" aria-label={lang === "fr" ? "Catégories principales" : "Main categories"}>
+          {VISUAL_FAMILIES.map(([fr, en, image, href, detailFr, detailEn]) => (
+            <Link className="e-visual-family" key={href} to={href}>
+              <img src={image} alt="" width="52" height="52" loading="lazy" decoding="async" />
               <span><strong><Copy fr={fr} en={en} /></strong><small><Copy fr={detailFr} en={detailEn} /></small></span>
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           ))}
-        </ProductRail>
+        </nav>
+
+        <BrandsStrip />
+        <ArrivalCampaign />
+        <BestSellersShelf />
+        <CommercialCollection mode="arrivages" />
+        <CommercialCollection mode="offres" />
+        <WorkshopPacksSection />
         <EquivalenceEntry illustrated />
         <HomeSelection />
         <HomeMerchandising />
@@ -117,6 +145,14 @@ export default function Home() {
           </div>
         </section>
       </div>
+      {photoOpen && (
+        <Suspense fallback={null}>
+          <PhotoSearchModal
+            open={photoOpen}
+            onClose={() => setPhotoOpen(false)}
+          />
+        </Suspense>
+      )}
       <Footer />
     </>
   );
