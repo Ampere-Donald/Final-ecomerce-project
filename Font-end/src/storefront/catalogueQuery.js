@@ -1,7 +1,10 @@
 import { seoFamily, familyParameters } from './seoFamilies.js';
+import { seoBrand, brandParameters } from './seoBrands.js';
 // Shared URL contract: the server render and the browser use the same filters.
 export function catalogueQuery(params, pathname = '/catalogue') {
-  params = familyParameters(params, seoFamily(pathname));
+  const family = seoFamily(pathname);
+  const brand = family ? null : seoBrand(pathname);
+  params = brand ? brandParameters(params, brand) : familyParameters(params, family);
   const query = params.get('search') || '';
   const category = params.get('category') || '';
   const subcategory = params.get('sub') || '';
@@ -24,7 +27,7 @@ export function catalogueQuery(params, pathname = '/catalogue') {
 }
 
 export function canRenderCatalogue(url) {
-  if ((url.pathname !== '/catalogue' && !seoFamily(url.pathname)) || url.search.length > 2048) return false;
+  if ((url.pathname !== '/catalogue' && !seoFamily(url.pathname) && !seoBrand(url.pathname)) || url.search.length > 2048) return false;
   const allowed = new Set(['search', 'category', 'sub', 'instock', 'sort', 'page', 'minPrice', 'maxPrice']);
   if ([...url.searchParams.keys()].some(key => !allowed.has(key))) return false;
   const { query, category, subcategory, sort, page } = catalogueQuery(url.searchParams, url.pathname);

@@ -5,7 +5,7 @@ export { parseProductRequest, renderProductResponse } from './serverProduct';
 export { renderSitemapResponse } from './publicSitemap';
 
 export function parseCatalogueRequest(text) {
-  if (typeof text !== 'string' || text.length > 2200 || !/^\/catalogue(?:\/[a-z-]+)?(?:\?.*)?$/.test(text)) throw Error('Invalid catalogue URL');
+  if (typeof text !== 'string' || text.length > 2200 || !/^\/(?:catalogue(?:\/[a-z0-9-]+)?|marques\/[a-z0-9-]+)(?:\?.*)?$/.test(text)) throw Error('Invalid catalogue URL');
   const url = new URL(text, 'https://newoteg.com');
   if (url.hash || url.pathname + url.search !== text || !canRenderCatalogue(url)) throw Error('Invalid catalogue URL');
   const query = catalogueQuery(url.searchParams, url.pathname);

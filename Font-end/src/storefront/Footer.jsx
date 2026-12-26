@@ -4,8 +4,11 @@ import { useI18n } from "../context/I18nContext";
 import { Copy } from "./Elements";
 import MotionToggle from "./MotionToggle";
 import { shopContact } from "./shopContact.js";
-import { familyPath, seoFamilies } from "./seoFamilies.js";
+import { familyPath, topLevelSeoFamilies } from "./seoFamilies.js";
+import { brandPath, seoBrands } from "./seoBrands.js";
 import "./footer-boutique.css";
+
+const FOOTER_BRANDS = seoBrands.slice(0, 12);
 
 export default function Footer() {
   const { lang, toggleLang } = useI18n();
@@ -46,7 +49,7 @@ export default function Footer() {
             <Copy fr="Nos familles" en="Product families" />
           </strong>
           <ul>
-            {seoFamilies.map((family) => (
+            {topLevelSeoFamilies.map((family) => (
               <li key={family.slug}>
                 <Link to={familyPath(family)}>
                   <Copy fr={family.fr} en={family.en} />
@@ -97,6 +100,18 @@ export default function Footer() {
             <Link to="/privacy">
               <Copy fr="Confidentialité" en="Privacy" />
             </Link>
+          </nav>
+        </div>
+        <div className="e-footer-brands" aria-label={lang === "fr" ? "Marques disponibles" : "Available brands"}>
+          <strong className="e-footer-col-title">
+            <Copy fr="Marques" en="Brands" />
+          </strong>
+          <nav>
+            {FOOTER_BRANDS.map((brand) => (
+              <Link key={brand.slug} to={brandPath(brand)}>
+                {brand.name}
+              </Link>
+            ))}
           </nav>
         </div>
         <div className="e-footer-bottom">

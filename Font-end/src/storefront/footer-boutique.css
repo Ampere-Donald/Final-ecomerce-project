@@ -7,6 +7,11 @@
 .e-footer-families ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px}
 .e-footer-families a{min-height:36px;font-size:13px;color:#dce8f1}
 .e-footer-families a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.e-footer-brands{grid-column:1/-1;border-top:1px solid #ffffff1f;padding-top:16px}
+.e-footer-brands .e-footer-col-title{margin-bottom:8px}
+.e-footer-brands nav{display:flex;flex-wrap:wrap;gap:6px 10px}
+.e-footer-brands a{min-height:36px;padding:4px 10px;border:1px solid #ffffff26;border-radius:999px;font-size:12.5px;color:#e8f1f8}
+.e-footer-brands a:hover{border-color:#fff;color:#fff;background:#ffffff14}
 .e-footer-bottom{grid-column:1/-1;border-top:1px solid #ffffff30;padding-top:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
 .e-footer-trust{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:#dce8f1}
 .e-footer-trust span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:#ffffff14}

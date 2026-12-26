@@ -14,6 +14,7 @@ import useOfferClock from "./useOfferClock";
 import ProjectTeaser from "./ProjectTeaser";
 import BannerRotator from "./BannerRotator";
 import { arrivalsPath, readArrivals } from "./arrivalsData";
+import { familyPath, seoFamilyByCategory } from "./seoFamilies.js";
 import "./merchandising.css";
 function ShelfCarousel(props) {
   return <Suspense fallback={<div className="e-state" role="status"><Copy fr="Chargement des produits…" en="Loading products…" /></div>}><ProductCarousel {...props} /></Suspense>;
@@ -47,7 +48,8 @@ function Collection({ config }) {
     <div className="e-section-head"><div><h2 id={"collection-" + config.id}>{title}</h2><p>{config.description[lang === "fr" ? 0 : 1]}</p></div><Link to={collectionLink(config, state.categories)}><Copy fr="Voir tous les produits" en="View all products" /><ArrowRight size={17} /></Link></div>
     <nav className="e-collection-families" aria-label={lang === "fr" ? "Familles du rayon" : "Shelf categories"}>{[...new Set(config.sources.map(s => s.category))].map(name => {
       const category = resolveCategory(state.categories, name);
-      return category ? <Link key={name} to={"/catalogue?category=" + encodeURIComponent(category.id)}>{categoryLabel(name, lang)}</Link> : null;
+      const mapped = category && seoFamilyByCategory(category.id);
+      return category ? <Link key={name} to={mapped ? familyPath(mapped) : "/catalogue?category=" + encodeURIComponent(category.id)}>{categoryLabel(name, lang)}</Link> : null;
     })}</nav>
     <State {...state} retry={() => { setState(previous => ({ ...previous, error: null, loading: true })); setAttempt(n => n+1); }}><ShelfCarousel products={state.rows} label={title} /></State>
   </section>;
@@ -79,7 +81,8 @@ function MerchBanner({ workshop = false }) {
   const main = workshop ? "category-v2-tools" : "category-v2-components";
   const secondary = workshop ? "category-v2-power" : "equivalence-parts-v2";
   const category = resolveCategory(Array.isArray(categories) ? categories : [], workshop ? "Outillage" : "Composants Électroniques");
-  const href = category ? "/catalogue?category=" + encodeURIComponent(category.id) : "/catalogue";
+  const mapped = category && seoFamilyByCategory(category.id);
+  const href = mapped ? familyPath(mapped) : category ? "/catalogue?category=" + encodeURIComponent(category.id) : "/catalogue";
   return <aside className={"e-merch-banner" + (workshop ? " is-workshop" : "")}>
     <div><h2><Copy fr={workshop ? "Équipez votre atelier" : "Tout pour vos montages et réparations électroniques"} en={workshop ? "Equip your workshop" : "Everything for your electronic circuits and repairs"} /></h2><p><Copy fr={workshop ? "Les bons outils pour mesurer, souder et assembler." : "Composants, cartes, alimentations et accessoires pour donner vie à vos projets."} en={workshop ? "The right tools to measure, solder and assemble." : "Components, boards, power supplies and accessories for your projects."} /></p><Link className="e-btn" to={href}><Copy fr={workshop ? "Découvrir l’outillage" : "Découvrir les composants"} en={workshop ? "Discover tools" : "Explore components"} /><ArrowRight size={18} /></Link></div>
     <div className="e-merch-banner-visual" aria-hidden="true">

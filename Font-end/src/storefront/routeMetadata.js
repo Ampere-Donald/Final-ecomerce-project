@@ -1,4 +1,5 @@
 import { seoFamily, familyMetadata } from './seoFamilies.js';
+import { seoBrand, brandMetadata } from './seoBrands.js';
 export const SITE_ORIGIN = "https://newoteg.com";
 const privatePath =
   /^\/(?:panier|checkout|suivi-invite|mes-devis|commandes|profile|favourites|login|signup|forgot-password)(?:\/|$)/i;
@@ -104,6 +105,8 @@ const privateTitles = {
 export function pageMetadata(pathname, search = "", lang = "fr") {
   const family = seoFamily(pathname);
   if (family) return familyMetadata(family, search, lang);
+  const brand = seoBrand(pathname);
+  if (brand) return brandMetadata(brand, search, lang);
   const english = lang === "en",
     index = english ? 1 : 0;
   const normalized =

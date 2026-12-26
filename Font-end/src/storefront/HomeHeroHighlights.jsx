@@ -5,9 +5,9 @@ import BannerRotator from "./BannerRotator";
 import { Copy } from "./ProductPrimitives";
 
 const highlights = [
-  ["/catalogue?search=alimentation", "category-v2-power", ["Alimentation", "Power supplies"], ["Modules et chargeurs", "Modules and chargers"]],
-  ["/catalogue?search=câble", "hero-wire-v2-192", ["Câbles & connectique", "Cables & connectors"], ["Câbles, adaptateurs et connecteurs", "Cables, adapters and connectors"]],
-  ["/catalogue?search=outillage", "category-v2-tools", ["Outillage d’atelier", "Workshop tools"], ["Mesure, montage et réparation", "Measure, assemble and repair"]],
+  ["/catalogue/alimentation-energie", "category-v2-power", ["Alimentation", "Power supplies"], ["Modules et chargeurs", "Modules and chargers"]],
+  ["/catalogue/cables-connectique", "hero-wire-v2-192", ["Câbles & connectique", "Cables & connectors"], ["Câbles, adaptateurs et connecteurs", "Cables, adapters and connectors"]],
+  ["/catalogue/outillage", "category-v2-tools", ["Outillage d’atelier", "Workshop tools"], ["Mesure, montage et réparation", "Measure, assemble and repair"]],
 ];
 
 export default function HomeHeroHighlights() {

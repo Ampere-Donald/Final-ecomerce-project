@@ -75,7 +75,7 @@ export class StorefrontRenderingService {
     // A single bounded projection avoids prices, supplier data, reservations
     // and the large attribute joins required for a commercial product response.
     const rows = await this.database.produit.findMany({ where: webListingWhere,
-      select: { id: true, nomProduit: true, categorieId: true, sousCategorieId: true },
+      select: { id: true, nomProduit: true, marque: true, categorieId: true, sousCategorieId: true },
       orderBy: { id: 'asc' }, take: 49001 });
     if (rows.length > 49000) throw new ServiceUnavailableException('Le sitemap doit être partitionné.');
     const xml = this.runtime.renderSitemapResponse(rows);

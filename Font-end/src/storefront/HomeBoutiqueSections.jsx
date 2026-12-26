@@ -38,10 +38,10 @@ export function BrandsStrip() {
       <div className="e-brands-grid" role="list" aria-label={lang === "fr" ? "Marques" : "Brands"}>
         {BOUTIQUE_BRANDS.map((brand) => (
           <Link
-            key={brand.name}
+            key={brand.slug}
             role="listitem"
             className="e-brand-tile"
-            to={"/catalogue?search=" + encodeURIComponent(brand.query)}
+            to={"/marques/" + brand.slug}
           >
             <strong>{brand.name}</strong>
             <span><Copy fr={brand.labelFr} en={brand.labelEn} /></span>

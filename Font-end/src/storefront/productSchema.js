@@ -1,6 +1,6 @@
 import { readProductContent } from './productContent.js';
 import { stockState } from './productData.js';
-import { seoFamilies, familyPath } from './seoFamilies.js';
+import { seoFamilies, familyPath, seoFamilyByCategory } from './seoFamilies.js';
 import { catalogueBootJSON } from './initialCatalogue.js';
 
 const origin = 'https://newoteg.com';
@@ -33,11 +33,17 @@ export function productSchema(product, lang = 'fr') {
       ...(product.offer?.end ? { priceValidUntil: product.offer.end } : {}),
     };
   }
-  const family = seoFamilies.find(f => f.category === product.categoryId && f.subcategory === product.subcategoryId);
-  const items = [{ name: lang === 'en' ? 'Home' : 'Accueil', item: origin + '/' },
+  const parentFamily = seoFamilyByCategory(product.categoryId);
+  const subFamily = product.subcategoryId
+    ? seoFamilies.find(f => f.category === product.categoryId && f.subcategory === product.subcategoryId)
+    : null;
+  const items = [
+    { name: lang === 'en' ? 'Home' : 'Accueil', item: origin + '/' },
     { name: 'Catalogue', item: origin + '/catalogue' },
-    ...(family ? [{ name: lang === 'en' ? family.en : family.fr, item: origin + familyPath(family) }] : []),
-    { name, item: url }];
+    ...(parentFamily ? [{ name: lang === 'en' ? parentFamily.en : parentFamily.fr, item: origin + familyPath(parentFamily) }] : []),
+    ...(subFamily ? [{ name: lang === 'en' ? subFamily.en : subFamily.fr, item: origin + familyPath(subFamily) }] : []),
+    { name, item: url },
+  ];
   return { '@context': 'https://schema.org', '@graph': [item,
     { '@type': 'BreadcrumbList', itemListElement: items.map((entry, i) => ({ '@type': 'ListItem', position: i + 1, ...entry })) }] };
 }

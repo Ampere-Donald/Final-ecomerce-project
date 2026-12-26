@@ -8,9 +8,11 @@ const row = { id, nomProduit: 'Real reference', categorieId: family.category, so
 
 test('sitemap contains only stable public routes, actual nonempty families and validated unique references', () => {
   const xml = renderSitemapResponse([row]);
-  assert.equal((xml.match(/<loc>/g) || []).length, publicStaticPaths.length + 2);
+  // Product + matching subcategory (/catalogue/condensateurs) + matching top-level category (/catalogue/composants-electroniques)
+  assert.equal((xml.match(/<loc>/g) || []).length, publicStaticPaths.length + 3);
   assert(xml.includes('https://newoteg.com/product/' + id));
   assert(xml.includes('https://newoteg.com/catalogue/condensateurs'));
+  assert(xml.includes('https://newoteg.com/catalogue/composants-electroniques'));
   assert(!xml.includes('https://newoteg.com/catalogue/transistors'));
   for (const privateText of ['lastmod', '/checkout', '/mes-devis', '/login', 'prix']) assert(!xml.includes(privateText));
   for (const match of xml.matchAll(/<loc>(.*?)<\/loc>/g)) assert.equal(new URL(match[1]).search, '');

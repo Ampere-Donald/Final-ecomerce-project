@@ -40,7 +40,9 @@ export async function recordMetadata(record, fetchPublic = fetch) {
       ? [value.imageUrl, value.imageUrl2, value.imageUrl3].map(productPreviewImage).find(Boolean)
       : null;
     return { status: 200, metadata: {
-      title: title.trim().slice(0, 160) + ' — X-Electronic',
+      title: product
+        ? title.trim().slice(0, 130) + ' — Prix Douala, Cameroun | X-Electronic'
+        : title.trim().slice(0, 160) + ' — X-Electronic',
       description: typeof description === 'string' && description.trim()
         ? description.replace(/\s+/g, ' ').trim().slice(0, 200)
         : title.trim().slice(0, 120) + ' — X-Electronic, la boutique électronique de NEWOTEG.',

@@ -11,6 +11,7 @@ import InitialResources from "./storefront/InitialResources";
 import { startJourney, leaveCheckout } from "./storefront/journey.js";
 import PageMetadataProvider from "./storefront/PageMetadataProvider";
 import { seoFamilies, familyPath, seoFamily } from './storefront/seoFamilies.js';
+import { seoBrands, brandPath, seoBrand } from './storefront/seoBrands.js';
 
 const Home = lazy(() => import("./storefront/Home"));
 const Catalogue = lazy(() => import("./storefront/Catalogue"));
@@ -65,12 +66,13 @@ function AppContent({ initialHome, initialCatalogue, initialProduct }) {
   }, [location.pathname]);
 
   return (
-    <StorefrontFrame path={location.pathname} initial={Boolean((initialHome && location.pathname === '/') || (initialCatalogue && (location.pathname === '/catalogue' || seoFamily(location.pathname))) || (initialProduct && /^\/product\/[^/]+$/.test(location.pathname)))}>
+    <StorefrontFrame path={location.pathname} initial={Boolean((initialHome && location.pathname === '/') || (initialCatalogue && (location.pathname === '/catalogue' || seoFamily(location.pathname) || seoBrand(location.pathname))) || (initialProduct && /^\/product\/[^/]+$/.test(location.pathname)))}>
       <Suspense fallback={<PageFallback />}>
         <Routes location={location}>
           <Route path="/" element={<HomeRoute />} />
           <Route path="/catalogue" element={<CatalogueRoute />} />
           {seoFamilies.map(family => <Route key={family.slug} path={familyPath(family)} element={<CatalogueRoute />} />)}
+          {seoBrands.map(brand => <Route key={brand.slug} path={brandPath(brand)} element={<CatalogueRoute />} />)}
           <Route path="/comparer" element={<Comparison />} />
           <Route path="/projets" element={<Projects />} />
           <Route path="/offres" element={<Commercial />} />
