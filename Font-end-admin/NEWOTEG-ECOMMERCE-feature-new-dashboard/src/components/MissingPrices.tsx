@@ -41,6 +41,7 @@ import { can } from '../utils/permissions';
 
 type PriceDraft = { detail: string; demi: string; gros: string };
 const EMPTY_DRAFT: PriceDraft = { detail: '', demi: '', gros: '' };
+const DEFAULT_MARKUP_RATES: PriceDraft = { detail: '70', demi: '50', gros: '30' };
 const PRICE_TIERS = [
   { key: 'detail', label: 'Détail', field: 'prixDetail' },
   { key: 'demi', label: 'Demi-gros', field: 'prixDemiGros' },
@@ -93,7 +94,7 @@ const PurchaseCost = ({
   onUsePrices: (values: PriceDraft) => void;
   disabled: boolean;
 }) => {
-  const [rates, setRates] = useState<PriceDraft>(EMPTY_DRAFT);
+  const [rates, setRates] = useState<PriceDraft>(DEFAULT_MARKUP_RATES);
   const selectedRates = lotRates ?? rates;
   const targets = PRICE_TIERS.filter(({ key, field }) => selectedRates[key].trim() && !(Number(product[field]) > 0));
   const proposed = { ...draft };
@@ -162,10 +163,12 @@ const PriceRow = ({
   onDraft,
   role,
   lotRates,
+  showLotComparison = false,
 }: {
   product: PricingProduct;
   role?: string;
   lotRates?: PriceDraft;
+  showLotComparison?: boolean;
   draft: PriceDraft;
   onDraft: (draft: PriceDraft) => void;
   onSave: (
@@ -186,7 +189,7 @@ const PriceRow = ({
   const cost = purchaseCost(lotRates ? product.coutAchatLotFcfa : product.dernierCoutAchatFcfa);
   const price = product.prixDetail ?? 0;
   const webOnly = !product.estActif && !product.desactiveLe && (product.prixWeb ?? 0) > 0;
-  const proposed = lotRates && cost !== null
+  const proposed = showLotComparison && lotRates && cost !== null
     ? PRICE_TIERS.flatMap(({ key, label }) => {
       const amount = priceWithMarkup(cost, lotRates[key]);
       return amount === null ? [] : [{ key, label, amount }];
@@ -445,7 +448,8 @@ export const MissingPrices = () => {
 
 function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
   const { admin } = useAdminAuth();
-  const [lotRates, setLotRates] = useState<PriceDraft>(EMPTY_DRAFT);
+  const [lotRates, setLotRates] = useState<PriceDraft>(DEFAULT_MARKUP_RATES);
+  const [showLotComparison, setShowLotComparison] = useState(false);
   const [result, setResult] = useState<PricingResult | null>(null);
   const [query, setQuery] = useState(''),
     [search, setSearch] = useState(''),
@@ -613,7 +617,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
             <h2 className="font-semibold text-slate-900">{result.lot.fournisseur} · {new Date(result.lot.dateAchat).toLocaleDateString('fr-FR')}</h2>
             <p className="mt-1 text-sm text-slate-600">Les pourcentages s’appliquent au coût unitaire de ce lot. Les prix déjà renseignés sont affichés en lecture seule. Pour un article sans tarif, vous pouvez reprendre la proposition ou saisir votre prix.</p>
           </div>
-          <MarkupFields rates={lotRates} onChange={setLotRates} />
+          <MarkupFields rates={lotRates} onChange={(rates) => { setLotRates(rates); setShowLotComparison(true); }} />
         </section>
       )}
       <section
@@ -853,6 +857,7 @@ function MissingPricesWorkspace({ achatId }: { achatId?: string }) {
                   product={product}
                   role={admin?.role}
                   lotRates={result.lot ? lotRates : undefined}
+                   showLotComparison={showLotComparison}
                   onSave={save}
                   online={online}
                   draft={drafts[product.id] || EMPTY_DRAFT}
