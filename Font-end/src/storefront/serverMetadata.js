@@ -1,6 +1,7 @@
 import { pageMetadata, SITE_ORIGIN } from './routeMetadata.js';
 import { seoFamily } from './seoFamilies.js';
 import { seoBrand } from './seoBrands.js';
+import { seoGuide } from './seoGuides.js';
 
 const publicPages = new Set(['/', '/catalogue', '/comparer', '/projets', '/offres',
   '/arrivages', '/equivalences', '/guides', '/faq', '/livraison', '/about',
@@ -13,7 +14,7 @@ export function staticPublicMetadata(url) {
   let path = url.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (path === '/index.html') path = '/';
   // No session, language cookie, private document or unverified dynamic record.
-  return publicPages.has(path) || seoFamily(path) || seoBrand(path) ? pageMetadata(path, url.search, 'fr') : null;
+  return publicPages.has(path) || seoFamily(path) || seoBrand(path) || seoGuide(path) ? pageMetadata(path, url.search, 'fr') : null;
 }
 
 export function renderFallbackMetadata(html, meta) {
@@ -51,6 +52,19 @@ export function renderFallbackMetadata(html, meta) {
       })),
     };
     tags.push(`<script type="application/ld+json" data-newoteg-fallback data-newoteg-breadcrumb>${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>`);
+  }
+  if (meta.article && meta.article.headline) {
+    const articleSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: meta.article.headline,
+      description: meta.article.description || meta.description,
+      image: meta.article.image || image,
+      mainEntityOfPage: meta.article.url || meta.canonical || SITE_ORIGIN,
+      author: { '@type': 'Organization', name: 'NEWOTEG / X-Electronic', url: SITE_ORIGIN },
+      publisher: { '@type': 'Organization', name: 'NEWOTEG / X-Electronic', url: SITE_ORIGIN },
+    };
+    tags.push(`<script type="application/ld+json" data-newoteg-fallback data-newoteg-article>${JSON.stringify(articleSchema).replace(/</g, '\\u003c')}</script>`);
   }
   return clean.replace('</head>', () => tags.join('\n') + '\n</head>');
 }

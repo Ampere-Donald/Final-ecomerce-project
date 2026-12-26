@@ -1,8 +1,9 @@
 import { seoFamilies, familyPath } from './seoFamilies.js';
 import { seoBrands, brandPath, brandMatchesProduct } from './seoBrands.js';
+import { seoGuides, guidePath } from './seoGuides.js';
 import { productDocumentId } from './initialProduct.js';
 
-export const publicStaticPaths = ['/', '/catalogue', '/projets', '/offres', '/arrivages', '/equivalences', '/guides', '/faq', '/livraison', '/about', '/contact', '/devis', '/terms', '/privacy'];
+export const publicStaticPaths = ['/', '/catalogue', '/projets', '/offres', '/arrivages', '/equivalences', '/guides', ...seoGuides.map(guidePath), '/faq', '/livraison', '/about', '/contact', '/devis', '/terms', '/privacy'];
 
 // No stock/prices/private documents and no invented lastmod date. Products
 // currently have a creation date but no reliable public modification timestamp.
