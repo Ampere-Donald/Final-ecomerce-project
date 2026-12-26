@@ -2,16 +2,34 @@ import { Link, useLocation } from "react-router-dom";
 import { useI18n } from "../context/I18nContext";
 import { Copy, Crumbs } from "./Elements";
 import Footer from "./Footer";
+import { seoGuide } from "./seoGuides.js";
+import { GuideArticle, GuidesHub } from "./GuidesHub";
+
 export default function Editorial() {
   const { pathname } = useLocation();
   const { lang } = useI18n();
+  const guide = seoGuide(pathname);
+  if (guide) {
+    return (
+      <>
+        <GuideArticle guide={guide} />
+        <Footer />
+      </>
+    );
+  }
   const delivery = pathname === "/livraison",
     faq = pathname === "/faq";
+  if (!delivery && !faq) {
+    return (
+      <>
+        <GuidesHub />
+        <Footer />
+      </>
+    );
+  }
   const title = delivery
     ? ["Livraison et retrait", "Delivery and pickup"]
-    : faq
-      ? ["Questions fréquentes", "Frequently asked questions"]
-      : ["Les bons repères pour choisir", "Useful guidance before choosing"];
+    : ["Questions fréquentes", "Frequently asked questions"];
   return (
     <>
       <div className="e-wrap e-editorial">
@@ -39,7 +57,7 @@ export default function Editorial() {
               </Link>
             </section>
           </div>
-        ) : faq ? (
+        ) : (
           <div className="e-faq">
             {[
               [
@@ -79,38 +97,6 @@ export default function Editorial() {
             <Link className="e-btn" to="/contact">
               <Copy fr="Une autre question ?" en="Another question?" />
             </Link>
-          </div>
-        ) : (
-          <div className="e-editorial-layout">
-            <img src="/design-e/hdmi-5m.webp" alt="Câble HDMI" />
-            <section>
-              <h2>
-                <Copy
-                  fr="Avant de choisir votre câble"
-                  en="Before choosing your cable"
-                />
-              </h2>
-              <p>
-                <Copy
-                  fr="Notez les modèles de vos deux appareils, photographiez les connecteurs et mesurez le trajet réel du câble."
-                  en="Note the models of both devices, photograph the connectors and measure the actual cable route."
-                />
-              </p>
-              <p>
-                <Copy
-                  fr="Décrivez votre usage au conseiller. L’apparence d’un câble ne garantit pas ses performances : faites vérifier la référence exacte."
-                  en="Describe your needs to the adviser. A cable’s appearance does not guarantee performance: check the exact reference."
-                />
-              </p>
-              <div className="e-actions">
-                <Link className="e-btn" to="/catalogue/cables-audio-video">
-                  <Copy fr="Voir les câbles HDMI" en="View HDMI cables" />
-                </Link>
-                <Link to="/contact">
-                  <Copy fr="Demander conseil" en="Ask for advice" />
-                </Link>
-              </div>
-            </section>
           </div>
         )}
       </div>

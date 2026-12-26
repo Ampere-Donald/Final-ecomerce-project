@@ -75,6 +75,9 @@ export default function Footer() {
             <Link to="/equivalences">
               <Copy fr="Équivalences" en="Equivalents" />
             </Link>
+            <Link to="/guides">
+              <Copy fr="Guides pratiques" en="Practical guides" />
+            </Link>
             <Link to="/devis">
               <Copy fr="Demander un devis" en="Request a quote" />
             </Link>

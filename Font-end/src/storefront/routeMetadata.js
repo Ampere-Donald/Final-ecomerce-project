@@ -1,5 +1,6 @@
 import { seoFamily, familyMetadata } from './seoFamilies.js';
 import { seoBrand, brandMetadata } from './seoBrands.js';
+import { seoGuide, guideMetadata } from './seoGuides.js';
 export const SITE_ORIGIN = "https://newoteg.com";
 const privatePath =
   /^\/(?:panier|checkout|suivi-invite|mes-devis|commandes|profile|favourites|login|signup|forgot-password)(?:\/|$)/i;
@@ -42,10 +43,10 @@ const pages = {
     "Look for an alternative among NEWOTEG catalogue components and check its specifications and limitations before choosing.",
   ],
   "/guides": [
-    "Guides et conseils",
-    "Guides and advice",
-    "Des repères pour choisir vos composants, préparer votre montage et demander un conseil à la boutique.",
-    "Guidance for choosing components, preparing your circuit and asking the shop for advice.",
+    "Guides pratiques électronique à Douala, Cameroun",
+    "Practical electronics guides in Douala, Cameroon",
+    "Guides d’achat et tutoriels électroniques au Cameroun : multimètres, convertisseurs HDMI/VGA, transistors TDA audio, alimentations, fers à souder et pièces TV à Akwa, Douala.",
+    "Practical electronics buying guides and tutorials in Cameroon: multimeters, HDMI/VGA converters, TDA audio ICs, power supplies, soldering irons and TV parts in Akwa, Douala.",
   ],
   "/faq": [
     "Questions fréquentes",
@@ -107,6 +108,8 @@ export function pageMetadata(pathname, search = "", lang = "fr") {
   if (family) return familyMetadata(family, search, lang);
   const brand = seoBrand(pathname);
   if (brand) return brandMetadata(brand, search, lang);
+  const guide = seoGuide(pathname);
+  if (guide) return guideMetadata(guide, lang);
   const english = lang === "en",
     index = english ? 1 : 0;
   const normalized =

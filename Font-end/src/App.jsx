@@ -12,6 +12,7 @@ import { startJourney, leaveCheckout } from "./storefront/journey.js";
 import PageMetadataProvider from "./storefront/PageMetadataProvider";
 import { seoFamilies, familyPath, seoFamily } from './storefront/seoFamilies.js';
 import { seoBrands, brandPath, seoBrand } from './storefront/seoBrands.js';
+import { seoGuides, guidePath } from './storefront/seoGuides.js';
 
 const Home = lazy(() => import("./storefront/Home"));
 const Catalogue = lazy(() => import("./storefront/Catalogue"));
@@ -82,6 +83,7 @@ function AppContent({ initialHome, initialCatalogue, initialProduct }) {
           <Route path="/panier" element={<Cart />} />
           <Route path="/equivalences" element={<Equivalences />} />
           <Route path="/guides" element={<Editorial />} />
+          {seoGuides.map(guide => <Route key={guide.slug} path={guidePath(guide)} element={<Editorial />} />)}
           <Route path="/faq" element={<Editorial />} />
           <Route path="/livraison" element={<Editorial />} />
           <Route path="/checkout" element={<Checkout />} />
