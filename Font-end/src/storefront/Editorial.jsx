@@ -103,7 +103,7 @@ export default function Editorial() {
                 />
               </p>
               <div className="e-actions">
-                <Link className="e-btn" to="/catalogue?search=HDMI">
+                <Link className="e-btn" to="/catalogue/cables-audio-video">
                   <Copy fr="Voir les câbles HDMI" en="View HDMI cables" />
                 </Link>
                 <Link to="/contact">

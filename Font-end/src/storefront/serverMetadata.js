@@ -1,5 +1,6 @@
 import { pageMetadata, SITE_ORIGIN } from './routeMetadata.js';
 import { seoFamily } from './seoFamilies.js';
+import { seoBrand } from './seoBrands.js';
 
 const publicPages = new Set(['/', '/catalogue', '/comparer', '/projets', '/offres',
   '/arrivages', '/equivalences', '/guides', '/faq', '/livraison', '/about',
@@ -12,7 +13,7 @@ export function staticPublicMetadata(url) {
   let path = url.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (path === '/index.html') path = '/';
   // No session, language cookie, private document or unverified dynamic record.
-  return publicPages.has(path) || seoFamily(path) ? pageMetadata(path, url.search, 'fr') : null;
+  return publicPages.has(path) || seoFamily(path) || seoBrand(path) ? pageMetadata(path, url.search, 'fr') : null;
 }
 
 export function renderFallbackMetadata(html, meta) {
@@ -20,6 +21,7 @@ export function renderFallbackMetadata(html, meta) {
   // Only replace tags owned by our built index.html, never arbitrary page content.
   const clean = html
     .replace(/<title\b[^>]*\bdata-newoteg-fallback[^>]*>[\s\S]*?<\/title>/gi, '')
+    .replace(/<script\b[^>]*\bdata-newoteg-fallback[^>]*>[\s\S]*?<\/script>/gi, '')
     .replace(/<(?:meta|link)\b[^>]*\bdata-newoteg-fallback[^>]*>/gi, '');
   const tag = (attribute, key, value) => `<meta data-newoteg-fallback ${attribute}="${key}" content="${escape(value)}" />`;
   const image = meta.image || `${SITE_ORIGIN}/logo.png`;
@@ -37,5 +39,18 @@ export function renderFallbackMetadata(html, meta) {
     `<link data-newoteg-fallback rel="canonical" href="${escape(meta.canonical)}" />`,
     tag('property', 'og:url', meta.canonical),
   );
+  if (Array.isArray(meta.breadcrumb) && meta.breadcrumb.length > 0) {
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: meta.breadcrumb.map((entry, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: entry.name,
+        item: entry.item,
+      })),
+    };
+    tags.push(`<script type="application/ld+json" data-newoteg-fallback data-newoteg-breadcrumb>${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>`);
+  }
   return clean.replace('</head>', () => tags.join('\n') + '\n</head>');
 }

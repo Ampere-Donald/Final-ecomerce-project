@@ -71,11 +71,11 @@ export default function Header() {
   }, []);
   const links = [
     ["/catalogue", "Tout le catalogue", "All products"],
-    ["/catalogue?search=câble", "Câbles & connectique", "Cables & connectors"],
-    ["/catalogue?search=alimentation", "Alimentation", "Power supplies"],
-    ["/catalogue?search=composant", "Composants", "Components"],
-    ["/catalogue?search=outillage", "Outillage", "Tools"],
-    ["/catalogue?search=adaptateur", "Vidéo & adaptateurs", "Video & adapters"],
+    ["/catalogue/cables-connectique", "Câbles & connectique", "Cables & connectors"],
+    ["/catalogue/alimentation-energie", "Alimentation", "Power supplies"],
+    ["/catalogue/composants-electroniques", "Composants", "Components"],
+    ["/catalogue/outillage", "Outillage", "Tools"],
+    ["/catalogue/adaptateurs", "Vidéo & adaptateurs", "Video & adapters"],
     ["/equivalences", "Équivalences", "Equivalents"],
     ["/guides", "Guides", "Guides"],
     ["/devis", "Devis", "Quotes"],

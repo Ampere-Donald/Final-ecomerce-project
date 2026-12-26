@@ -12,9 +12,11 @@ import prefetchCatalogue from '../tooling/prefetchCatalogue.js';
 
 test('dedicated families share their real catalogue selection and indexable metadata', () => {
   assert.equal(new Set(seoFamilies.map(familyPath)).size, seoFamilies.length);
-  assert.equal(new Set(seoFamilies.map(family => family.subcategory)).size, seoFamilies.length);
+  assert.equal(new Set(seoFamilies.map(family => `${family.category}:${family.subcategory || ''}`)).size, seoFamilies.length);
+  assert.equal(seoFamilies.length, 37);
   for (const slug of ['cartes-tv', 'potentiometres', 'diodes-ponts-redresseurs',
-    'fusibles-protections', 'adaptateurs', 'tournevis-pinces']) {
+    'fusibles-protections', 'adaptateurs', 'tournevis-pinces',
+    'composants-electroniques', 'cables-audio-video', 'fers-stations-souder', 'piles', 'outillage']) {
     assert.ok(seoFamily('/catalogue/' + slug), slug);
   }
   for (const family of seoFamilies) {
@@ -23,7 +25,7 @@ test('dedicated families share their real catalogue selection and indexable meta
     assert.equal(isApplicationDocument(path), true);
     const query = catalogueQuery(familyParameters(new URLSearchParams('page=2'), family));
     assert.equal(query.category, family.category);
-    assert.equal(query.subcategory, family.subcategory);
+    assert.equal(query.subcategory, family.subcategory || '');
     assert.equal(query.page, 2);
     assert.equal(pageMetadata(path).robots, 'index, follow');
     assert.equal(pageMetadata(path, '?page=2').canonical, 'https://newoteg.com' + path + '?page=2');
@@ -38,9 +40,15 @@ test('family refinements, conflicting selectors and malformed pagination stay ou
     for (const query of ['?search=x', '?sort=price-asc', '?instock=true', '?page=0', '?page=-1', '?page=1.2', '?page=2&page=3', '?page=9007199254740992', '?category=other', '?sub=other']) {
       assert.equal(pageMetadata(familyPath(family), query).robots, 'noindex, follow', query);
     }
-    const selectors = new URLSearchParams({ category: family.category, sub: family.subcategory });
+    const selectors = family.subcategory
+      ? new URLSearchParams({ category: family.category, sub: family.subcategory })
+      : new URLSearchParams({ category: family.category });
     assert.equal(pageMetadata(familyPath(family), '?' + selectors).robots, 'index, follow');
-    assert.equal(familyParameters(new URLSearchParams('category=other&sub=other'), family).get('sub'), family.subcategory);
+    if (family.subcategory) {
+      assert.equal(familyParameters(new URLSearchParams('category=other&sub=other'), family).get('sub'), family.subcategory);
+    } else {
+      assert.equal(pageMetadata(familyPath(family), '?sub=other').robots, 'noindex, follow');
+    }
   }
 });
 
@@ -53,6 +61,7 @@ test('edge serves family metadata, while unknown family slugs remain 404', async
     assert.ok(html.includes(family.fr));
     assert.ok(html.includes('content="index, follow"'));
     assert.ok(html.includes('href="https://newoteg.com' + familyPath(family) + '"'));
+    assert.ok(html.includes('data-newoteg-breadcrumb'));
   }
   const response = await worker.fetch(new Request('https://newoteg.com/catalogue/not-a-family'), env);
   assert.equal(response.status, 404);

@@ -18,6 +18,7 @@ import { useI18n } from "../context/I18nContext";
 import { Copy } from "./Elements";
 import useResource from "./useResource";
 import { catalogueFamilies, categoryDestination, familySearches } from "./catalogueNavigation";
+import { familyPath, seoFamilyByCategory, seoFamilyBySelection } from "./seoFamilies.js";
 
 const icons = {
   cables: Cable,
@@ -128,10 +129,12 @@ export default function CatalogueMenu({ onNavigate }) {
           />
         </p>
         <div className="e-catalogue-category-grid">
-          {family?.categories.map((category) => (
+          {family?.categories.map((category) => {
+            const mapped = seoFamilyByCategory(category.id);
+            return (
             <Link
               key={category.id}
-              to={categoryDestination(category.id)}
+              to={mapped ? familyPath(mapped) : categoryDestination(category.id)}
               onClick={onNavigate}
             >
               <strong>{category.nom}</strong>
@@ -143,14 +146,21 @@ export default function CatalogueMenu({ onNavigate }) {
               </span>
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
-          ))}
+            );
+          })}
         </div>
         <nav className="e-catalogue-subfamilies" aria-label={lang === "en" ? "Subcategories" : "Sous-catégories"}>
-          {family?.categories.flatMap((category) => (category.sousCategories || []).map((child) => (
-            <Link key={child.id} to={`${categoryDestination(category.id)}&sub=${encodeURIComponent(child.id)}`} onClick={onNavigate}>
+          {family?.categories.flatMap((category) => (category.sousCategories || []).map((child) => {
+            const mapped = seoFamilyBySelection(category.id, child.id);
+            const href = mapped && mapped.subcategory === child.id
+              ? familyPath(mapped)
+              : `${categoryDestination(category.id)}&sub=${encodeURIComponent(child.id)}`;
+            return (
+            <Link key={child.id} to={href} onClick={onNavigate}>
               {child.nom} ({child._count?.produits ?? 0})
             </Link>
-          )))}
+            );
+          }))}
         </nav>
         {familySearches(family).length > 0 && <nav className="e-catalogue-subfamilies" aria-label={lang === "en" ? "Explore this family" : "Explorer cette famille"}>
           {familySearches(family).map(item => <Link to={item.href} onClick={onNavigate} key={item.href}>{label(item)}<ChevronRight size={14} aria-hidden="true" /></Link>)}

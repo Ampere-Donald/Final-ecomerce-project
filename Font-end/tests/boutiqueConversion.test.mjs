@@ -133,5 +133,6 @@ test("static conversion lists expose verified entries", () => {
   assert.ok(CAMEROON_CITIES.includes("Douala"));
   assert.ok(CAMEROON_CITIES.includes("Yaoundé"));
   assert.equal(BOUTIQUE_BRANDS.length, 8);
-  assert.ok(BOUTIQUE_BRANDS.some((b) => b.name === "UNI-T"));
+  assert.ok(BOUTIQUE_BRANDS.some((b) => b.name === "UNI-T" && b.slug === "uni-t"));
+  assert.ok(BOUTIQUE_BRANDS.every((b) => typeof b.slug === "string" && b.slug.length > 0));
 });

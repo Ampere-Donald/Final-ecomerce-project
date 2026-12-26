@@ -90,14 +90,20 @@ export function State({ loading, error, retry, children }) {
     );
   return children;
 }
-export function Crumbs({ title }) {
+export function Crumbs({ title, trail = [] }) {
   return (
     <nav className="e-crumbs" aria-label="Breadcrumb">
       <Link to="/">
         <Copy fr="Accueil" en="Home" />
       </Link>
-      <span>/</span>
-      <span>{title}</span>
+      {trail.filter((item) => item?.to && item?.label).map((item) => (
+        <span key={item.to} style={{ display: "contents" }}>
+          <span aria-hidden="true">/</span>
+          <Link to={item.to}>{item.label}</Link>
+        </span>
+      ))}
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{title}</span>
     </nav>
   );
 }

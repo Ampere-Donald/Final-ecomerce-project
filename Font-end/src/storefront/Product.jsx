@@ -34,7 +34,7 @@ import { recordObservation } from "./journey.js";
 import { useJourneyObservation } from "./useJourney.js";
 import { productSchemaJSON } from './productSchema.js';
 import { productPreviewDescription, productPreviewImage } from './productPreview.js';
-import { seoFamilies, familyPath } from './seoFamilies.js';
+import { seoFamilies, familyPath, seoFamilyByCategory } from './seoFamilies.js';
 import { publicCollectionGet } from "./publicCollectionCache";
 import {
   crossSellQueryPaths,
@@ -126,7 +126,15 @@ function Detail({ product }) {
   const content = readProductContent(product.documentation, lang);
   const essentials = essentialSpecifications(product,lang);
   const chosen = { ...product, image: product.images[active] || product.image };
-  const family = seoFamilies.find(f => f.category === product.categoryId && f.subcategory === product.subcategoryId);
+  const parentFamily = seoFamilyByCategory(product.categoryId);
+  const subFamily = product.subcategoryId
+    ? seoFamilies.find(f => f.category === product.categoryId && f.subcategory === product.subcategoryId)
+    : null;
+  const crumbTrail = [
+    { to: "/catalogue", label: "Catalogue" },
+    ...(parentFamily ? [{ to: familyPath(parentFamily), label: lang === "en" ? parentFamily.en : parentFamily.fr }] : []),
+    ...(subFamily ? [{ to: familyPath(subFamily), label: lang === "en" ? subFamily.en : subFamily.fr }] : []),
+  ];
   const deliverySummary = estimateDeliverySummary({
     ...deliverySelection,
     unitPrice: product.retailPrice || 0,
@@ -167,14 +175,14 @@ function Detail({ product }) {
   return (
     <>
       <PageMeta
-        title={`${name} — X-Electronic`}
+        title={`${name} — ${lang === "en" ? "Douala, Cameroon" : "Prix Douala, Cameroun"} | X-Electronic`}
         description={productPreviewDescription(product.documentation, product.description, name, lang)}
         image={product.images.map(productPreviewImage).find(Boolean)}
         type="product"
       />
       <script type="application/ld+json" data-product-schema="true" dangerouslySetInnerHTML={{ __html: productSchemaJSON(product, lang) }} />
       <div className="e-wrap e-product-page">
-        <Crumbs title={name} />
+        <Crumbs trail={crumbTrail} title={name} />
         <div className="e-product-layout">
           <section
             className="e-gallery"
@@ -220,8 +228,8 @@ function Detail({ product }) {
                 : product.brand || product.categoryName}
             </p>
             {product.categoryId && <nav className="e-catalogue-subfamilies" aria-label={lang === "fr" ? "Classement du produit" : "Product categories"}>
-              <Link to={`/catalogue?category=${encodeURIComponent(product.categoryId)}`}>{product.categoryName}</Link>
-              {product.subcategoryId && <Link to={family ? familyPath(family) : `/catalogue?category=${encodeURIComponent(product.categoryId)}&sub=${encodeURIComponent(product.subcategoryId)}`}>{product.subcategoryName}</Link>}
+              <Link to={parentFamily ? familyPath(parentFamily) : `/catalogue?category=${encodeURIComponent(product.categoryId)}`}>{product.categoryName}</Link>
+              {product.subcategoryId && <Link to={subFamily ? familyPath(subFamily) : `/catalogue?category=${encodeURIComponent(product.categoryId)}&sub=${encodeURIComponent(product.subcategoryId)}`}>{product.subcategoryName}</Link>}
             </nav>}
             <div className="e-product-price">
               <Price value={product.retailPrice} />

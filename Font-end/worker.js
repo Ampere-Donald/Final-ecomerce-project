@@ -16,6 +16,7 @@ import { catalogueBackendFragment, catalogueFragmentPageMissing, injectBackendCa
 import { invalidCataloguePage, missingCataloguePage } from './src/storefront/cataloguePagination.js';
 import { catalogueQuery } from './src/storefront/catalogueQuery.js';
 import { seoFamily } from './src/storefront/seoFamilies.js';
+import { seoBrand } from './src/storefront/seoBrands.js';
 import { productBackendFragment } from './src/storefront/backendProduct.js';
 import { injectProductFragment } from './src/storefront/initialProduct.js';
 import { sitemapResponse } from './src/storefront/publicSitemap.js';
@@ -102,7 +103,7 @@ export default {
         headers.delete('Content-Encoding');
         headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
         let html = renderFallbackMetadata(await response.text(), metadata);
-        const cataloguePage = url.pathname === '/catalogue' || Boolean(seoFamily(url.pathname));
+        const cataloguePage = url.pathname === '/catalogue' || Boolean(seoFamily(url.pathname)) || Boolean(seoBrand(url.pathname));
         let pageMissing = cataloguePage && invalidCataloguePage(url.searchParams);
         if (cataloguePage && !pageMissing && env.backendCatalogue) {
           try {

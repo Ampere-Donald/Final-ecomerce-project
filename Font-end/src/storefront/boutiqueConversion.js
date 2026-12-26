@@ -45,16 +45,16 @@ export const CAMEROON_CITIES = [
   "Dschang",
 ];
 
-// Brands verified against the live public catalogue inventory.
+// Brands verified against the live public catalogue inventory and mapped to /marques/:slug.
 export const BOUTIQUE_BRANDS = [
-  { name: "UNI-T", query: "UNI-T", labelFr: "Mesure & multimètres", labelEn: "Meters & testing" },
-  { name: "EPICA", query: "EPICA", labelFr: "Appareils & accessoires", labelEn: "Devices & accessories" },
-  { name: "STARGOLD", query: "STARGOLD", labelFr: "TV & réception", labelEn: "TV & reception" },
-  { name: "PANASONIC", query: "PANASONIC", labelFr: "Piles & composants", labelEn: "Batteries & parts" },
-  { name: "PHILIPS", query: "PHILIPS", labelFr: "Composants & audio", labelEn: "Parts & audio" },
-  { name: "DURACELL", query: "DURACELL", labelFr: "Piles & énergie", labelEn: "Batteries & power" },
-  { name: "ST", query: "ST", labelFr: "Semi-conducteurs", labelEn: "Semiconductors" },
-  { name: "HI-WATT", query: "HI-WATT", labelFr: "Piles 9V & énergie", labelEn: "9V batteries & power" },
+  { slug: "uni-t", name: "UNI-T", query: "UNI-T", labelFr: "Mesure & multimètres", labelEn: "Meters & testing" },
+  { slug: "epica", name: "EPICA", query: "EPICA", labelFr: "Appareils & outillage", labelEn: "Devices & tools" },
+  { slug: "stargold", name: "STARGOLD", query: "STARGOLD", labelFr: "TV & réception", labelEn: "TV & reception" },
+  { slug: "panasonic", name: "PANASONIC", query: "PANASONIC", labelFr: "Cartes TV & circuits", labelEn: "TV boards & ICs" },
+  { slug: "philips", name: "PHILIPS", query: "PHILIPS", labelFr: "Composants & audio", labelEn: "Parts & audio" },
+  { slug: "toshiba", name: "TOSHIBA", query: "TOSHIBA", labelFr: "Transistors & stockage", labelEn: "Transistors & storage" },
+  { slug: "sharp", name: "SHARP", query: "SHARP", labelFr: "Circuits intégrés", labelEn: "Integrated circuits" },
+  { slug: "hiwatt", name: "HI-WATT", query: "HIWATT", labelFr: "Piles 9V & énergie", labelEn: "9V batteries & power" },
 ];
 
 export function offerSavings(price, offer) {

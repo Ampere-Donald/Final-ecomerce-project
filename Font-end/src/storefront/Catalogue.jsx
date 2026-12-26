@@ -1,7 +1,8 @@
 import EquivalenceEntry from "./EquivalenceEntry";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
-import { seoFamilies, seoFamily, familyPath, familyParameters } from './seoFamilies.js';
+import { seoFamilies, seoFamily, familyPath, familyParameters, seoFamilyByCategory, topLevelSeoFamilies } from './seoFamilies.js';
+import { seoBrands, seoBrand, brandPath, brandParameters } from './seoBrands.js';
 import PageMeta from "./PageMeta";
 import { Camera, SlidersHorizontal, X, ArrowRight } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
@@ -30,7 +31,12 @@ export default function Catalogue() {
   const location = useLocation();
   const navigate = useNavigate();
   const family = seoFamily(location.pathname);
-  const effectiveParams = familyParameters(params, family);
+  const brand = family ? null : seoBrand(location.pathname);
+  const effectiveParams = brand ? brandParameters(params, brand) : familyParameters(params, family);
+  const parentFamily = family?.subcategory ? seoFamilyByCategory(family.category) : null;
+  const childFamilies = family && !family.subcategory
+    ? seoFamilies.filter(item => item.category === family.category && Boolean(item.subcategory))
+    : [];
   const [open, setOpen] = useState(false);
   const [list, setList] = useState(false);
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
@@ -84,7 +90,7 @@ export default function Catalogue() {
   const cats = Array.isArray(categoryData) ? categoryData : categoryData?.data || [];
   const children = cats.find((c) => c.id === category)?.sousCategories || [];
   const change = (key, value) => {
-    if (family && ['category', 'sub'].includes(key)) {
+    if ((family && ['category', 'sub'].includes(key)) || (brand && key === 'search')) {
       const next = new URLSearchParams(effectiveParams);
       if (value) next.set(key, value); else next.delete(key);
       if (key === 'category') next.delete('sub');
@@ -179,14 +185,34 @@ export default function Catalogue() {
   );
   return (
     <>
-      <PageMeta title={query ? `${query} — Catalogue — X-Electronic` : undefined}
+      <PageMeta title={!brand && query ? `${query} — Catalogue — X-Electronic` : undefined}
         noindex={invalidCataloguePage(params) || (!resource.loading && !resource.error && !parseError && missingCataloguePage(params, resource.data))} />
       <div className="e-wrap e-catalogue">
-        <Crumbs title={family ? (lang === 'en' ? family.en : family.fr) : 'Catalogue'} />
+        <Crumbs
+          trail={
+            brand
+              ? [{ to: '/catalogue', label: 'Catalogue' }]
+              : family
+                ? [
+                    { to: '/catalogue', label: 'Catalogue' },
+                    ...(parentFamily ? [{ to: familyPath(parentFamily), label: lang === 'en' ? parentFamily.en : parentFamily.fr }] : []),
+                  ]
+                : []
+          }
+          title={
+            brand
+              ? brand.name
+              : family
+                ? (lang === 'en' ? family.en : family.fr)
+                : 'Catalogue'
+          }
+        />
         <div className="e-page-lead">
           <h1>
             {showingPhotoResults ? (
               <Copy fr="Résultats de recherche par photo" en="Photo search results" />
+            ) : brand ? (
+              `${brand.name} — ${lang === 'en' ? brand.taglineEn : brand.taglineFr}`
             ) : query ? (
               lang === "fr" ? (
                 `Résultats pour « ${query} »`
@@ -197,6 +223,7 @@ export default function Catalogue() {
               family ? (lang === 'en' ? family.en : family.fr) : <Copy fr="Produits électroniques" en="Electronic products" />
             )}
           </h1>
+          {brand && <p>{lang === 'en' ? brand.descriptionEn : brand.descriptionFr}</p>}
           {family && <p>{lang === 'en' ? family.descriptionEn : family.descriptionFr}</p>}
           <p aria-live="polite">
             {showingPhotoResults ? (
@@ -266,8 +293,15 @@ export default function Catalogue() {
           </section>
         )}
         <nav className="e-chips e-family-links" aria-label={lang === 'en' ? 'Specialist categories' : 'Familles spécialisées'}>
-          {seoFamilies.map(item => <Link key={item.slug} to={familyPath(item)} aria-current={item === family ? 'page' : undefined}>{lang === 'en' ? item.en : item.fr}</Link>)}
-          {family && <Link to="/catalogue"><Copy fr="Tout le catalogue" en="All products" /></Link>}
+          {brand
+            ? seoBrands.map(item => <Link key={item.slug} to={brandPath(item)} aria-current={item === brand ? 'page' : undefined}>{item.name}</Link>)
+            : childFamilies.length > 0
+              ? <>
+                  {parentFamily && <Link to={familyPath(parentFamily)}>{lang === 'en' ? parentFamily.en : parentFamily.fr}</Link>}
+                  {childFamilies.map(item => <Link key={item.slug} to={familyPath(item)}>{lang === 'en' ? item.en : item.fr}</Link>)}
+                </>
+              : topLevelSeoFamilies.map(item => <Link key={item.slug} to={familyPath(item)} aria-current={item === family ? 'page' : undefined}>{lang === 'en' ? item.en : item.fr}</Link>)}
+          {(family || brand) && <Link to="/catalogue"><Copy fr="Tout le catalogue" en="All products" /></Link>}
         </nav>
         <div className="e-tools">
           <button className="e-btn e-secondary" disabled={!ready} onClick={() => setOpen(true)}>
@@ -412,12 +446,18 @@ export default function Catalogue() {
             {page < result.pages ? <Link to={pageLink(page + 1)} rel="next"><Copy fr="Suivant" en="Next" /></Link> : <span aria-disabled="true"><Copy fr="Suivant" en="Next" /></span>}
           </nav>
         )}
+        {brand && (
+          <section className="e-family-guidance" aria-labelledby="brand-guidance-title">
+            <h2 id="brand-guidance-title"><Copy fr={`Bien choisir votre article ${brand.name}`} en={`Choosing your ${brand.name} product`} /></h2>
+            <ul>{(lang === 'en' ? brand.guidanceEn : brand.guidanceFr).map(point => <li key={point}>{point}</li>)}</ul>
+          </section>
+        )}
         {family && familyGuidance[family.slug] && <section className="e-family-guidance" aria-labelledby="family-guidance-title">
           <h2 id="family-guidance-title"><Copy fr="Les repères pour choisir" en="What to check before choosing" /></h2>
           <ul>{familyGuidance[family.slug][lang === 'en' ? 'en' : 'fr'].map(point => <li key={point}>{point}</li>)}</ul>
-          <p><Copy fr="Repères généraux : " en="General guidance: " /><a href={familyGuidance[family.slug].source[1]} target="_blank" rel="noopener noreferrer">{familyGuidance[family.slug].source[0]}</a></p>
+          {familyGuidance[family.slug].source && <p><Copy fr="Repères généraux : " en="General guidance: " /><a href={familyGuidance[family.slug].source[1]} target="_blank" rel="noopener noreferrer">{familyGuidance[family.slug].source[0]}</a></p>}
         </section>}
-        {query && <EquivalenceEntry query={query} />}
+        {!brand && query && <EquivalenceEntry query={query} />}
         <div className="e-catalogue-hint">
           <span><Copy fr="Une référence ou un besoin précis ?" en="A reference or a specific need?" /></span>
           <Link to="/contact"><Copy fr="Demander conseil" en="Ask for advice" /><ArrowRight size={16} /></Link>
