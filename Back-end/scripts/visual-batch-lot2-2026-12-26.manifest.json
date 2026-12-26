@@ -1,0 +1,155 @@
+{
+  "batch": "visual-batch-lot2-2026-12-26",
+  "generatedAt": "2026-12-26T04:15:00+01:00",
+  "replacements": [
+    {
+      "id": "c5786fd2-044f-48af-ab09-e5cf2c5abaee",
+      "code": "0000211",
+      "nomProduit": "ADAPTATEUR MERKAN (2P+T)",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cf6768ed1d219a1cc7c78b3f1f790223ee8fcd9c/Font-end/public/product-images/arrivage-20261128-ro12-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "0000211.webp"
+    },
+    {
+      "id": "68151cd7-a09c-490e-ba0b-752eebe89b47",
+      "code": "0000274",
+      "nomProduit": "PINCES AMPERIMETRIQUE  EPICA EP60552",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261125-ep08-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "0000274.webp"
+    },
+    {
+      "id": "23a2c8aa-2078-4a3b-9f1b-b0ef05fe866d",
+      "code": "403011",
+      "nomProduit": "PINCE UNIV  8''",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/419330fc9c95866bb03a95d173337729c04d19e6/Font-end/public/product-images/arrivage-20261126-zx02-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "403011.webp"
+    },
+    {
+      "id": "e3b764da-ac1e-4a60-8630-d6b8ef63b24b",
+      "code": "0000170",
+      "nomProduit": "CUTTER EPICA EP 10076 19MM",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261125-ep03-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "0000170.webp"
+    },
+    {
+      "id": "745058f3-7a4b-4577-851a-7320b34388e9",
+      "code": "0000308",
+      "nomProduit": "MULTIMETRE UNIT 33C+",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261128-ro02-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "0000308.webp"
+    },
+    {
+      "id": "ce76e9b6-0e11-4eef-a8f6-7993c134c380",
+      "code": "215028",
+      "nomProduit": "CUTTER",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/0fe38f90d91ed4e3882c135dcf3f59e6c3c39b48/Font-end/public/product-images/arrivage-20261126-ch02-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "215028.webp"
+    },
+    {
+      "id": "73072957-825c-43c2-b479-a79d439cff2c",
+      "code": "202001",
+      "nomProduit": "CLE ETOILE EN JEUX PM",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d4d74e588e725eb9ca88106d6ee15c44baaa2d92/Font-end/public/product-images/arrivage-20261128-ro07-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "202001.webp"
+    },
+    {
+      "id": "ae92b01c-ec33-495b-a3c7-9ba1a1dd1afd",
+      "code": "202002",
+      "nomProduit": "CLE ETOILE EN JEUX GM",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/d4d74e588e725eb9ca88106d6ee15c44baaa2d92/Font-end/public/product-images/arrivage-20261128-ro09-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "202002.webp"
+    },
+    {
+      "id": "c7544a2a-a417-42ac-80dd-c8a28dac4462",
+      "code": "202004",
+      "nomProduit": "CLE A LAINE EN JEUX PM",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/7ae524628a8d02d355bbff5cdf5d9de31e20f3cb/Font-end/public/product-images/arrivage-20261128-ro08-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "202004.webp"
+    },
+    {
+      "id": "0e7d413d-f4b4-4ebc-a595-4e41a2f698a0",
+      "code": "0000226",
+      "nomProduit": "SCOTCH DOUBLE FACE JAUNE",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/4ee6d1d6e28df8f9e87778b2b29fc4e98883d31b/Font-end/public/product-images/arrivage-20261124-mcp04-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "0000226.webp"
+    },
+    {
+      "id": "74d50cc1-bffb-42da-a9bc-bcc13ff2135a",
+      "code": "0000219",
+      "nomProduit": "PRISE YAKI (2P+T)",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/cce8e4c9412241f52e8f13acf485070b51bcb554/Font-end/public/product-images/arrivage-20261128-ro06-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "0000219.webp"
+    },
+    {
+      "id": "f860f1cd-030b-427f-bf01-00d83abd8d2c",
+      "code": "0000069",
+      "nomProduit": "BOUGIE COLLE PM",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/b5aeffe98b3caf34e7e21a4408080508b9d5c54b/Font-end/public/product-images/arrivage-20261124-mcp02-source.jpg",
+      "category": "raw-source",
+      "localWebpFilename": "0000069.webp"
+    },
+    {
+      "id": "652ded78-21a0-423a-8d0c-6532f3d892d6",
+      "code": "0000731",
+      "nomProduit": "Tournevis à manche à motifs rouges, blancs et bleus",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261126-ch06.webp",
+      "category": "raw-box",
+      "localWebpFilename": "0000731.webp"
+    }
+  ],
+  "pendingReplacements": [
+    {
+      "id": "dd6fd387-e669-4e8b-a26a-150e504b0af6",
+      "code": "0000735",
+      "nomProduit": "Batterie rechargeable à cosses, modèle à identifier",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261128-bc28-02.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "34176cd2-b1c9-44e4-82be-1e7506f0db28",
+      "code": "111016",
+      "nomProduit": "1N4001 – Diode redresseuse axiale, série 1n400x",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790435589/produits/eq95gzd2zyfgtrrcud9r.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "f28d9da2-0568-473b-b04b-08c6f1f8beed",
+      "code": "111019",
+      "nomProduit": "1N4007 – Diode redresseuse axiale, série 1n400x",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790435592/produits/xwi6dznqcbez7qvzviqw.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "8acc236c-d6db-496c-ae95-3e333a2b172d",
+      "code": "111021",
+      "nomProduit": "1N5392 – Diode redresseuse axiale",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790435594/produits/bhi5xnpjmpdywnqswlv0.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "e9f93e4d-cff7-48b9-a710-81c29f509706",
+      "code": "1031106",
+      "nomProduit": "Module amplificateur artisanal à 8 transistors A1943 / C5200, 4 paires",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790438029/produits/enjtfvishxvxfvzma47u.webp",
+      "category": "raw-box"
+    },
+    {
+      "id": "cd15e565-b0f2-4730-a389-8ef5b605b517",
+      "code": "1031108",
+      "nomProduit": "Module amplificateur local à 2 transistors 2SA1302 / 2SC3281",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790438079/produits/bjhhllgfuijoveynxytb.webp",
+      "category": "raw-box"
+    }
+  ],
+  "clearSecondarySourceIds": []
+}
