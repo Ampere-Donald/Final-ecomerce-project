@@ -39,7 +39,8 @@ import {
 const views = [
   ["TOUS", "Tous"],
   ["A_VERIFIER", "À vérifier"],
-  ["PRIX_COMPTOIR_A_VERIFIER", "Prix à vérifier"],
+  ["PRIX_A_VERIFIER", "Prix à vérifier"],
+  ["PRIX_COMPTOIR_A_VERIFIER", "Comptoir (site seul)"],
   ["PROPOSITIONS", "Propositions"],
   ["A_DISCUTER", "À discuter"],
   ["VERIFIES", "Entièrement vérifiés"],
@@ -520,7 +521,7 @@ export function CatalogueRevision() {
   }
   function directAction(p: Product) {
     const needsCounterReview = p.prixWeb && !p.estActif && !p.desactiveLe && !isVerified(p, "PRIX");
-    if (needsCounterReview || !canCheck || state === "PRIX_COMPTOIR_A_VERIFIER" || !p.imageUrl ||
+    if (needsCounterReview || !canCheck || state === "PRIX_A_VERIFIER" || state === "PRIX_COMPTOIR_A_VERIFIER" || !p.imageUrl ||
         p.propositionsCatalogue?.length || selected.has(p.id) || edits[p.id] ||
         reviewSubjects.every((subject) => isVerified(p, subject))) return null;
     return <VerifyButton product={p} pending={verifying} onClick={() => void verify(p)} />;
@@ -589,6 +590,7 @@ export function CatalogueRevision() {
       <RevisionEditor
         key={`${userId}:${article}`}
         detail={detail}
+        initialSubject={state === "PRIX_A_VERIFIER" || state === "PRIX_COMPTOIR_A_VERIFIER" ? "PRIX" : "COMPLET"}
         categories={categories}
         userId={userId}
         canValidate={canValidate || canCorrectOwn}
@@ -751,7 +753,14 @@ export function CatalogueRevision() {
           {error}
         </p>
       )}
-      <label className="revision-field sm:hidden"><span>Vue de travail</span><select value={state} onChange={e => updateFilters({ etat: e.target.value })}>{views.map(([key, label]) => <option value={key} key={key}>{label} ({listing.counts[key] ?? '—'})</option>)}</select></label>
+      <label className="revision-field revision-view-selector">
+        <span>Vue de travail</span>
+        <select value={state} onChange={e => updateFilters({ etat: e.target.value })}>
+          {views.map(([key, label]) => (
+            <option value={key} key={key}>{label} ({listing.counts[key] ?? '—'})</option>
+          ))}
+        </select>
+      </label>
       <div className="revision-tabs">
         {views.map(([key, label]) => (
           <button
@@ -764,6 +773,11 @@ export function CatalogueRevision() {
           </button>
         ))}
       </div>
+      {state === "PRIX_A_VERIFIER" && (
+        <p className="text-sm text-slate-600">
+          Vérifiez les prix de gros, de demi-gros et de détail. Les propositions en attente se trouvent dans « Propositions » et « À discuter ».
+        </p>
+      )}
       {state === "PRIX_COMPTOIR_A_VERIFIER" && (
         <p className="text-sm text-slate-600">
           Ces articles sont vendus sur le site. Le comptoir reste fermé après la vérification du prix, jusqu’à son activation.
@@ -943,7 +957,11 @@ export function CatalogueRevision() {
       </div>
       {canValidate && listing.data.length > 0 && (
         <div className="revision-desktop revision-panel">
-          <p className="text-sm text-slate-600 mb-3">Marquez les fiches correctes directement comme vérifiées. Utilisez la sélection pour les corrections de prix.</p>
+          <p className="text-sm text-slate-600 mb-3">
+            {state === "PRIX_A_VERIFIER" || state === "PRIX_COMPTOIR_A_VERIFIER"
+              ? "Ouvrez la fiche pour valider les prix ou sélectionnez plusieurs articles pour les traiter ensemble."
+              : "Marquez les fiches correctes directement comme vérifiées. Utilisez la sélection pour les corrections de prix."}
+          </p>
           <table className="revision-table">
             <thead>
               <tr>
