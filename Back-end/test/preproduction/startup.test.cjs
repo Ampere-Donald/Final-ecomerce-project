@@ -58,6 +58,29 @@ test('server starts after both checks, with duplicate startup migrations disable
   assert.match(calls[3].args[0], /main.js$/);
   assert.equal(calls[3].options.env.RUN_PRISMA_MIGRATIONS, 'false');
 });
+test('Orange TLS adds the verified issuer only to the API and respects an existing CA bundle', async (t) => {
+  const saved = { ...process.env };
+  t.after(() => {
+    for (const name of ['OM_ENVIRONMENT', 'NODE_EXTRA_CA_CERTS']) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+  });
+  process.env.OM_ENVIRONMENT = 'production';
+  delete process.env.NODE_EXTRA_CA_CERTS;
+  const calls = [];
+  await startPreproduction(simulate([0, 0, 0, 0], calls), new EventEmitter());
+  for (const call of calls.slice(0, 3))
+    assert.equal(call.options.env.NODE_EXTRA_CA_CERTS, undefined);
+  const pem = require('node:fs').readFileSync(calls[3].options.env.NODE_EXTRA_CA_CERTS);
+  const cert = new (require('node:crypto').X509Certificate)(pem);
+  assert.equal(cert.ca, true);
+  assert.match(cert.subject, /DigiCert Global G2 TLS RSA SHA256 2020 CA1/);
+  process.env.NODE_EXTRA_CA_CERTS = '/custom.pem';
+  const custom = [];
+  await startPreproduction(simulate([0, 0, 0, 0], custom), new EventEmitter());
+  assert.equal(custom[3].options.env.NODE_EXTRA_CA_CERTS, '/custom.pem');
+});
 for (const stage of [1, 2, 4]) {
   test(`SIGTERM reaches child during stage ${stage} and prevents further startup`, async () => {
     const signals = new EventEmitter();
