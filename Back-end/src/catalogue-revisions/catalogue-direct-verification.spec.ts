@@ -24,9 +24,15 @@ describe('Vérification directe du catalogue', () => {
       findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn().mockResolvedValue(0),
     };
-    const service = new CatalogueRevisionsService({ produit } as any);
+    const service = new CatalogueRevisionsService({ produit, $queryRaw: async () => [{ id: "p1" }] } as any);
     const list = await service.list({ etat: 'PRIX_A_VERIFIER' });
     expect(list.counts).toHaveProperty('PRIX_A_VERIFIER');
+    for (const [etat, id] of [['RELEVE_BOUTIQUE', { notIn: ['p1'] }], ['ARBITRAGE_PRIX', { in: ['p1'] }]] as const) {
+      expect(list.counts).toHaveProperty(etat);
+      await service.list({ etat });
+      const filters = produit.findMany.mock.calls.at(-1)![0].where.AND[1].AND;
+      expect(filters).toEqual([...produit.findMany.mock.calls[0][0].where.AND[1].AND, { id }]);
+    }
     expect(produit.findMany.mock.calls[0][0].where.AND[1]).toEqual({
       AND: [
         { propositionsCatalogue: { none: { statut: 'EN_ATTENTE' } } },

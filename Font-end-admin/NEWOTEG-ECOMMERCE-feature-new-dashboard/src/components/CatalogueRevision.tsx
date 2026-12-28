@@ -40,11 +40,14 @@ const views = [
   ["TOUS", "Tous"],
   ["A_VERIFIER", "À vérifier"],
   ["PRIX_A_VERIFIER", "Prix à vérifier"],
+  ["RELEVE_BOUTIQUE", "Relevé boutique"],
+  ["ARBITRAGE_PRIX", "Prix à arbitrer"],
   ["PRIX_COMPTOIR_A_VERIFIER", "Comptoir (site seul)"],
   ["PROPOSITIONS", "Propositions"],
   ["A_DISCUTER", "À discuter"],
   ["VERIFIES", "Entièrement vérifiés"],
 ];
+const priceViews = new Set(["PRIX_A_VERIFIER", "PRIX_COMPTOIR_A_VERIFIER", "RELEVE_BOUTIQUE", "ARBITRAGE_PRIX"]);
 const fields = ["prixDetail", "prixDemiGros", "prixGros"] as const;
 const empty: Listing = { data: [], total: 0, page: 1, lastPage: 1, counts: {} };
 interface BatchPreview {
@@ -521,7 +524,7 @@ export function CatalogueRevision() {
   }
   function directAction(p: Product) {
     const needsCounterReview = p.prixWeb && !p.estActif && !p.desactiveLe && !isVerified(p, "PRIX");
-    if (needsCounterReview || !canCheck || state === "PRIX_A_VERIFIER" || state === "PRIX_COMPTOIR_A_VERIFIER" || !p.imageUrl ||
+    if (needsCounterReview || !canCheck || priceViews.has(state) || !p.imageUrl ||
         p.propositionsCatalogue?.length || selected.has(p.id) || edits[p.id] ||
         reviewSubjects.every((subject) => isVerified(p, subject))) return null;
     return <VerifyButton product={p} pending={verifying} onClick={() => void verify(p)} />;
@@ -590,7 +593,7 @@ export function CatalogueRevision() {
       <RevisionEditor
         key={`${userId}:${article}`}
         detail={detail}
-        initialSubject={state === "PRIX_A_VERIFIER" || state === "PRIX_COMPTOIR_A_VERIFIER" ? "PRIX" : "COMPLET"}
+        initialSubject={priceViews.has(state) ? "PRIX" : "COMPLET"}
         categories={categories}
         userId={userId}
         canValidate={canValidate || canCorrectOwn}
@@ -773,6 +776,16 @@ export function CatalogueRevision() {
           </button>
         ))}
       </div>
+      {state === "RELEVE_BOUTIQUE" && (
+        <p className="text-sm text-slate-600">
+          Relevez le gros, le demi-gros et le détail sur place. Les écarts des cahiers sont dans « Prix à arbitrer ».
+        </p>
+      )}
+      {state === "ARBITRAGE_PRIX" && (
+        <p className="text-sm text-slate-600">
+          Comparez les tarifs du cahier au lot et au coût enregistré avant de valider.
+        </p>
+      )}
       {state === "PRIX_A_VERIFIER" && (
         <p className="text-sm text-slate-600">
           Vérifiez les prix de gros, de demi-gros et de détail. Les propositions en attente se trouvent dans « Propositions » et « À discuter ».
@@ -958,7 +971,7 @@ export function CatalogueRevision() {
       {canValidate && listing.data.length > 0 && (
         <div className="revision-desktop revision-panel">
           <p className="text-sm text-slate-600 mb-3">
-            {state === "PRIX_A_VERIFIER" || state === "PRIX_COMPTOIR_A_VERIFIER"
+            {priceViews.has(state)
               ? "Ouvrez la fiche pour valider les prix ou sélectionnez plusieurs articles pour les traiter ensemble."
               : "Marquez les fiches correctes directement comme vérifiées. Utilisez la sélection pour les corrections de prix."}
           </p>
