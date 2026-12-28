@@ -174,10 +174,14 @@ export class CatalogueRevisionsService {
       },
     };
     if (state === 'TOUS') return {};
-    if (state === 'PRIX_COMPTOIR_A_VERIFIER') return {
-      ...webOnlyWhere,
+    const unverifiedPrices = {
       OR: [{ prixVerifieRevision: null }, { NOT: this.verified('PRIX') }],
     };
+    if (state === 'PRIX_COMPTOIR_A_VERIFIER') return {
+      ...webOnlyWhere,
+      ...unverifiedPrices,
+    };
+    if (state === 'PRIX_A_VERIFIER') return { AND: [noPending, unverifiedPrices] };
     if (state === 'A_DISCUTER') return discussion;
     if (state === 'PROPOSITIONS')
       return { AND: [pending, { NOT: discussion }] };
@@ -241,6 +245,7 @@ export class CatalogueRevisionsService {
     const states = [
       'TOUS',
       'A_VERIFIER',
+      'PRIX_A_VERIFIER',
       'PRIX_COMPTOIR_A_VERIFIER',
       'PROPOSITIONS',
       'A_DISCUTER',

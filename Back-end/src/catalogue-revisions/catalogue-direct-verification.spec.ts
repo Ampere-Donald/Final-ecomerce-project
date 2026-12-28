@@ -18,6 +18,26 @@ describe('Vérification directe du catalogue', () => {
   };
   const admin = { id: 'admin', role: 'ADMIN' };
 
+  it('isole les prix non vérifiés sans inclure les propositions en attente', async () => {
+    const produit = {
+      fields: { prixRevision: 'prixRevision' },
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(0),
+    };
+    const service = new CatalogueRevisionsService({ produit } as any);
+    const list = await service.list({ etat: 'PRIX_A_VERIFIER' });
+    expect(list.counts).toHaveProperty('PRIX_A_VERIFIER');
+    expect(produit.findMany.mock.calls[0][0].where.AND[1]).toEqual({
+      AND: [
+        { propositionsCatalogue: { none: { statut: 'EN_ATTENTE' } } },
+        { OR: [
+          { prixVerifieRevision: null },
+          { NOT: { prixVerifieRevision: { equals: 'prixRevision' } } },
+        ] },
+      ],
+    });
+  });
+
   it('protège une proposition apparue depuis le chargement de la liste', async () => {
     const update = jest.fn();
     const count = jest.fn().mockResolvedValue(1);

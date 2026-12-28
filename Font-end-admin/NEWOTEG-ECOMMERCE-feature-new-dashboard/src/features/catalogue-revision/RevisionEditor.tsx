@@ -105,6 +105,7 @@ function revisionChanged(current: Product, base: Product, subject: Subject) {
 
 export function RevisionEditor({
   detail: initial,
+  initialSubject = "COMPLET",
   categories,
   userId,
   canValidate,
@@ -116,6 +117,7 @@ export function RevisionEditor({
   onSkip,
 }: {
   detail: Detail;
+  initialSubject?: Subject;
   categories: Category[];
   userId: string;
   canValidate: boolean;
@@ -133,7 +135,7 @@ export function RevisionEditor({
   const [form, setForm] = useState<Form>(
     { ...toForm(initial.produit), ...saved?.form },
   );
-  const [subject, setSubject] = useState<Subject>(saved?.subject || "COMPLET");
+  const [subject, setSubject] = useState<Subject>(saved?.subject || initialSubject);
   const [commentaire, setCommentaire] = useState(saved?.commentaire || "");
   const [proposalId, setProposalId] = useState(saved?.proposalId);
   const pending = useRef(saved?.pending);

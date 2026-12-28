@@ -22,6 +22,16 @@ beforeEach(() => {
   api.detail.mockImplementation(async id => ({ produit: id === first.id ? first : second, propositions: [], historique: [] }));
   api.action.mockImplementation(async () => { api.list.mockResolvedValue({ data: [second], total: 1, page: 1, lastPage: 1, counts: { A_VERIFIER: 1 } }); return {}; });
 });
+it('ouvre le contrôle des prix sans valider les autres sujets', async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter><CatalogueRevision /></MemoryRouter>);
+  await user.click(await screen.findByRole('button', { name: /Prix à vérifier/ }));
+  await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ etat: 'PRIX_A_VERIFIER' })));
+  await user.click(screen.getByRole('button', { name: 'Commencer la vérification' }));
+  await screen.findByText(/Seul le contrôle « Prix »/);
+  await user.click(screen.getByRole('button', { name: 'Valider et suivant' }));
+  await waitFor(() => expect(api.action).toHaveBeenCalledWith('p1', expect.objectContaining({ sujet: 'PRIX' })));
+});
 it('valide directement la fiche correcte et conserve les propositions à examiner', async () => {
   const user = userEvent.setup();
   const ready = { ...first, imageUrl: 'https://example.com/product.webp', identificationRevision: 4, photoRevision: 7 };

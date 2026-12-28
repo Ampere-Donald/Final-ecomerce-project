@@ -119,7 +119,7 @@
       "effect": "3.22.1"
     },
     "prisma": {
-      "mysql2": "3.24.5"
+      "mysql2": "3.27.0"
     },
     "@nestjs/platform-express": {
       "multer": "2.5.0"
