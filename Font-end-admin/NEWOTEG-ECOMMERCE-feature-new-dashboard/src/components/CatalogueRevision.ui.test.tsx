@@ -22,11 +22,15 @@ beforeEach(() => {
   api.detail.mockImplementation(async id => ({ produit: id === first.id ? first : second, propositions: [], historique: [] }));
   api.action.mockImplementation(async () => { api.list.mockResolvedValue({ data: [second], total: 1, page: 1, lastPage: 1, counts: { A_VERIFIER: 1 } }); return {}; });
 });
-it('ouvre le contrôle des prix sans valider les autres sujets', async () => {
+it.each([
+  [/Prix à vérifier/, 'PRIX_A_VERIFIER'],
+  [/Relevé boutique/, 'RELEVE_BOUTIQUE'],
+  [/Prix à arbitrer/, 'ARBITRAGE_PRIX'],
+] as const)('ouvre le contrôle des prix pour %s sans valider les autres sujets', async (name, etat) => {
   const user = userEvent.setup();
   render(<MemoryRouter><CatalogueRevision /></MemoryRouter>);
-  await user.click(await screen.findByRole('button', { name: /Prix à vérifier/ }));
-  await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ etat: 'PRIX_A_VERIFIER' })));
+  await user.click(await screen.findByRole('button', { name }));
+  await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ etat })));
   await user.click(screen.getByRole('button', { name: 'Commencer la vérification' }));
   await screen.findByText(/Seul le contrôle « Prix »/);
   await user.click(screen.getByRole('button', { name: 'Valider et suivant' }));

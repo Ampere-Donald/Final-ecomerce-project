@@ -161,7 +161,7 @@ export class CatalogueRevisionsService {
       },
     };
   }
-  private stateWhere(state: string) {
+  private stateWhere(state: string, arbitrationIds: string[]) {
     const pending = {
       propositionsCatalogue: { some: { statut: 'EN_ATTENTE' } },
     };
@@ -182,6 +182,10 @@ export class CatalogueRevisionsService {
       ...unverifiedPrices,
     };
     if (state === 'PRIX_A_VERIFIER') return { AND: [noPending, unverifiedPrices] };
+    if (state === 'RELEVE_BOUTIQUE' || state === 'ARBITRAGE_PRIX') {
+      const id = state === 'ARBITRAGE_PRIX' ? { in: arbitrationIds } : { notIn: arbitrationIds };
+      return { AND: [noPending, unverifiedPrices, { id }] };
+    }
     if (state === 'A_DISCUTER') return discussion;
     if (state === 'PROPOSITIONS')
       return { AND: [pending, { NOT: discussion }] };
@@ -241,11 +245,21 @@ export class CatalogueRevisionsService {
           ],
         },
       );
-    const where = { AND: [base, this.stateWhere(query.etat || 'TOUS')] };
+    // Une modification du tarif rend le classement du cahier caduc.
+    const arbitration = await this.db.$queryRaw<Array<{ id: string }>>`
+      SELECT DISTINCT p.id FROM produit p
+      JOIN catalogue_evenement e ON e.produit_id = p.id
+      WHERE e.action = 'ARBITRAGE_CAHIER'
+        AND e.apres->>'prixRevision' = p.prix_revision::text
+    `;
+    const ids = arbitration.map(row => row.id);
+    const where = { AND: [base, this.stateWhere(query.etat || 'TOUS', ids)] };
     const states = [
       'TOUS',
       'A_VERIFIER',
       'PRIX_A_VERIFIER',
+      'RELEVE_BOUTIQUE',
+      'ARBITRAGE_PRIX',
       'PRIX_COMPTOIR_A_VERIFIER',
       'PROPOSITIONS',
       'A_DISCUTER',
@@ -270,7 +284,7 @@ export class CatalogueRevisionsService {
       Promise.all(
         states.map((etat) =>
           this.db.produit.count({
-            where: { AND: [base, this.stateWhere(etat)] },
+            where: { AND: [base, this.stateWhere(etat, ids)] },
           }),
         ),
       ),
