@@ -1,10 +1,11 @@
-import { getPaperWidth, ticketPaper } from '../services/ticketPaper';
+import { getPaperWidth, printWidth, ticketPaper } from '../services/ticketPaper';
 import React, { useRef } from 'react';
 import { Printer, FileText, X, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { brand } from '../config/brand';
 import { classifyPrinterError, printRaw } from '../services/qzPrinter';
-import { buildTicketEscPos } from '../services/ticketEscpos';
+import { renderTicket, ticketPng } from '../services/ticketRaster';
+import { rasterEscPos } from '../services/ticketEscpos';
 import { documentPrintApi } from '../services/api';
 import { getWorkstationId } from '../services/workstation';
 import { useToast } from './ui/Toast';
@@ -60,23 +61,6 @@ const fmtDate = (iso?: string) => {
   return new Date(iso).toLocaleDateString('fr-CM');
 };
 
-const fmtDateTime = (iso?: string) => {
-  const d = iso ? new Date(iso) : new Date();
-  return d.toLocaleString('fr-CM', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  });
-};
-
-// ---------------------------------------------------------------------------
-// Print CSS injected once via <style> inside the component
-// ---------------------------------------------------------------------------
-
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
-
 export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
   const {
     type: initialType,
@@ -99,12 +83,26 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
   const [activeType, setActiveType] = React.useState<'ticket' | 'facture' | 'bonVente' | 'proforma'>(initialType === 'factureVirtuelle' ? 'facture' : initialType);
   const isVirtuelle = initialType === 'factureVirtuelle';
   const paper = getPaperWidth();
-  const blockMm = ticketPaper[paper].columns * 12 * 25.4 / 203;
+  const profile = printWidth();
+  const blockMm = ticketPaper[profile].width * 25.4 / 203;
+  const printing = useRef(false);
+  const [busy, setBusy] = React.useState(false);
   const printRef = useRef<HTMLDivElement>(null);
   const autoPrintTriggeredRef = useRef(false);
   const [successfulPrints, setSuccessfulPrints] = React.useState(printCount);
   const [printFailure, setPrintFailure] = React.useState<string | null>(null);
   const toast = useToast();
+  const displayNumero = isVirtuelle && !numero.includes('•') ? `${numero} •` : numero;
+  const duplicate = successfulPrints > 0;
+  const ticket = React.useMemo(() => {
+    if (activeType !== 'ticket') return null;
+    const raster = renderTicket({
+      lignes, montantTotal, methodePaiement: paymentDisplay, numero: displayNumero,
+      client: client ? { nom: client.nom, telephone: client.telephone } : null,
+      vendeur, dateVente, duplicate,
+    }, profile);
+    return { raster, image: ticketPng(raster) };
+  }, [activeType, lignes, montantTotal, paymentDisplay, displayNumero, client, vendeur, dateVente, duplicate, profile]);
 
 
   // --- Actions ---
@@ -190,6 +188,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
 
     const clone = ticketDiv.cloneNode(true) as HTMLElement;
     clone.style.maxWidth = '100%';
+    clone.style.width = `${blockMm}mm`;
 
     // Iframe isolé : son propre document = @page appliqué sans conflit
     // avec la page React (pas de modal position:fixed, pas de A4 par défaut)
@@ -208,11 +207,18 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
     doc.close();
     doc.body.appendChild(clone);
 
-    setTimeout(() => {
-      iframe.contentWindow!.focus();
-      iframe.contentWindow!.print();
+    const show = () => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
       setTimeout(() => iframe.remove(), 2000);
-    }, 150);
+    };
+    if (clone instanceof HTMLImageElement && !clone.complete) {
+      clone.onload = show;
+      clone.onerror = () => {
+        iframe.remove();
+        setPrintFailure('Impossible de charger le ticket de secours.');
+      };
+    } else setTimeout(show, 150);
     return true;
   };
 
@@ -262,27 +268,26 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
       return;
     }
 
-    // Ticket thermique : impression directe ESC/POS via QZ Tray (fiable, sans Chrome).
+    if (!ticket || printing.current) return;
+    printing.current = true;
+    setBusy(true);
     try {
-      const printer = await printRaw(
-        buildTicketEscPos({
-          lignes,
-          montantTotal,
-          methodePaiement: paymentDisplay,
-          numero: displayNumero,
-          client: client ? { nom: client.nom, telephone: client.telephone } : null,
-          vendeur,
-          dateVente,
-        }, paper),
-      );
+      const printer = await printRaw(rasterEscPos(ticket.raster, ticketPaper[profile].left));
       await recordPrintAttempt('SUCCESS', printer);
       setPrintFailure(null);
       toast.success(`Ticket envoyé à ${printer}.`);
     } catch (e) {
-      // QZ Tray éteint / non autorisé → repli automatique sur l'impression navigateur.
-      console.warn('QZ Tray indisponible — repli sur impression navigateur.', e);
+      // Ne pas relancer dans Chrome une tâche potentiellement bloquée dans le spouleur.
       const printerError = classifyPrinterError(e);
       await recordPrintAttempt('FAILED', undefined, printerError.code);
+      if (printerError.code === 'PAPER_OUT' || printerError.code === 'QUEUE_BLOCKED') {
+        setPrintFailure(printerError.message);
+        return;
+      }
+      if (printerError.code === 'PRINT_FAILED') {
+        setPrintFailure(printerError.message);
+        return;
+      }
       toast.warning(`${printerError.message} Ouverture de l’impression navigateur de secours.`);
       const fallbackStarted = printTicketBrowserFallback();
       if (fallbackStarted) {
@@ -293,6 +298,9 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
         setPrintFailure(`${printerError.message} L’impression de secours a aussi été bloquée.`);
         toast.error('Le navigateur a aussi bloqué l’impression de secours. La vente est conservée : utilisez « Imprimer » pour réessayer.');
       }
+    } finally {
+      printing.current = false;
+      setBusy(false);
     }
   };
 
@@ -300,32 +308,16 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
     const container = printRef.current;
     if (!container) return;
 
-    // Ticket : html2canvas (format thermique variable, pas de pagination)
-    if (activeType === 'ticket') {
-      const prevOverflow = container.style.overflow;
-      const prevMaxHeight = container.style.maxHeight;
-      container.style.overflow = 'visible';
-      container.style.maxHeight = 'none';
+    if (ticket) {
       try {
-        const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
-          import('html2canvas-pro'),
-          import('jspdf'),
-        ]);
-        const target = (container.firstElementChild as HTMLElement) ?? container;
-        const canvas = await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
-        const imgData = canvas.toDataURL('image/png');
-        const ticketHeight = Math.max(120, Math.ceil((canvas.height * paper) / canvas.width) + 10);
-        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [paper, ticketHeight] });
-        const margin = (paper - blockMm) / 2;
-        const contentWidth = pdf.internal.pageSize.getWidth() - margin * 2;
-        pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, (canvas.height * contentWidth) / canvas.width);
+        const { jsPDF } = await import('jspdf');
+        const height = ticket.raster.height * 25.4 / 203;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [paper, height + 8] });
+        pdf.addImage(ticket.image, 'PNG', (paper - blockMm) / 2, 4, blockMm, height);
         pdf.save(`${numero}.pdf`);
       } catch (err) {
         console.error('Erreur PDF ticket:', err);
         alert(`Erreur PDF: ${err instanceof Error ? err.message : String(err)}`);
-      } finally {
-        container.style.overflow = prevOverflow;
-        container.style.maxHeight = prevMaxHeight;
       }
       return;
     }
@@ -478,8 +470,6 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
   };
 
   // --- Derived display number ---
-  const displayNumero = isVirtuelle && !numero.includes('•') ? `${numero} •` : numero;
-
   React.useEffect(() => {
     if (!autoPrint || autoPrintTriggeredRef.current) return;
     autoPrintTriggeredRef.current = true;
@@ -487,120 +477,6 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
   }, [autoPrint]);
   const documentLabel = activeType === 'proforma' ? 'FACTURE PROFORMA' : activeType === 'bonVente' ? 'BON DE VENTE' : 'FACTURE';
   const printModeLabel = successfulPrints > 0 ? 'DUPLICATA' : 'ORIGINAL';
-
-  // -----------------------------------------------------------------------
-  // Ticket Compact — même largeur utile que le ticket ESC/POS
-  // All styles are inline to be 100% reliable in @media print context.
-  // -----------------------------------------------------------------------
-  const S = {
-    root: {
-      width: `${blockMm}mm`,
-      fontFamily: "'Courier New', Courier, monospace",
-      fontSize: 9,
-      color: '#000',
-      background: '#fff',
-      margin: '0 auto',
-      padding: '4px 0',
-    } as React.CSSProperties,
-    center: { textAlign: 'center' as const },
-    dashedBorder: { borderTop: '1px dashed #666' },
-    sep: { borderTop: '1px dashed #666', margin: '4px 0' } as React.CSSProperties,
-    row: { display: 'flex', justifyContent: 'space-between' } as React.CSSProperties,
-    bold: { fontWeight: 'bold' } as React.CSSProperties,
-    mb2: { marginBottom: 4 } as React.CSSProperties,
-    mt2: { marginTop: 4 } as React.CSSProperties,
-    table: {
-      width: '100%',
-      borderCollapse: 'collapse' as const,
-      tableLayout: 'fixed' as const,
-      fontSize: 9,
-      lineHeight: 1.5,
-    } as React.CSSProperties,
-    tdLeft: { textAlign: 'left' as const, wordBreak: 'break-word' as const, paddingBottom: 2, paddingRight: 3 },
-    tdRight: { textAlign: 'right' as const, paddingBottom: 2 },
-  };
-
-  const TicketCompact = () => (
-    <div style={S.root}>
-
-      {/* ── En-tête ── */}
-      <div style={{ ...S.center, borderBottom: '1px dashed #666', paddingBottom: 5, marginBottom: 5 }}>
-        <p style={{ ...S.bold, fontSize: 13, letterSpacing: 1 }}>{brand.legalName}</p>
-        <p style={{ ...S.bold, fontSize: 9 }}>{brand.branchName}</p>
-        <p style={{ fontSize: 9 }}>{brand.branchDescription}</p>
-        <p style={{ fontSize: 9 }}>{brand.city}</p>
-        <p style={{ fontSize: 9 }}>Tél: {brand.phone}</p>
-        <p style={{ ...S.bold, fontSize: 9, marginTop: 3 }}>{printModeLabel}</p>
-      </div>
-
-      {/* ── Date + N° ticket ── */}
-      <div style={{ ...S.row, ...S.mb2, fontSize: 9 }}>
-        <span>{fmtDateTime(dateVente)}</span>
-        <span>{displayNumero}</span>
-      </div>
-
-      {/* ── Client (optionnel) ── */}
-      {client && (
-        <div style={{ fontSize: 9, borderBottom: '1px dashed #666', paddingBottom: 3, marginBottom: 4 }}>
-          <p>Client: {client.nom}</p>
-          {client.telephone && <p>Tél: {client.telephone}</p>}
-        </div>
-      )}
-      {vendeur && <p style={{ fontSize: 9, marginBottom: 4 }}>Vendeur: {vendeur}</p>}
-
-      {/* ── Séparateur ── */}
-      <div style={S.sep} />
-
-      {/* ── Lignes de vente ──
-           Le libellé peut occuper plusieurs lignes.
-      */}
-      <table style={{ ...S.table, marginBottom: 4 }}>
-        <colgroup>
-          <col style={{ width: '58%' }} />
-          <col style={{ width: '42%' }} />
-        </colgroup>
-        <tbody>
-          {lignes.map((l, i) => (
-            <tr key={i}>
-              <td style={S.tdLeft}>{l.nomProduit} x{l.quantite}</td>
-              <td style={S.tdRight}>{fmt(l.sousTotal)} FCFA</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {/* ── Séparateur ── */}
-      <div style={S.sep} />
-
-      {/* ── Totaux ──
-           col1 = 50% (~90px) : libellé
-           col2 = 50% (~90px) : montant
-      */}
-      <table style={S.table}>
-        <colgroup>
-          <col style={{ width: '50%' }} />
-          <col style={{ width: '50%' }} />
-        </colgroup>
-        <tbody>
-          <tr style={{ ...S.bold, fontSize: 10 }}>
-            <td style={{ paddingTop: 2 }}>TOTAL</td>
-            <td style={{ textAlign: 'right', paddingTop: 2 }}>{fmt(montantTotal)} FCFA</td>
-          </tr>
-        </tbody>
-      </table>
-
-      {/* ── Paiement ── */}
-      <div style={{ fontSize: 9, marginTop: 5, borderTop: '1px dashed #666', paddingTop: 3 }}>
-        <p>Paiement: {paymentDisplay}</p>
-      </div>
-
-      {/* ── Pied de ticket ── */}
-      <div style={{ ...S.center, fontSize: 9, marginTop: 6, borderTop: '1px dashed #666', paddingTop: 5 }}>
-        <p>Merci pour votre achat !</p>
-      </div>
-
-    </div>
-  );
 
   // -----------------------------------------------------------------------
   // Facture Pro (A4)
@@ -778,7 +654,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
 
             <div className="flex items-center gap-2">
               <button
-                onClick={handlePrint}
+                disabled={busy} onClick={handlePrint}
                 className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm px-3 py-1.5 rounded-lg transition-colors"
               >
                 <Printer size={15} />
@@ -801,8 +677,14 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
             </div>
           </div>
 
-          {printFailure && <div role="alert" className="no-print border-x border-red-200 bg-red-50 p-4 text-sm text-red-800"><p className="font-bold">Impression non terminée</p><p className="mt-1">{printFailure} La vente et ce document restent enregistrés.</p><div className="mt-3 flex flex-wrap gap-2"><button onClick={handlePrint} className="min-h-11 rounded-lg bg-red-700 px-4 font-bold text-white">Réessayer</button><button onClick={handleExportPDF} className="min-h-11 rounded-lg bg-white px-4 font-bold text-slate-700 ring-1 ring-red-200">Ouvrir le document existant</button><button onClick={onClose} className="min-h-11 rounded-lg px-4 font-bold text-red-800">Continuer sans imprimer</button></div></div>}
+          {printFailure && <div role="alert" className="no-print border-x border-red-200 bg-red-50 p-4 text-sm text-red-800"><p className="font-bold">Impression non terminée</p><p className="mt-1">{printFailure} La vente et ce document restent enregistrés.</p><div className="mt-3 flex flex-wrap gap-2"><button disabled={busy} onClick={handlePrint} className="min-h-11 rounded-lg bg-red-700 px-4 font-bold text-white">Réessayer</button><button onClick={handleExportPDF} className="min-h-11 rounded-lg bg-white px-4 font-bold text-slate-700 ring-1 ring-red-200">Ouvrir le document existant</button><button onClick={onClose} className="min-h-11 rounded-lg px-4 font-bold text-red-800">Continuer sans imprimer</button></div></div>}
 
+          {ticket && profile !== paper && (
+            <p className="no-print bg-amber-50 px-4 py-2 text-sm text-amber-900">
+              Impression étroite de sécurité. Validez la règle 80 mm dans Paramètres → Imprimante tickets.
+            </p>
+          )}
+          {ticket && <span className="sr-only">{printModeLabel}</span>}
           {/* Receipt area */}
           <div
             id="receipt-print-zone"
@@ -810,7 +692,11 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
             className="bg-white rounded-b-xl shadow-2xl overflow-auto"
             style={{ maxHeight: 'calc(100vh - 120px)' }}
           >
-            {activeType === 'ticket' ? <TicketCompact /> : <FacturePro />}
+            {ticket ? (
+              <img alt={`Ticket ${displayNumero} · ${printModeLabel} · ${fmt(montantTotal)} FCFA`}
+                src={ticket.image} style={{ width: '100%', maxWidth: ticket.raster.width,
+                  display: 'block', margin: '0 auto', height: 'auto' }} />
+            ) : <FacturePro />}
           </div>
         </motion.div>
       </motion.div>

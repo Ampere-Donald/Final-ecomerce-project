@@ -1,4 +1,4 @@
-import { getPaperWidth, setPaperWidth, type PaperWidth } from '../services/ticketPaper';
+import { confirmWide, isWideConfirmed, printWidth, getPaperWidth, setPaperWidth, type PaperWidth } from '../services/ticketPaper';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -21,7 +21,7 @@ import {
   PRINTER_SETUP_RETURN_PARAM,
   type SupportedEpsonDevice,
 } from '../services/printerSetup';
-import { buildTicketEscPos } from '../services/ticketEscpos';
+import { buildTicketEscPos, diagnosticTicket, calibrationEscPos } from '../services/ticketEscpos';
 import {
   classifyPrinterError,
   getPrinterName,
@@ -59,6 +59,8 @@ export function PrinterSettings() {
   const returnedFromSetup = new URLSearchParams(window.location.search)
     .get(PRINTER_SETUP_RETURN_PARAM) === 'complete';
   const [state, setState] = useState<DetectionState>('checking');
+  const [confirmed, setConfirmed] = useState(isWideConfirmed);
+  const [ruleSent, setRuleSent] = useState(false);
   const [paper, setPaper] = useState(getPaperWidth);
   const [printers, setPrinters] = useState<string[]>([]);
   const [usbPrinter, setUsbPrinter] = useState<SupportedEpsonDevice | null>(null);
@@ -103,6 +105,8 @@ export function PrinterSettings() {
       const next = saved && detected.includes(saved) ? saved : epson || detected[0];
       setSelected(next);
       setPrinterName(next);
+      setConfirmed(isWideConfirmed());
+      setRuleSent(false);
       setReadiness(await inspectPrinterStatus(next));
       setState('ready');
     } catch (error) {
@@ -164,6 +168,8 @@ export function PrinterSettings() {
   const selectPrinter = async (name: string) => {
     setSelected(name);
     setPrinterName(name);
+    setConfirmed(isWideConfirmed());
+    setRuleSent(false);
     setReadiness(null);
     const current = await inspectPrinterStatus(name);
     setReadiness(current);
@@ -173,27 +179,22 @@ export function PrinterSettings() {
     });
   };
 
-  const testPrinter = async () => {
+  const testPrinter = async (rule = false) => {
     if (!selected) return;
     setTesting(true);
     setFeedback(null);
     try {
       setPrinterName(selected);
-      await printRaw(buildTicketEscPos({
-        lignes: [
-          { nomProduit: 'Adaptateur vidéo DisplayPort vers HDMI haute définition avec câble renforcé', quantite: 2, prixUnitaire: 617280, sousTotal: 1234560 },
-          { nomProduit: 'Câble USB', quantite: 3, prixUnitaire: 1000, sousTotal: 3000 },
-        ],
-        montantTotal: 1237560,
-        methodePaiement: 'TEST',
-        numero: `DIAGNOSTIC ${paper} mm`,
-      }, paper));
+      const profile = printWidth();
+      const queue = await printRaw(rule ? calibrationEscPos() : buildTicketEscPos(diagnosticTicket(paper), profile));
+      if (rule) setRuleSent(queue === selected);
       const current = await inspectPrinterStatus(selected);
       setReadiness(current);
       setFeedback({
         kind: current.state === 'PAPER_OUT' || current.state === 'QUEUE_BLOCKED' ? 'error' : 'success',
         text: current.state === 'PAPER_OUT' || current.state === 'QUEUE_BLOCKED'
           ? current.message
+          : rule ? 'Règle envoyée. Vérifiez les deux barres verticales sur le papier.'
           : 'Ticket de test envoyé. Confirmez maintenant la sortie physique, la coupe et la lisibilité.',
       });
     } catch (error) {
@@ -409,15 +410,35 @@ export function PrinterSettings() {
           </select>
         </label>
 
+        {paper === 80 && state === 'ready' && (
+          <div className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm text-slate-800">
+            <strong>Ticket graphique V2 · {confirmed ? '80 mm validé' : 'Largeur réduite de sécurité'}</strong>
+            <p>La règle doit avoir une barre verticale épaisse à chaque extrémité. Si celle de droite manque, vérifiez la largeur papier et le mode standard dans Epson TM-T20II Utility.</p>
+            <button type="button" disabled={testing || !selected} onClick={() => void testPrinter(true)}
+              className="rounded-lg border border-slate-400 px-3 py-2 font-semibold">Imprimer la règle 80 mm</button>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={confirmed} disabled={testing || (!confirmed && !ruleSent)}
+                onChange={event => {
+                  const value = event.target.checked;
+                  if (confirmWide(value)) {
+                    setConfirmed(value);
+                    setFeedback(null);
+                  } else setFeedback({ kind: 'error', text: 'Stockage indisponible sur ce poste.' });
+                }} />
+              Les deux barres sont visibles. Utiliser toute la largeur.
+            </label>
+          </div>
+        )}
+
         {state === 'ready' && (
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <label className="space-y-2 text-sm font-semibold text-slate-700">
               Imprimante utilisée pour les tickets
-              <select value={selected} onChange={(event) => void selectPrinter(event.target.value)} className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <select disabled={testing} value={selected} onChange={(event) => void selectPrinter(event.target.value)} className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20">
                 {printers.map((printer) => <option key={printer} value={printer}>{printer}</option>)}
               </select>
             </label>
-            <button type="button" onClick={testPrinter} disabled={testing || !selected} className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
+            <button type="button" onClick={() => void testPrinter()} disabled={testing || !selected} className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
               {testing ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
               {testing ? 'Envoi…' : 'Imprimer un test'}
             </button>

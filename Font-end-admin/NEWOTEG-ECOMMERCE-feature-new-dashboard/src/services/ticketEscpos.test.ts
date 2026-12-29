@@ -1,33 +1,84 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildTicketEscPos } from './ticketEscpos';
+import { decode } from 'fast-png';
+import { jsPDF } from 'jspdf';
+import { buildTicketEscPos, calibrationEscPos, diagnosticTicket } from './ticketEscpos';
+import { layoutTicket, renderTicket, ticketPng, wrapTicketText } from './ticketRaster';
 
-for (const [paper, columns, margin] of [[80, 44, 30], [58, 32, 14]] as const) {
-  test(`TM-T20II ${paper} mm : centrage et montants dans le flux ESC/POS`, () => {
-    const reference = 'R'.repeat(columns + 4);
-    const ticket = buildTicketEscPos({
-      numero: 'T-001', methodePaiement: 'Espèces', montantTotal: 1237561,
-      lignes: [
-        { nomProduit: 'Adaptateur DisplayPort vers HDMI avec alimentation externe et câble renforcé', quantite: 2, prixUnitaire: 617280, sousTotal: 1234560 },
-        { nomProduit: 'A'.repeat(columns - 3), quantite: 1, prixUnitaire: 3000, sousTotal: 3000 },
-        { nomProduit: reference, quantite: 1, prixUnitaire: 1, sousTotal: 1 },
-      ],
-    }, paper);
-    const raw = Buffer.from(ticket).toString('latin1');
-    assert.ok(raw.includes('\x1bM\x00'));
-    assert.ok(raw.includes(String.fromCharCode(29, 80, 203, 203, 29, 76, margin, 0,
-      29, 87, columns * 12 & 255, columns * 12 >> 8)));
-    const lines = raw.split('\n\r').slice(1).map(line => line.replace(/\x1b[Et]./g, ''));
-    assert.ok(lines.every(line => line.length <= columns));
-    assert.equal(lines.filter(line => line === '\xc4'.repeat(columns)).length, 3);
-    for (const text of ['NEWOTEG SARL', 'Merci pour votre achat !']) {
-      assert.ok(lines.includes(' '.repeat((columns - text.length) / 2) + text));
-    }
-    assert.ok(lines.includes('R'.repeat(columns)));
-    assert.ok(lines.includes('3 000'.padStart(columns)));
-    assert.ok(lines.includes('RRRR x1' + '1'.padStart(columns - 7)));
-    assert.equal(lines.find(line => line.endsWith('1 234 560'))?.length, columns);
-    assert.ok(lines.includes('TOTAL' + '1 237 561 FCFA'.padStart(columns - 5)));
-    assert.ok(raw.includes('\x1dV'));
-  });
+test('La règle 80 mm comporte ses deux barres à 560 points', () => {
+  const job = calibrationEscPos();
+  assert.deepEqual([...job.slice(13,17)], [48,2,80,0]);
+  assert.equal(job[17],255);
+  assert.equal(job[86],255);
+});
+
+test('Les désignations se coupent aux espaces et les longues références restent entières', () => {
+  assert.deepEqual(wrapTicketText('Pièces électroniques',15), ['Pièces','électroniques']);
+  assert.equal(wrapTicketText('A'.repeat(112), 27).join(''), 'A'.repeat(112));
+});
+
+for (const paper of [80,58] as const) {
+  for (const n of [1, 2, 10, 30, 100]) {
+    test(`TM-T20II ${paper} mm, ${n} articles : pixels ESC/POS, aperçu et PDF`, () => {
+      const data = diagnosticTicket(paper);
+      data.dateVente = '2026-12-29T16:06:00+01:00';
+      if (n !== 2) {
+        data.lignes = Array.from({ length:n }, () => ({
+          nomProduit: 'Câble vidéo haute définition avec boîtier de protection métallique et connecteur renforcé',
+          quantite: 1, prixUnitaire: 125000000 / n, sousTotal: 125000000 / n,
+        }));
+        data.montantTotal = 125000000;
+      }
+      const layout = layoutTicket(data,paper);
+      const runs = layout.runs;
+      for (const run of runs) {
+        const end = run.x + run.text.length * (run.style === 'small' ? 11 : 13) * run.scale;
+        assert.ok(run.x >= 0 && end <= layout.width);
+        if (run.text.endsWith('FCFA') || run.text === '3 000' || run.text === '1 234 560') {
+          assert.equal(end, layout.width);
+        }
+      }
+      const total = runs.find(r => r.text === 'TOTAL')!;
+      assert.equal(runs.find(r => r.text === (n === 2 ? '1 237 560 FCFA' : '125 000 000 FCFA'))?.y, total.y);
+      assert.equal(runs.filter(r=>r.text.includes(' x ')).length,n);
+      const raster = renderTicket(data,paper);
+      const png = ticketPng(raster);
+      const preview = decode(Buffer.from(png.split(',')[1], 'base64'));
+      assert.deepEqual(new Uint8Array(preview.data), raster.bits.map(x => x ^ 255));
+      const job = buildTicketEscPos(data,paper);
+      const offset = paper === 80 ? 30 : 24;
+      const stride = paper === 80 ? 70 : 47;
+      let cursor=2, lines=0;
+      const pixels = new Uint8Array(raster.bits.length);
+      while (lines < raster.height) {
+        assert.deepEqual([...job.slice(cursor,cursor+3)],[29,40,76]);
+        const length = job[cursor+3] + 256*job[cursor+4];
+        assert.deepEqual([...job.slice(cursor+5,cursor+11)],[48,112,48,1,1,49]);
+        assert.equal(job[cursor+11]+256*job[cursor+12],stride*8);
+        const count = job[cursor+13];
+        assert.ok(count > 0 && count <= 128);
+        assert.equal(length,10+stride*count);
+        cursor += 15;
+        for (let j=0; j<count;j++) {
+          for (let x=0; x<stride*8;x++) {
+            if (!(job[cursor+(x>>3)] & (128>>(x&7)))) continue;
+            const col = x-offset;
+            if (col < 0 || col >= raster.width) assert.fail('Marge non vide');
+            pixels[lines*raster.width/8+(col>>3)] |= 128>>(col&7);
+          }
+          lines++;
+          cursor += stride;
+        }
+        assert.deepEqual([...job.slice(cursor,cursor+7)], [29,40,76,2,0,48,50]);
+        cursor += 7;
+      }
+      assert.deepEqual(pixels,raster.bits);
+      assert.deepEqual([...job.slice(cursor)],[27,100,3,29,86,0]);
+      const height = raster.height * 25.4 / 203;
+      const width = raster.width * 25.4 / 203;
+      const pdf = new jsPDF({unit:'mm',format:[paper,height+8]});
+      pdf.addImage(png,'PNG',(paper-width)/2,4,width,height);
+      assert.ok(pdf.output('arraybuffer').byteLength > 1000);
+    });
+  }
 }

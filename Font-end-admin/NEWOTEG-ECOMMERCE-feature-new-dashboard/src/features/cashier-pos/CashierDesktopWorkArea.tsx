@@ -166,6 +166,7 @@ function SuccessStep({ flow, onNextTicket, onPrint, onOpenDocument }: { flow: Ca
 }
 
 export function CashierDesktopWorkArea({ flow, onNextTicket }: { flow: CashierCheckoutFlow; onNextTicket: () => void }) {
+  const [lastPrint, setLastPrint] = useState<{ id: string; count: number } | null>(null);
   const [printOpen, setPrintOpen] = useState(false);
   const [autoPrintRequested, setAutoPrintRequested] = useState(false);
   if (!flow.selected) return <><section className="flex min-h-0 items-center justify-center bg-white text-center"><div><ReceiptText className="mx-auto text-slate-300" size={52} /><h1 className="mt-5 text-2xl font-bold">Sélectionnez un ticket</h1><p className="mt-2 text-sm text-slate-500">Le détail s’affichera ici avant l’encaissement.</p></div></section><aside className="border-l border-slate-200 bg-white" /></>;
@@ -186,6 +187,8 @@ export function CashierDesktopWorkArea({ flow, onNextTicket }: { flow: CashierCh
     : flow.selected.lignes.map(line => ({ nomProduit: line.nomProduit, quantite: line.quantite, prixUnitaire: Number(line.prixUnitaire), sousTotal: Number(line.sousTotal) }));
   return <>
     {flow.step === 'SUCCESS' ? <SuccessStep flow={flow} onNextTicket={onNextTicket} onPrint={() => openReceipt(true)} onOpenDocument={() => openReceipt(false)} /> : <>{flow.step === 'TICKET' && <TicketStep flow={flow} />}{flow.step === 'CUSTOMER' && <CustomerStep flow={flow} />}{flow.step === 'PAYMENT' && <PaymentStep flow={flow} />}<SummaryPanel flow={flow} onCheckoutAndPrint={checkoutAndPrint} /></>}
-    {printOpen && document && <Suspense fallback={<p role="status" className="sr-only">Préparation du document…</p>}><ReceiptGenerator autoPrint={autoPrintRequested} documentId={document.id} printCount={document.printCount || 0} type={flow.documentType === 'FACTURE' ? 'facture' : flow.documentType === 'BON_VENTE' ? 'bonVente' : 'ticket'} numero={document.numero} dateVente={document.dateEmission} methodePaiement={flow.method} montantTotal={flow.total} vendeur={cashierSellerName(flow.selected)} client={document.client ? { nom: `${document.client.nom} ${document.client.prenom || ''}`.trim(), telephone: document.client.telephone } : undefined} lignes={printableLines} onClose={() => setPrintOpen(false)} /></Suspense>}
+    {printOpen && document && <Suspense fallback={<p role="status" className="sr-only">Préparation du document…</p>}><ReceiptGenerator autoPrint={autoPrintRequested} documentId={document.id} printCount={Math.max(document.printCount || 0, lastPrint?.id === document.id ? lastPrint.count : 0)}
+        onPrintRecorded={({ printCount }) => setLastPrint({ id: document.id, count: printCount })}
+        type={flow.documentType === 'FACTURE' ? 'facture' : flow.documentType === 'BON_VENTE' ? 'bonVente' : 'ticket'} numero={document.numero} dateVente={document.dateEmission} methodePaiement={flow.method} montantTotal={flow.total} vendeur={cashierSellerName(flow.selected)} client={document.client ? { nom: `${document.client.nom} ${document.client.prenom || ''}`.trim(), telephone: document.client.telephone } : undefined} lignes={printableLines} onClose={() => setPrintOpen(false)} /></Suspense>}
   </>;
 }

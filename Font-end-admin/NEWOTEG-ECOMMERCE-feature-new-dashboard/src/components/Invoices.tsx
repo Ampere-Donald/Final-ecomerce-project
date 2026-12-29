@@ -29,7 +29,7 @@ interface Facture {
   vendeur?: { nom: string } | null;
   caissier?: { nom: string } | null;
   client?: { nom: string; telephone?: string } | null;
-  lignes?: Array<{ nomProduit: string; quantite: number; sousTotalTTC: number | string }>;
+  lignes?: Array<{ nomProduit: string; quantite: number; prixUnitaireTTC?: number | string; sousTotalTTC: number | string }>;
 }
 
 export const Invoices = () => {
@@ -223,13 +223,14 @@ export const Invoices = () => {
           type={receiptFacture.type === 'FACTURE' ? 'facture' : receiptFacture.type === 'BON_VENTE' ? 'bonVente' : 'ticket'}
           numero={receiptFacture.numero}
           dateVente={receiptFacture.dateEmission}
+          vendeur={receiptFacture.vendeur?.nom}
           methodePaiement={receiptFacture.methodePaiement}
           montantTotal={Number(receiptFacture.totalTTC)}
           client={receiptFacture.client ? { nom: receiptFacture.client.nom, telephone: receiptFacture.client.telephone } : undefined}
           lignes={(receiptFacture.lignes || []).map((l) => ({
             nomProduit: l.nomProduit,
             quantite: l.quantite,
-            prixUnitaire: l.quantite > 0 ? Math.round(Number(l.sousTotalTTC) / l.quantite) : 0,
+            prixUnitaire: Number(l.prixUnitaireTTC ?? (l.quantite > 0 ? Number(l.sousTotalTTC) / l.quantite : 0)),
             sousTotal: Number(l.sousTotalTTC),
           }))}
           onPrintRecorded={({ printCount }) => {

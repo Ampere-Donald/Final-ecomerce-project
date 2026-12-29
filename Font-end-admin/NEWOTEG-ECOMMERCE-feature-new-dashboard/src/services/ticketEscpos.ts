@@ -1,6 +1,5 @@
-import { getPaperWidth, ticketPaper } from './ticketPaper';
-import ReceiptPrinterEncoder from '@point-of-sale/receipt-printer-encoder';
-import { brand } from '../config/brand';
+import { printWidth, ticketPaper, type PaperWidth } from "./ticketPaper";
+import { renderTicket, type Raster } from "./ticketRaster";
 
 export interface TicketLigne {
   nomProduit: string;
@@ -17,101 +16,68 @@ export interface TicketData {
   client?: { nom: string; telephone?: string } | null;
   vendeur?: string;
   dateVente?: string;
+  duplicate?: boolean;
 }
 
 
-// Séparateur de milliers = espace ASCII normale (imprimable).
-const fmt = (n: number) =>
-  String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-
-const fmtDateTime = (iso?: string) => {
-  const d = iso ? new Date(iso) : new Date();
-  const p = (x: number) => String(x).padStart(2, '0');
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
-};
-
-// Ne jamais confier le montant au retour automatique de l'encodeur.
-function printRow(enc: ReceiptPrinterEncoder, label: string, amount: string, columns: number) {
-  let left = label.normalize('NFC').replace(/\s+/g, ' ').trim();
-  while (left.length > columns) {
-    const split = left.lastIndexOf(' ', columns);
-    const end = split > 0 ? split : columns;
-    enc.line(left.slice(0, end));
-    left = left.slice(end).trimStart();
-  }
-  if (left.length + amount.length >= columns) {
-    // L'encodeur supprime les espaces en début de ligne. Lui déléguer
-    // l'alignement si le montant doit être imprimé sur sa propre ligne.
-    enc.line(left).align('right').line(amount).align('left');
-    return;
-  }
-  enc.line(left + amount.padStart(columns - left.length));
+export function diagnosticTicket(paper: PaperWidth): TicketData {
+  return {
+    lignes: [
+      { nomProduit: 'Adaptateur vidéo DisplayPort vers HDMI haute définition avec câble renforcé', quantite: 2, prixUnitaire: 617280, sousTotal: 1234560 },
+      { nomProduit: 'Câble USB', quantite: 3, prixUnitaire: 1000, sousTotal: 3000 },
+    ],
+    montantTotal: 1237560,
+    methodePaiement: 'TEST',
+    numero: `DIAGNOSTIC ${paper} mm`,
+  };
 }
 
-export function buildTicketEscPos(data: TicketData, paper = getPaperWidth()): Uint8Array {
-  const { lignes, montantTotal, methodePaiement, numero, client, vendeur, dateVente } = data;
-
-  const { printableDots, columns, centerOffset } = ticketPaper[paper];
-  const width = columns * 12;
-  const margin = (printableDots - width) / 2 + centerOffset;
-  const enc = new ReceiptPrinterEncoder({
-    printerModel: 'epson-tm-t20ii',
-    columns,
-    feedBeforeCut: 3,
-  });
-
-  enc.initialize().font('A');
-  // GS P : unités de 1/203 pouce. GS L et GS W délimitent toute la zone,
-  // y compris les lignes centrées par l’encodeur.
-  enc.raw([0x1d, 0x50, 203, 203,
-    0x1d, 0x4c, margin & 255, margin >> 8,
-    0x1d, 0x57, width & 255, width >> 8]);
-
-  // Ligne vide en tête : la 1re ligne de l'Epson perd le centrage. En la
-  // sacrifiant, NEWOTEG devient la 2e ligne et se centre correctement.
-  enc.newline();
-
-  // ── En-tête centré ; NEWOTEG en gras, TAILLE NORMALE (police d'origine) ──
-  enc.align('center');
-  enc.bold(true).line(brand.legalName).bold(false);
-  enc.line(brand.branchName);
-  enc.line(brand.branchDescription);
-  enc.line(brand.city);
-  enc.line('Tel: ' + brand.phone);
-  enc.rule();
-
-  // ── Date + numéro (gauche) ──
-  enc.align('left');
-  enc.line(fmtDateTime(dateVente));
-  enc.line('No: ' + numero);
-
-  // ── Client (optionnel) ──
-  if (client?.nom) {
-    enc.line('Client: ' + client.nom);
-    if (client.telephone) enc.line('Tel: ' + client.telephone);
+// Epson GS ( L fonctions 112 et 50. Une seule tâche QZ, sans saut de ligne
+// entre les bandes. Les marges font partie des pixels, indépendamment du pilote.
+export function rasterEscPos({ width, height, bits }: Raster, left: number): Uint8Array {
+  const stride = Math.ceil((width + left) / 8);
+  const rows = 128;
+  const bytes = new Uint8Array(2 + height * stride + Math.ceil(height / rows) * 22 + 6);
+  bytes.set([27, 64]);
+  let cursor = 2;
+  for (let y = 0; y < height; y += rows) {
+    const count = Math.min(rows, height - y);
+    const length = 10 + count * stride;
+    bytes.set([29, 40, 76, length & 255, length >> 8, 48, 112, 48, 1, 1, 49,
+      (stride * 8) & 255, (stride * 8) >> 8, count, 0], cursor);
+    cursor += 15;
+    const shift = left & 7;
+    for (let j = y; j < y + count; j++) {
+      const start = cursor + (left >> 3);
+      for (let i = 0; i < width / 8; i++) {
+        const value = bits[j * width / 8 + i];
+        bytes[start+i] |= value >> shift;
+        if (shift) bytes[start+i+1] |= value << (8 - shift);
+      }
+      cursor += stride;
+    }
+    bytes.set([29, 40, 76, 2, 0, 48, 50], cursor);
+    cursor += 7;
   }
-  if (vendeur) enc.line('Vendeur: ' + vendeur);
-  enc.rule();
+  bytes.set([27, 100, 3, 29, 86, 0], cursor);
+  return bytes;
+}
 
-  // ── Lignes : nom (+ qté) à gauche, montant à droite, même ligne ──
-  for (const l of lignes) {
-    printRow(enc, `${l.nomProduit} x${l.quantite}`, fmt(l.sousTotal), columns);
+export function buildTicketEscPos(data: TicketData, paper = printWidth()) {
+  return rasterEscPos(renderTicket(data, paper), ticketPaper[paper].left);
+}
+
+export function calibrationEscPos() {
+  // Les deux repères verticaux doivent être visibles avant de valider le 80 mm.
+  const width = 560;
+  const height = 80;
+  const bits = new Uint8Array(width / 8 * height);
+  for (let y = 0; y < height; y++) {
+    for (let i = 0; i < 70; i++) {
+      const edge = i === 0 || i === 69;
+      if (edge || (y >= 38 && y <= 41)) bits[y * 70 + i] = 255;
+      else if (i % 10 === 0 && y >= 20 && y < 60) bits[y * 70 + i] = 192;
+    }
   }
-  enc.rule();
-
-  // ── Total (gras, ligne alignée gauche → pas de souci de centrage) ──
-  enc.bold(true);
-  printRow(enc, 'TOTAL', `${fmt(montantTotal)} FCFA`, columns);
-  enc.bold(false);
-
-  // ── Paiement ──
-  enc.newline().line('Paiement: ' + methodePaiement);
-
-  // ── Pied centré ──
-  enc.newline().align('center').line('Merci pour votre achat !');
-  enc.newline();
-
-  enc.cut();
-
-  return enc.encode();
+  return rasterEscPos({ width, height, bits }, 0);
 }

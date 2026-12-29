@@ -3,7 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { listPrinters, printRaw } from '../services/qzPrinter';
-import { getPaperWidth } from '../services/ticketPaper';
+import { calibrationEscPos } from '../services/ticketEscpos';
+import { getPaperWidth, printWidth } from '../services/ticketPaper';
 import { PrinterSettings } from './PrinterSettings';
 
 vi.mock('../services/qzPrinter', () => ({
@@ -11,12 +12,12 @@ vi.mock('../services/qzPrinter', () => ({
   disconnect: vi.fn(),
   getPrinterHost: () => '',
   getPrinterName: () => '',
-  inspectPrinterStatus: vi.fn(),
+  inspectPrinterStatus: vi.fn().mockResolvedValue({ state: 'READY' }),
   isAndroidDevice: () => false,
   isPhysicalPrinter: () => true,
   listPrinters: vi.fn().mockRejectedValue(new Error('QZ Tray indisponible')),
   listUsbDevices: vi.fn().mockResolvedValue([]),
-  printRaw: vi.fn(),
+  printRaw: vi.fn().mockResolvedValue('EPSON TM-T20II'),
   QZ_TRAY_DOWNLOAD_URL: 'https://qz.io/download/',
   setPrinterHost: vi.fn(),
   setPrinterName: vi.fn(),
@@ -45,14 +46,18 @@ describe('PrinterSettings', () => {
     render(<PrinterSettings />);
     const select = await screen.findByRole('combobox', { name: /Largeur du rouleau/ });
     expect(getPaperWidth()).toBe(80);
-    for (const [width, columns] of [[58, 32], [80, 44]]) {
-      await user.selectOptions(select, String(width));
-      expect(getPaperWidth()).toBe(width);
-      await user.click(await screen.findByRole('button', { name: 'Imprimer un test' }));
-      const bytes = vi.mocked(printRaw).mock.calls.at(-1)![0];
-      const raw = String.fromCharCode(...bytes);
-      expect(raw).toContain(`DIAGNOSTIC ${width} mm`);
-      expect(raw).toContain('TOTAL' + '1 237 560 FCFA'.padStart(columns - 5));
-    }
+    expect(printWidth()).toBe(58);
+    await user.selectOptions(select, '58');
+    await user.click(await screen.findByRole('button', { name: 'Imprimer un test' }));
+    expect(vi.mocked(printRaw).mock.calls[0][0][13]).toBe(376 & 255);
+    await user.selectOptions(select, '80');
+    await user.click(await screen.findByRole('button', { name: 'Imprimer la règle 80 mm' }));
+    expect(vi.mocked(printRaw).mock.calls[1][0]).toEqual(calibrationEscPos());
+    await user.click(screen.getByRole('checkbox', { name: /Les deux barres/ }));
+    expect(printWidth()).toBe(80);
+    await user.click(screen.getByRole('button', { name: 'Imprimer un test' }));
+    expect(vi.mocked(printRaw).mock.calls[2][0][13]).toBe(560 & 255);
+    localStorage.setItem('newoteg_printer_name','autre imprimante');
+    expect(printWidth()).toBe(58);
   });
 });

@@ -63,6 +63,7 @@ function TicketLines({ flow }: { flow: CashierCheckoutFlow }) {
 
 export function CashierCheckoutPanel({ flow, onNextTicket }: { flow: CashierCheckoutFlow; onNextTicket: () => void }) {
   const toast = useToast();
+  const [lastPrint, setLastPrint] = useState<{ id: string; count: number } | null>(null);
   const [printOpen, setPrintOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [customerName, setCustomerName] = useState('');
@@ -103,7 +104,9 @@ export function CashierCheckoutPanel({ flow, onNextTicket }: { flow: CashierChec
           <button type="button" onClick={shareReceipt} disabled={!clientPhone} className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white font-bold text-slate-700 disabled:opacity-40"><MessageCircle size={18} />Envoyer au client</button>
         </div>
         <button type="button" onClick={onNextTicket} className="mx-auto mt-3 min-h-12 w-full max-w-md rounded-lg bg-primary px-5 font-extrabold text-white">Ticket suivant</button>
-        {printOpen && resultDocument && <Suspense fallback={<p role="status" className="mt-4 text-sm text-slate-500">Préparation du document…</p>}><ReceiptGenerator documentId={resultDocument.id} printCount={resultDocument.printCount || 0} type={flow.documentType === 'FACTURE' ? 'facture' : flow.documentType === 'BON_VENTE' ? 'bonVente' : 'ticket'} numero={resultDocument.numero} dateVente={resultDocument.dateEmission} methodePaiement={flow.method} montantTotal={flow.total} vendeur={seller} client={resultDocument.client ? { nom: `${resultDocument.client.nom} ${resultDocument.client.prenom || ''}`.trim(), telephone: resultDocument.client.telephone } : undefined} lignes={(resultDocument.lignes || []).map((line: any) => ({ nomProduit: line.nomProduit, quantite: line.quantite, prixUnitaire: Number(line.prixUnitaireTTC), sousTotal: Number(line.sousTotalTTC) }))} onClose={() => setPrintOpen(false)} /></Suspense>}
+        {printOpen && resultDocument && <Suspense fallback={<p role="status" className="mt-4 text-sm text-slate-500">Préparation du document…</p>}><ReceiptGenerator documentId={resultDocument.id} printCount={Math.max(resultDocument.printCount || 0, lastPrint?.id === resultDocument.id ? lastPrint.count : 0)}
+        onPrintRecorded={({ printCount }) => setLastPrint({ id: resultDocument.id, count: printCount })}
+        type={flow.documentType === 'FACTURE' ? 'facture' : flow.documentType === 'BON_VENTE' ? 'bonVente' : 'ticket'} numero={resultDocument.numero} dateVente={resultDocument.dateEmission} methodePaiement={flow.method} montantTotal={flow.total} vendeur={seller} client={resultDocument.client ? { nom: `${resultDocument.client.nom} ${resultDocument.client.prenom || ''}`.trim(), telephone: resultDocument.client.telephone } : undefined} lignes={(resultDocument.lignes || []).map((line: any) => ({ nomProduit: line.nomProduit, quantite: line.quantite, prixUnitaire: Number(line.prixUnitaireTTC), sousTotal: Number(line.sousTotalTTC) }))} onClose={() => setPrintOpen(false)} /></Suspense>}
       </section>
     );
   }

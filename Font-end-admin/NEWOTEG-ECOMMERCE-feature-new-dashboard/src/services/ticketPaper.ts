@@ -1,9 +1,7 @@
-// Epson TM-T20II, mode standard, police A (12 points par caractère).
-// Marges physiques G/D en points à 203 dpi : 24/36 (80 mm), 24/16 (58 mm).
-// On réserve quelques colonnes pour centrer sur le rouleau, pas seulement la tête.
+// Mode standard 203 dpi. Compensation des marges mécaniques 3/4,5 et 3/2 mm.
 export const ticketPaper = {
-  80: { printableDots: 576, columns: 44, centerOffset: 6 },
-  58: { printableDots: 420, columns: 32, centerOffset: -4 },
+  80: { width: 528, left: 30 },
+  58: { width: 352, left: 24 },
 } as const;
 
 export type PaperWidth = keyof typeof ticketPaper;
@@ -25,4 +23,29 @@ export function setPaperWidth(width: PaperWidth) {
   } catch {
     // Le réglage reste actif pour la session si le stockage est bloqué.
   }
+}
+
+// L'ancien choix « 80 » ne garantit pas que la tête accepte 558 points.
+// Seule la confirmation de la règle sur la file sélectionnée ouvre la pleine largeur.
+function calibrationKey() {
+  return 'newoteg_raster_v2:' + JSON.stringify([
+    localStorage.getItem('newoteg_printer_host'), localStorage.getItem('newoteg_printer_name'),
+  ]);
+}
+
+export function isWideConfirmed() {
+  try { return localStorage.getItem(calibrationKey()) === 'yes'; }
+  catch { return false; }
+}
+
+export function confirmWide(value: boolean) {
+  try {
+    if (value) localStorage.setItem(calibrationKey(), 'yes');
+    else localStorage.removeItem(calibrationKey());
+  } catch { return false; }
+  return true;
+}
+
+export function printWidth(): PaperWidth {
+  return getPaperWidth() === 80 && isWideConfirmed() ? 80 : 58;
 }

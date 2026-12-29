@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReceiptGenerator } from './ReceiptGenerator';
-import { setPaperWidth } from '../services/ticketPaper';
+import { buildTicketEscPos } from '../services/ticketEscpos';
+import { confirmWide, setPaperWidth } from '../services/ticketPaper';
 import { CaisseJour } from './CaisseJour';
 
 const apiMocks = vi.hoisted(() => ({
@@ -78,6 +79,8 @@ describe('CaisseJour', () => {
 
   it.each([80, 58] as const)('réimprime le même ticket ESC/POS depuis le compte caissier en %i mm', async paper => {
     setPaperWidth(paper);
+    localStorage.setItem('newoteg_printer_name','EPSON TM-T20II');
+    confirmWide(paper === 80);
     const user = userEvent.setup();
     const dateVente = '2026-07-24T10:00:00.000Z';
     const lignes = [
@@ -106,11 +109,31 @@ describe('CaisseJour', () => {
       documentId: 't1', documentType: 'TICKET', status: 'SUCCESS', printerName: 'EPSON TM-T20II',
     }));
     expect(apiMocks.print).toHaveBeenCalledTimes(2);
-    expect(apiMocks.print.mock.calls[1]).toEqual(apiMocks.print.mock.calls[0]);
+    for (const [index, duplicate] of [false, true].entries()) {
+      const payload = apiMocks.print.mock.calls[index][1][0].data;
+      const expected = buildTicketEscPos({lignes, montantTotal:1237560, dateVente, numero:'T-001',
+        vendeur:'Paul', methodePaiement:'Espèces', duplicate}, paper);
+      expect(payload === Buffer.from(expected).toString('base64')).toBe(true);
+    }
     const [job] = apiMocks.print.mock.calls[1][1];
     expect(job).toMatchObject({ type: 'raw', format: 'command', flavor: 'base64' });
-    expect(atob(job.data)).toContain('TOTAL' + '1 237 560 FCFA'.padStart((paper === 80 ? 44 : 32) - 5));
     expect(screen.getAllByText('2').length).toBeGreaterThan(0);
+  });
+
+  it('ne duplique pas une tâche hors ligne et permet la reprise après reconnexion', async () => {
+    const user = userEvent.setup();
+    apiMocks.print.mockRejectedValueOnce(new Error('Imprimante hors ligne.'));
+    apiMocks.record.mockResolvedValueOnce({}).mockResolvedValueOnce({ printCount: 1, mode: 'ORIGINAL' });
+    render(<ReceiptGenerator autoPrint type="ticket" documentId="t2" numero="T-002" vendeur="Paul"
+      lignes={[{ nomProduit: 'Câble', quantite: 1, prixUnitaire: 900, sousTotal: 900 }]}
+      montantTotal={900} methodePaiement="ESPECES" onClose={vi.fn()} />);
+    expect(await screen.findByRole('alert', {}, {timeout: 3000})).toBeTruthy();
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(apiMocks.record).toHaveBeenCalledWith(expect.objectContaining({status:'FAILED', errorCode:'QUEUE_BLOCKED'}));
+    await user.click(screen.getByRole('button', {name:'Réessayer'}));
+    await waitFor(() => expect(apiMocks.record).toHaveBeenCalledTimes(2), {timeout:3000});
+    expect(apiMocks.print.mock.calls[0]).toEqual(apiMocks.print.mock.calls[1]);
+    expect(apiMocks.record).toHaveBeenLastCalledWith(expect.objectContaining({status:'SUCCESS'}));
   });
 
   it('permet au caissier de choisir un coffre actif avant la fermeture', async () => {
