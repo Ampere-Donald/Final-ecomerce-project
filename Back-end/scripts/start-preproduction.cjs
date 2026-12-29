@@ -40,7 +40,17 @@ async function startPreproduction(
           cwd: root,
           stdio: 'inherit',
           // This wrapper already deploys and checks migrations, without fallback.
-          env: { ...process.env, RUN_PRISMA_MIGRATIONS: 'false' },
+          env: {
+            ...process.env,
+            RUN_PRISMA_MIGRATIONS: 'false',
+            // Orange CM omits its DigiCert intermediate. Keep normal TLS checks.
+            // https://cacerts.digicert.com/DigiCertGlobalG2TLSRSASHA2562020CA1-1.crt
+            ...(args === commands.at(-1) &&
+            ['production', 'sandbox'].includes(process.env.OM_ENVIRONMENT) &&
+            !process.env.NODE_EXTRA_CA_CERTS
+              ? { NODE_EXTRA_CA_CERTS: path.join(__dirname, 'orange-issuer.pem') }
+              : {}),
+          },
         });
         child.once('error', () => resolve(1));
         child.once('close', (code, signal) =>

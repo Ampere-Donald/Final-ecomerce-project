@@ -13,6 +13,7 @@
 !prisma/migrations/
 !prisma/migrations/**
 !scripts/
+!scripts/orange-issuer.pem
 !scripts/start-preproduction.cjs
 !scripts/verify-release-schema.cjs
 !scripts/accepted-migration-history.cjs
