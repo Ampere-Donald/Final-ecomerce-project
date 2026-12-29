@@ -997,6 +997,7 @@ export const CaisseJour = () => {
           type={receiptFacture.type === 'FACTURE' ? 'facture' : receiptFacture.type === 'BON_VENTE' ? 'bonVente' : 'ticket'}
           numero={receiptFacture.numero}
           dateVente={receiptFacture.dateEmission}
+          vendeur={receiptFacture.vendeur?.nom}
           methodePaiement={receiptFacture.methodePaiement}
           montantTotal={Number(receiptFacture.totalTTC)}
           client={receiptFacture.client ? { nom: receiptFacture.client.nom, telephone: receiptFacture.client.telephone } : undefined}

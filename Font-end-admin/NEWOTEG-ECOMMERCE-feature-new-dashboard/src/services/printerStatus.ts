@@ -33,7 +33,7 @@ export function evaluatePrinterStatus(events: PrinterStatusEvent[]): PrinterRead
   if (paperEvent) {
     return {
       state: 'PAPER_OUT',
-      message: 'L’imprimante n’a plus de papier. Rechargez le rouleau 58 mm puis réessayez.',
+      message: 'L’imprimante n’a plus de papier. Rechargez le rouleau de papier puis réessayez.',
       event: paperEvent,
     };
   }

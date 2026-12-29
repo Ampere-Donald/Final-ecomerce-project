@@ -1,3 +1,4 @@
+import { getPaperWidth, setPaperWidth, type PaperWidth } from '../services/ticketPaper';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -58,6 +59,7 @@ export function PrinterSettings() {
   const returnedFromSetup = new URLSearchParams(window.location.search)
     .get(PRINTER_SETUP_RETURN_PARAM) === 'complete';
   const [state, setState] = useState<DetectionState>('checking');
+  const [paper, setPaper] = useState(getPaperWidth);
   const [printers, setPrinters] = useState<string[]>([]);
   const [usbPrinter, setUsbPrinter] = useState<SupportedEpsonDevice | null>(null);
   const [selected, setSelected] = useState(getPrinterName() || '');
@@ -178,11 +180,14 @@ export function PrinterSettings() {
     try {
       setPrinterName(selected);
       await printRaw(buildTicketEscPos({
-        lignes: [{ nomProduit: "Test d'impression", quantite: 1, prixUnitaire: 0, sousTotal: 0 }],
-        montantTotal: 0,
+        lignes: [
+          { nomProduit: 'Adaptateur vidéo DisplayPort vers HDMI haute définition avec câble renforcé', quantite: 2, prixUnitaire: 617280, sousTotal: 1234560 },
+          { nomProduit: 'Câble USB', quantite: 3, prixUnitaire: 1000, sousTotal: 3000 },
+        ],
+        montantTotal: 1237560,
         methodePaiement: 'TEST',
-        numero: 'DIAGNOSTIC',
-      }));
+        numero: `DIAGNOSTIC ${paper} mm`,
+      }, paper));
       const current = await inspectPrinterStatus(selected);
       setReadiness(current);
       setFeedback({
@@ -214,7 +219,7 @@ export function PrinterSettings() {
           <div>
             <h3 className="text-lg font-bold">Impression des tickets</h3>
             <p className="mt-1 max-w-2xl text-sm text-slate-300">
-              Configuration dédiée à l’Epson TM-T20II — papier thermique 58 mm.
+              Epson TM-T20II · Mode standard · Papier thermique {paper} mm.
             </p>
           </div>
         </div>
@@ -389,6 +394,20 @@ export function PrinterSettings() {
             <Loader2 size={18} className="animate-spin" /> Vérification automatique de la nouvelle imprimante Windows…
           </div>
         )}
+
+        <label className="block space-y-2 text-sm font-semibold text-slate-700">
+          Largeur du rouleau sur ce poste
+          <select className="block rounded-lg border border-slate-300 px-3 py-2" value={paper}
+            disabled={testing} onChange={(event) => {
+              const width = Number(event.target.value) as PaperWidth;
+              setPaperWidth(width);
+              setPaper(width);
+              setFeedback(null);
+            }}>
+            <option value={80}>80 mm</option>
+            <option value={58}>58 mm</option>
+          </select>
+        </label>
 
         {state === 'ready' && (
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">

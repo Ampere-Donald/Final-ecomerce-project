@@ -13,7 +13,7 @@ test('le manque de papier gagne sur un ancien statut OK', () => {
     { eventType: 'PRINTER', severity: 'WARN', statusText: 'PAPER_OUT' },
   ]);
   assert.equal(result.state, 'PAPER_OUT');
-  assert.match(result.message, /58 mm/);
+  assert.match(result.message, /rouleau de papier/);
 });
 
 test('reconnaît le code media-empty remonté par QZ', () => {

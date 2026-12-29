@@ -1,24 +1,4 @@
-// -----------------------------------------------------------------------------
-// Construction du ticket en commandes ESC/POS (langage natif de l'Epson).
-//
-// Largeur 32 colonnes (= présentation de référence validée, sans coupure).
-// Le modèle 'epson-tm-t20ii' choisit le bon codepage pour les accents.
-//
-// Règles apprises des tests réels :
-//   1. Montants formatés à la main avec ESPACE NORMALE — Intl.NumberFormat('fr')
-//      insère U+202F (espace insécable étroite) absente du codepage → « ? ».
-//   2. Lignes « libellé .... montant » composées à la main (espaces internes,
-//      qui survivent au retour-à-la-ligne de la lib → alignement droite fiable).
-//   3. Le centrage utilise la commande align('center'). MAIS la TOUTE PREMIÈRE
-//      ligne imprimée perd le centrage (NEWOTEG restait collé à gauche). On émet
-//      donc une ligne vide en tête pour « réveiller » l'imprimante : le nom
-//      devient la 2e ligne et se centre normalement, en gardant le gras.
-//
-//   NOTE : largeur fixée à 32 pour éviter toute coupure (l'imprimante fait moins
-//   de 48 colonnes). Un « test-règle » donnera la largeur exacte si l'on veut un
-//   jour remplir le petit vide à droite.
-// -----------------------------------------------------------------------------
-
+import { getPaperWidth, ticketPaper } from './ticketPaper';
 import ReceiptPrinterEncoder from '@point-of-sale/receipt-printer-encoder';
 import { brand } from '../config/brand';
 
@@ -39,7 +19,6 @@ export interface TicketData {
   dateVente?: string;
 }
 
-const COLUMNS = 32; // Epson TM-T20II, papier 58 mm.
 
 // Séparateur de milliers = espace ASCII normale (imprimable).
 const fmt = (n: number) =>
@@ -51,23 +30,42 @@ const fmtDateTime = (iso?: string) => {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-// Compose « gauche ........ montant » sur `width` colonnes (espaces internes).
-function row(left: string, right: string, width = COLUMNS): string[] {
-  const gap = width - left.length - right.length;
-  if (gap >= 1) return [left + ' '.repeat(gap) + right];
-  return [left, ' '.repeat(Math.max(0, width - right.length)) + right];
+// Ne jamais confier le montant au retour automatique de l'encodeur.
+function printRow(enc: ReceiptPrinterEncoder, label: string, amount: string, columns: number) {
+  let left = label.normalize('NFC').replace(/\s+/g, ' ').trim();
+  while (left.length > columns) {
+    const split = left.lastIndexOf(' ', columns);
+    const end = split > 0 ? split : columns;
+    enc.line(left.slice(0, end));
+    left = left.slice(end).trimStart();
+  }
+  if (left.length + amount.length >= columns) {
+    // L'encodeur supprime les espaces en début de ligne. Lui déléguer
+    // l'alignement si le montant doit être imprimé sur sa propre ligne.
+    enc.line(left).align('right').line(amount).align('left');
+    return;
+  }
+  enc.line(left + amount.padStart(columns - left.length));
 }
 
-export function buildTicketEscPos(data: TicketData): Uint8Array {
+export function buildTicketEscPos(data: TicketData, paper = getPaperWidth()): Uint8Array {
   const { lignes, montantTotal, methodePaiement, numero, client, vendeur, dateVente } = data;
 
-  const enc: any = new ReceiptPrinterEncoder({
+  const { printableDots, columns, centerOffset } = ticketPaper[paper];
+  const width = columns * 12;
+  const margin = (printableDots - width) / 2 + centerOffset;
+  const enc = new ReceiptPrinterEncoder({
     printerModel: 'epson-tm-t20ii',
-    columns: COLUMNS,
+    columns,
     feedBeforeCut: 3,
   });
 
-  enc.initialize();
+  enc.initialize().font('A');
+  // GS P : unités de 1/203 pouce. GS L et GS W délimitent toute la zone,
+  // y compris les lignes centrées par l’encodeur.
+  enc.raw([0x1d, 0x50, 203, 203,
+    0x1d, 0x4c, margin & 255, margin >> 8,
+    0x1d, 0x57, width & 255, width >> 8]);
 
   // Ligne vide en tête : la 1re ligne de l'Epson perd le centrage. En la
   // sacrifiant, NEWOTEG devient la 2e ligne et se centre correctement.
@@ -97,13 +95,13 @@ export function buildTicketEscPos(data: TicketData): Uint8Array {
 
   // ── Lignes : nom (+ qté) à gauche, montant à droite, même ligne ──
   for (const l of lignes) {
-    for (const ln of row(`${l.nomProduit} x${l.quantite}`, fmt(l.sousTotal))) enc.line(ln);
+    printRow(enc, `${l.nomProduit} x${l.quantite}`, fmt(l.sousTotal), columns);
   }
   enc.rule();
 
   // ── Total (gras, ligne alignée gauche → pas de souci de centrage) ──
   enc.bold(true);
-  for (const ln of row('TOTAL', `${fmt(montantTotal)} FCFA`)) enc.line(ln);
+  printRow(enc, 'TOTAL', `${fmt(montantTotal)} FCFA`, columns);
   enc.bold(false);
 
   // ── Paiement ──

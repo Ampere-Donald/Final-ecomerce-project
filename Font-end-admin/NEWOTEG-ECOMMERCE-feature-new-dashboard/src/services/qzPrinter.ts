@@ -36,7 +36,7 @@ export type PrinterErrorCode =
 export function classifyPrinterError(error: unknown): { code: PrinterErrorCode; message: string } {
   const raw = error instanceof Error ? error.message : String(error || '');
   if (/paper|media\s*(?:empty|out)|out of paper/i.test(raw)) {
-    return { code: 'PAPER_OUT', message: 'L’imprimante n’a plus de papier. Rechargez le rouleau 58 mm puis réessayez.' };
+    return { code: 'PAPER_OUT', message: 'L’imprimante n’a plus de papier. Rechargez le rouleau de papier puis réessayez.' };
   }
   if (/offline|paused|spool|queue|not accepting|job.*stuck/i.test(raw)) {
     return { code: 'QUEUE_BLOCKED', message: 'La file d’impression est arrêtée ou bloquée. Ouvrez la file Windows, relancez-la puis réessayez.' };

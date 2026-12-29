@@ -1,3 +1,4 @@
+import { getPaperWidth, ticketPaper } from '../services/ticketPaper';
 import React, { useRef } from 'react';
 import { Printer, FileText, X, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -97,6 +98,8 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
 
   const [activeType, setActiveType] = React.useState<'ticket' | 'facture' | 'bonVente' | 'proforma'>(initialType === 'factureVirtuelle' ? 'facture' : initialType);
   const isVirtuelle = initialType === 'factureVirtuelle';
+  const paper = getPaperWidth();
+  const blockMm = ticketPaper[paper].columns * 12 * 25.4 / 203;
   const printRef = useRef<HTMLDivElement>(null);
   const autoPrintTriggeredRef = useRef(false);
   const [successfulPrints, setSuccessfulPrints] = React.useState(printCount);
@@ -121,7 +124,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
       .join('\n');
 
     const pageSize = activeType === 'ticket'
-      ? '@page { size: 58mm auto; margin: 0; }'
+      ? '@page { size: auto; margin: 0; }'
       : '@page { size: A4 portrait; margin: 8mm; }';
     const printCompact = activeType !== 'ticket' ? `
       @media print {
@@ -177,7 +180,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
     return true;
   };
 
-  // Repli : ancienne impression via le navigateur (iframe 58 mm). Utilisée
+  // Repli : ancienne impression via le navigateur (iframe). Utilisée
   // uniquement si QZ Tray n'est pas lancé, pour ne jamais bloquer la caisse.
   const printTicketBrowserFallback = () => {
     const zone = document.getElementById('receipt-print-zone');
@@ -185,15 +188,13 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
     const ticketDiv = zone.firstElementChild as HTMLElement | null;
     if (!ticketDiv) return false;
 
-    // Clone ticket and strip the hardcoded 220px width so it fills the paper
     const clone = ticketDiv.cloneNode(true) as HTMLElement;
-    clone.style.width = '';
-    clone.style.margin = '0';
+    clone.style.maxWidth = '100%';
 
-    // Iframe isolé : son propre document = @page 58mm appliqué sans conflit
+    // Iframe isolé : son propre document = @page appliqué sans conflit
     // avec la page React (pas de modal position:fixed, pas de A4 par défaut)
     const iframe = document.createElement('iframe');
-    iframe.setAttribute('style', 'position:absolute;left:-9999px;top:0;width:58mm;height:1px;border:0;');
+    iframe.setAttribute('style', `position:absolute;left:-9999px;top:0;width:${paper}mm;height:1px;border:0;`);
     document.body.appendChild(iframe);
 
     const doc = iframe.contentDocument;
@@ -201,7 +202,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
 
     doc.open();
     doc.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>'
-      + '@page{size:58mm auto;margin:0}'
+      + '@page{size:auto;margin:0}'
       + 'body{margin:0;padding:3mm;background:#fff;box-sizing:border-box}'
       + '</style></head><body></body></html>');
     doc.close();
@@ -261,7 +262,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
       return;
     }
 
-    // Ticket 58 mm : impression directe ESC/POS via QZ Tray (fiable, sans Chrome).
+    // Ticket thermique : impression directe ESC/POS via QZ Tray (fiable, sans Chrome).
     try {
       const printer = await printRaw(
         buildTicketEscPos({
@@ -272,7 +273,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
           client: client ? { nom: client.nom, telephone: client.telephone } : null,
           vendeur,
           dateVente,
-        }),
+        }, paper),
       );
       await recordPrintAttempt('SUCCESS', printer);
       setPrintFailure(null);
@@ -313,9 +314,9 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
         const target = (container.firstElementChild as HTMLElement) ?? container;
         const canvas = await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
         const imgData = canvas.toDataURL('image/png');
-        const ticketHeight = Math.max(120, Math.ceil((canvas.height * 58) / canvas.width) + 10);
-        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [58, ticketHeight] });
-        const margin = 4;
+        const ticketHeight = Math.max(120, Math.ceil((canvas.height * paper) / canvas.width) + 10);
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [paper, ticketHeight] });
+        const margin = (paper - blockMm) / 2;
         const contentWidth = pdf.internal.pageSize.getWidth() - margin * 2;
         pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, (canvas.height * contentWidth) / canvas.width);
         pdf.save(`${numero}.pdf`);
@@ -488,12 +489,12 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
   const printModeLabel = successfulPrints > 0 ? 'DUPLICATA' : 'ORIGINAL';
 
   // -----------------------------------------------------------------------
-  // Ticket Compact — 58mm paper, 48mm printable zone
+  // Ticket Compact — même largeur utile que le ticket ESC/POS
   // All styles are inline to be 100% reliable in @media print context.
   // -----------------------------------------------------------------------
   const S = {
     root: {
-      width: 220,
+      width: `${blockMm}mm`,
       fontFamily: "'Courier New', Courier, monospace",
       fontSize: 9,
       color: '#000',
@@ -551,8 +552,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
       <div style={S.sep} />
 
       {/* ── Lignes de vente ──
-           col1 = 58% (~112px) : nom produit (word-wrap autorisé)
-           col2 = 42% (~81px)  : montant (max "1 000 000 FCFA" = 14 chars ≈ 76px)
+           Le libellé peut occuper plusieurs lignes.
       */}
       <table style={{ ...S.table, marginBottom: 4 }}>
         <colgroup>
