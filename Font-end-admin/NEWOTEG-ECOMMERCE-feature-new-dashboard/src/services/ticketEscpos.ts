@@ -1,4 +1,4 @@
-import { getPrintProfile, ticketPaper, type PrintProfile } from "./ticketPaper";
+import { getPrintProfile, ticketPaper, type PaperWidth, type PrintProfile } from "./ticketPaper";
 import { renderTicket, type Raster } from "./ticketRaster";
 
 export interface TicketLigne {
@@ -29,7 +29,7 @@ export function diagnosticTicket(profile: PrintProfile): TicketData {
     ],
     montantTotal: 1237560,
     methodePaiement: 'TEST',
-    numero: `TEST V3 - ${format}`,
+    numero: `TEST V4 - ${format}`,
   };
 }
 
@@ -68,6 +68,20 @@ export function rasterEscPos({ width, height, bits }: Raster, left: number): Uin
 
 export function buildTicketEscPos(data: TicketData, profile = getPrintProfile()) {
   return rasterEscPos(renderTicket(data, profile), ticketPaper[profile].left);
+}
+
+// Séquence officielle Epson ESC/POS GS ( E pour régler la largeur papier
+// dans la mémoire non volatile (NV) de la TM-T20II :
+// 1) ESC @ + GS ( E pL=3 pH=0 fn=1 "IN" (entrée en mode User Setting ; doit être en début de ligne)
+// 2) GS ( E pL=4 pH=0 fn=5 a=3 nL=(6 pour 80 mm / 576 pts | 2 pour 58 mm / 420 pts) nH=0
+// 3) GS ( E pL=4 pH=0 fn=2 "OUT" (enregistrement NV et redémarrage logiciel)
+// Les 3 trames doivent être envoyées séparément avec pause matérielle entre elles.
+export function epsonPaperWidthCommands(paper: PaperWidth): [Uint8Array, Uint8Array, Uint8Array] {
+  const enter = new Uint8Array([0x1b, 0x40, 0x1d, 0x28, 0x45, 0x03, 0x00, 0x01, 0x49, 0x4e]);
+  const widthCode = paper === 80 ? 0x06 : 0x02;
+  const setWidth = new Uint8Array([0x1d, 0x28, 0x45, 0x04, 0x00, 0x05, 0x03, widthCode, 0x00]);
+  const exit = new Uint8Array([0x1d, 0x28, 0x45, 0x04, 0x00, 0x02, 0x4f, 0x55, 0x54]);
+  return [enter, setWidth, exit];
 }
 
 export function calibrationEscPos() {

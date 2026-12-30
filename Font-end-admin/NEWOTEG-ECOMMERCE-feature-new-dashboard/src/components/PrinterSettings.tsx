@@ -24,11 +24,13 @@ import {
 import { buildTicketEscPos, diagnosticTicket, calibrationEscPos } from '../services/ticketEscpos';
 import {
   classifyPrinterError,
+  configureEpsonPaperWidth,
   getPrinterName,
   getPrinterHost,
   inspectPrinterStatus,
   disconnect,
   isAndroidDevice,
+  isEpsonPaperWidthSynced,
   isPhysicalPrinter,
   listPrinters,
   listUsbDevices,
@@ -67,12 +69,16 @@ export function PrinterSettings() {
   const [selected, setSelected] = useState(getPrinterName() || '');
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [testing, setTesting] = useState(false);
+  const [configuringWidth, setConfiguringWidth] = useState(false);
+  const [hwWidthSynced, setHwWidthSynced] = useState(() => isEpsonPaperWidthSynced(getPaperWidth()));
   const [host, setHost] = useState(getPrinterHost());
   const [savingHost, setSavingHost] = useState(false);
   const [workstationName, setWorkstationNameValue] = useState(getWorkstationName());
   const [readiness, setReadiness] = useState<PrinterReadiness | null>(null);
   const [installerStarted, setInstallerStarted] = useState(returnedFromSetup);
   const pollingStartedAt = useRef(Date.now());
+  const paperRef = useRef(paper);
+  paperRef.current = paper;
 
   const detect = useCallback(async () => {
     setFeedback(null);
@@ -106,6 +112,7 @@ export function PrinterSettings() {
       setSelected(next);
       setPrinterName(next);
       setConfirmed(isWideConfirmed());
+      setHwWidthSynced(isEpsonPaperWidthSynced(paperRef.current, next));
       setRuleSent(false);
       setReadiness(await inspectPrinterStatus(next));
       setState('ready');
@@ -169,6 +176,7 @@ export function PrinterSettings() {
     setSelected(name);
     setPrinterName(name);
     setConfirmed(isWideConfirmed());
+    setHwWidthSynced(isEpsonPaperWidthSynced(paper, name));
     setRuleSent(false);
     setReadiness(null);
     const current = await inspectPrinterStatus(name);
@@ -177,6 +185,33 @@ export function PrinterSettings() {
       kind: current.state === 'PAPER_OUT' || current.state === 'QUEUE_BLOCKED' ? 'error' : 'success',
       text: `${name} — ${current.message}`,
     });
+  };
+
+  const configureHardwareAndTest = async () => {
+    if (!selected) return;
+    setTesting(true);
+    setConfiguringWidth(true);
+    setFeedback(null);
+    try {
+      setPrinterName(selected);
+      const profile = getPrintProfile(paper);
+      await configureEpsonPaperWidth(paper);
+      setHwWidthSynced(true);
+      await printRaw(buildTicketEscPos(diagnosticTicket(profile), profile));
+      const current = await inspectPrinterStatus(selected);
+      setReadiness(current);
+      setFeedback({
+        kind: current.state === 'PAPER_OUT' || current.state === 'QUEUE_BLOCKED' ? 'error' : 'success',
+        text: current.state === 'PAPER_OUT' || current.state === 'QUEUE_BLOCKED'
+          ? current.message
+          : `Mémoire interne de l’Epson réglée sur ${paper} mm et ticket TEST V4 envoyé. Vérifiez que NEWOTEG SARL et le total s’affichent en entier au centre du rouleau.`,
+      });
+    } catch (error) {
+      setFeedback({ kind: 'error', text: friendlyConnectionError(error) });
+    } finally {
+      setConfiguringWidth(false);
+      setTesting(false);
+    }
   };
 
   const testPrinter = async (rule = false) => {
@@ -195,7 +230,7 @@ export function PrinterSettings() {
         text: current.state === 'PAPER_OUT' || current.state === 'QUEUE_BLOCKED'
           ? current.message
           : rule ? 'Règle envoyée. Vérifiez les deux barres verticales sur le papier.'
-          : 'Vérifiez la ligne TEST V3, les deux marges et le total de 1 237 560 FCFA sur le papier.',
+          : 'Vérifiez la ligne TEST V4, les deux marges et le total de 1 237 560 FCFA sur le papier.',
       });
     } catch (error) {
       setFeedback({ kind: 'error', text: friendlyConnectionError(error) });
@@ -220,7 +255,7 @@ export function PrinterSettings() {
           <div>
             <h3 className="text-lg font-bold">Impression des tickets</h3>
             <p className="mt-1 max-w-2xl text-sm text-slate-300">
-              Ticket V3 · Epson TM-T20II · Rouleau de {paper} mm
+              Ticket V4 · Epson TM-T20II · Rouleau de {paper} mm
             </p>
           </div>
         </div>
@@ -398,11 +433,12 @@ export function PrinterSettings() {
 
         <label className="block space-y-2 text-sm font-semibold text-slate-700">
           Largeur du rouleau sur ce poste
-          <select className="block min-h-11 rounded-lg border border-slate-300 px-3 py-2 focus-visible:ring-2 focus-visible:ring-primary" value={paper}
+          <select className="block min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" value={paper}
             disabled={testing} onChange={(event) => {
               const width = Number(event.target.value) as PaperWidth;
               setPaperWidth(width);
               setPaper(width);
+              setHwWidthSynced(isEpsonPaperWidthSynced(width, selected));
               setFeedback(null);
             }}>
             <option value={80}>80 mm</option>
@@ -410,12 +446,36 @@ export function PrinterSettings() {
           </select>
         </label>
 
+        {state === 'ready' && (
+          <div className={`space-y-3 rounded-xl border p-4 text-sm ${hwWidthSynced ? 'border-emerald-200 bg-emerald-50 text-emerald-950' : 'border-amber-200 bg-amber-50 text-amber-950'}`}>
+            <p className="font-bold">
+              Mémoire interne Epson : {hwWidthSynced ? `${paper} mm synchronisé` : `à synchroniser sur ${paper} mm`}
+            </p>
+            <p>
+              Si le bord droit du ticket est coupé (par exemple « NEWOTEG S » ou « 2 800 » tronqué) ou si le ticket reste collé à gauche, la mémoire interne de l’Epson est encore réglée sur 58 mm. Ce bouton la bascule en {paper} mm puis envoie un test centré.
+            </p>
+            <button
+              type="button"
+              disabled={testing || !selected}
+              onClick={() => void configureHardwareAndTest()}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 py-2 font-bold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {configuringWidth ? (
+                <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <Printer size={16} aria-hidden="true" />
+              )}
+              {configuringWidth ? 'Configuration en cours…' : `Débloquer la mémoire Epson en ${paper} mm et tester`}
+            </button>
+          </div>
+        )}
+
         {paper === 80 && state === 'ready' && (
           <div className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm text-slate-800">
             <strong>{confirmed ? 'Impression large · 66 mm' : 'Impression centrée · 62 mm'}</strong>
             <p>Le format 80 mm est actif. Pour élargir encore le ticket, imprimez la règle et vérifiez les deux barres aux extrémités.</p>
             <button type="button" disabled={testing || !selected} onClick={() => void testPrinter(true)}
-              className="min-h-11 rounded-lg border border-slate-400 px-3 py-2 font-semibold focus-visible:ring-2 focus-visible:ring-primary">Imprimer la règle 80 mm</button>
+              className="min-h-11 rounded-lg border border-slate-400 px-3 py-2 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Imprimer la règle 80 mm</button>
             <label className="flex min-h-11 items-center gap-2">
               <input type="checkbox" checked={confirmed} disabled={testing || (!confirmed && !ruleSent)}
                 onChange={event => {
@@ -431,6 +491,24 @@ export function PrinterSettings() {
         )}
 
         {state === 'ready' && (
+          <details className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              Si la droite reste coupée : réglage manuel sur le bouton FEED de l’Epson (30 s)
+            </summary>
+            <ol className="mt-3 list-decimal space-y-2 pl-5">
+              <li>Éteindre l’Epson TM-T20II avec son interrupteur.</li>
+              <li>Maintenir le bouton <strong>FEED</strong> enfoncé tout en la rallumant, puis relâcher dès que la feuille d’auto-test sort.</li>
+              <li>Maintenir <strong>FEED</strong> pendant 1 seconde pour ouvrir <em>Mode Selection</em>.</li>
+              <li>Appuyer <strong>3 fois</strong> brièvement sur <strong>FEED</strong> puis maintenir 1 seconde pour ouvrir <em>Customize Value Settings</em>.</li>
+              <li>Choisir <strong>Paper Width</strong>, sélectionner <strong>80 mm</strong>, puis valider en maintenant <strong>FEED</strong> 1 seconde pour enregistrer et redémarrer.</li>
+            </ol>
+            <p className="mt-3 text-xs text-slate-600">
+              Alternative Windows : ouvrir <strong>Epson TM-T20II Utility</strong> → <em>Paper Width</em> → <strong>80 mm</strong> → <em>Set</em>.
+            </p>
+          </details>
+        )}
+
+        {state === 'ready' && (
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <label className="space-y-2 text-sm font-semibold text-slate-700">
               Imprimante utilisée pour les tickets
@@ -438,9 +516,9 @@ export function PrinterSettings() {
                 {printers.map((printer) => <option key={printer} value={printer}>{printer}</option>)}
               </select>
             </label>
-            <button type="button" onClick={() => void testPrinter()} disabled={testing || !selected} className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
-              {testing ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
-              {testing ? 'Envoi…' : 'Imprimer un test'}
+            <button type="button" onClick={() => void testPrinter()} disabled={testing || !selected} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-60">
+              {testing && !configuringWidth ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Printer size={16} aria-hidden="true" />}
+              {testing && !configuringWidth ? 'Envoi…' : 'Imprimer un test'}
             </button>
           </div>
         )}

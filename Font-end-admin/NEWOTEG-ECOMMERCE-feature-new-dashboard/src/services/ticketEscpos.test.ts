@@ -2,14 +2,28 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { decode } from 'fast-png';
 import { jsPDF } from 'jspdf';
-import { buildTicketEscPos, calibrationEscPos, diagnosticTicket } from './ticketEscpos';
+import { buildTicketEscPos, calibrationEscPos, diagnosticTicket, epsonPaperWidthCommands } from './ticketEscpos';
 import { layoutTicket, renderTicket, ticketPng, wrapTicketText } from './ticketRaster';
 
 test('Le ticket de 80 mm sans calibration utilise la largeur du rouleau', () => {
-  const job = buildTicketEscPos(diagnosticTicket(80));
+  const diagnostic = diagnosticTicket(80);
+  assert.equal(diagnostic.numero, 'TEST V4 - 80 mm');
+  const job = buildTicketEscPos(diagnostic);
   const width = job[13] + 256 * job[14];
   assert.equal(width, 544);
   assert.deepEqual([...job.slice(0, 5)], [27, 64, 29, 40, 76]);
+});
+
+test('La séquence GS ( E règle la largeur papier NV de la TM-T20II (80 mm et 58 mm)', () => {
+  const [enter80, set80, exit80] = epsonPaperWidthCommands(80);
+  assert.deepEqual([...enter80], [0x1b, 0x40, 0x1d, 0x28, 0x45, 0x03, 0x00, 0x01, 0x49, 0x4e]);
+  assert.deepEqual([...set80], [0x1d, 0x28, 0x45, 0x04, 0x00, 0x05, 0x03, 0x06, 0x00]);
+  assert.deepEqual([...exit80], [0x1d, 0x28, 0x45, 0x04, 0x00, 0x02, 0x4f, 0x55, 0x54]);
+
+  const [enter58, set58, exit58] = epsonPaperWidthCommands(58);
+  assert.deepEqual([...enter58], [...enter80]);
+  assert.deepEqual([...set58], [0x1d, 0x28, 0x45, 0x04, 0x00, 0x05, 0x03, 0x02, 0x00]);
+  assert.deepEqual([...exit58], [...exit80]);
 });
 
 test('La règle 80 mm comporte ses deux barres à 560 points', () => {

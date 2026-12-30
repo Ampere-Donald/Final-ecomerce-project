@@ -15,9 +15,12 @@ import {
 } from './printerStatus';
 import { isUsablePrinterQueueName, type UsbDeviceInfo } from './printerSetup';
 import { requestQzSignature } from './qzSigning';
+import { epsonPaperWidthCommands } from './ticketEscpos';
+import type { PaperWidth } from './ticketPaper';
 
 const PRINTER_CACHE_KEY = 'newoteg_printer_name';
 const PRINTER_HOST_KEY = 'newoteg_printer_host';
+const EPSON_HW_PAPER_KEY_PREFIX = 'newoteg_epson_hw_paper_v4:';
 const QZ_TRUST_VERSION = '20260731';
 
 export const QZ_TRAY_DOWNLOAD_URL = 'https://qz.io/download/';
@@ -236,6 +239,94 @@ function uint8ToBase64(bytes: Uint8Array): string {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
   }
   return btoa(binary);
+}
+
+function epsonHwPaperKey(host: string, printer: string): string {
+  return EPSON_HW_PAPER_KEY_PREFIX + JSON.stringify([host, printer]);
+}
+
+export function getSyncedEpsonPaperWidth(printerName?: string | null): PaperWidth | null {
+  try {
+    const printer = (printerName ?? getPrinterName() ?? '').trim();
+    if (!printer) return null;
+    const stored = localStorage.getItem(epsonHwPaperKey(getPrinterHost(), printer));
+    return stored === '80' ? 80 : stored === '58' ? 58 : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isEpsonPaperWidthSynced(paper: PaperWidth, printerName?: string | null): boolean {
+  return getSyncedEpsonPaperWidth(printerName) === paper;
+}
+
+function waitMs(duration: number): Promise<void> {
+  if (duration <= 0) return Promise.resolve();
+  return new Promise((resolve) => globalThis.setTimeout(resolve, duration));
+}
+
+async function sendRawPacketWithTimeout(
+  cfg: unknown,
+  bytes: Uint8Array,
+  timeoutMs = 6000,
+): Promise<void> {
+  let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
+  const data = [{ type: 'raw', format: 'command', flavor: 'base64', data: uint8ToBase64(bytes) }];
+  try {
+    await Promise.race([
+      qz.print(cfg, data),
+      new Promise<never>((_, reject) => {
+        timer = globalThis.setTimeout(
+          () => reject(new Error('Délai dépassé lors de la communication avec l’imprimante.')),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) globalThis.clearTimeout(timer);
+  }
+}
+
+// Reprogramme la largeur papier dans la mémoire non volatile (NV) de l'Epson
+// TM-T20II via GS ( E (fn=1 "IN", fn=5 a=3, fn=2 "OUT").
+export async function configureEpsonPaperWidth(
+  paper: PaperWidth,
+  delaysMs: [number, number, number] = [1500, 1000, 2500],
+): Promise<string> {
+  await connect();
+  const printer = await resolvePrinter();
+  const readiness = await inspectPrinterStatus(printer);
+  if (readiness.state === 'PAPER_OUT' || readiness.state === 'QUEUE_BLOCKED') {
+    throw new Error(readiness.message);
+  }
+  const cfg = qz.configs.create(printer);
+  const [enterCmd, setWidthCmd, exitCmd] = epsonPaperWidthCommands(paper);
+  let entered = false;
+  try {
+    await sendRawPacketWithTimeout(cfg, enterCmd);
+    entered = true;
+    await waitMs(delaysMs[0]);
+    await sendRawPacketWithTimeout(cfg, setWidthCmd);
+    await waitMs(delaysMs[1]);
+    await sendRawPacketWithTimeout(cfg, exitCmd);
+    entered = false;
+    await waitMs(delaysMs[2]);
+  } finally {
+    if (entered) {
+      try {
+        await sendRawPacketWithTimeout(cfg, exitCmd, 3000);
+        await waitMs(delaysMs[2]);
+      } catch {
+        // Ne pas masquer l'erreur d'origine si la sortie de secours échoue aussi.
+      }
+    }
+  }
+  try {
+    localStorage.setItem(epsonHwPaperKey(getPrinterHost(), printer), String(paper));
+  } catch {
+    // Le stockage local peut être indisponible sans bloquer la calibration.
+  }
+  return printer;
 }
 
 // Envoie les octets ESC/POS bruts à l'imprimante via QZ Tray.

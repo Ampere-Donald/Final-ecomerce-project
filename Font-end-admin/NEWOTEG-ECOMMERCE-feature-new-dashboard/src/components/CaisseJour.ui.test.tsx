@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReceiptGenerator } from './ReceiptGenerator';
-import { buildTicketEscPos } from '../services/ticketEscpos';
+import { buildTicketEscPos, epsonPaperWidthCommands } from '../services/ticketEscpos';
 import { confirmWide, setPaperWidth } from '../services/ticketPaper';
 import { CaisseJour } from './CaisseJour';
 
@@ -132,7 +132,7 @@ describe('CaisseJour', () => {
         { nomProduit: 'BOUGIE COLLE GM', quantite: 1, prixUnitaire: 200, sousTotal: 200 }]}
       montantTotal={1500} methodePaiement="ESPECES" onClose={vi.fn()} />);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Rouleau' }), '80');
-    expect(screen.getByText(/Ticket V3 · 62 mm/)).toBeTruthy();
+    expect(screen.getByText(/Ticket V4 · 62 mm centrés/)).toBeTruthy();
     expect(apiMocks.print).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Imprimer' }));
     await waitFor(() => expect(apiMocks.print).toHaveBeenCalledTimes(1));
@@ -140,6 +140,32 @@ describe('CaisseJour', () => {
     expect(bytes.readUInt16LE(13)).toBe(544);
     expect(localStorage.getItem('newoteg_ticket_paper_mm')).toBe('80');
   });
+
+  it('débloque la mémoire Epson en 80 mm via GS ( E puis imprime le ticket centré', async () => {
+    const user = userEvent.setup();
+    localStorage.clear();
+    setPaperWidth(80);
+    confirmWide(false);
+    localStorage.setItem('newoteg_printer_name', 'EPSON TM-T20II');
+    apiMocks.record.mockResolvedValueOnce({ printCount: 3, mode: 'DUPLICATA' });
+    render(<ReceiptGenerator type="ticket" documentId="t35" numero="TIC-2026-0035" printCount={2}
+      lignes={[{ nomProduit: '2N2222', quantite: 1, prixUnitaire: 100, sousTotal: 100 }]}
+      montantTotal={100} methodePaiement="ESPECES" onClose={vi.fn()} />);
+
+    const unlockButton = await screen.findByRole('button', {
+      name: 'Débloquer & centrer l’Epson en 80 mm',
+    });
+    await user.click(unlockButton);
+
+    await waitFor(() => expect(apiMocks.print).toHaveBeenCalledTimes(4), { timeout: 10000 });
+    const [enter, setWidth, exit] = epsonPaperWidthCommands(80);
+    expect(apiMocks.print.mock.calls[0][1][0].data).toBe(Buffer.from(enter).toString('base64'));
+    expect(apiMocks.print.mock.calls[1][1][0].data).toBe(Buffer.from(setWidth).toString('base64'));
+    expect(apiMocks.print.mock.calls[2][1][0].data).toBe(Buffer.from(exit).toString('base64'));
+    const rasterBytes = Buffer.from(apiMocks.print.mock.calls[3][1][0].data, 'base64');
+    expect(rasterBytes.readUInt16LE(13)).toBe(544);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Débloquer & centrer l’Epson en 80 mm' })).toBeNull());
+  }, 15000);
 
   it('ne duplique pas une tâche hors ligne et permet la reprise après reconnexion', async () => {
     const user = userEvent.setup();

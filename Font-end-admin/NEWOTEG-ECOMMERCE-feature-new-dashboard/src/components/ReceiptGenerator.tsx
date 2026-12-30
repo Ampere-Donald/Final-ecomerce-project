@@ -1,9 +1,15 @@
 import { getPaperWidth, getPrintProfile, setPaperWidth, ticketPaper } from '../services/ticketPaper';
 import React, { useRef } from 'react';
-import { Printer, FileText, X, Download } from 'lucide-react';
+import { Printer, FileText, X, Download, Loader2, SlidersHorizontal } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { brand } from '../config/brand';
-import { classifyPrinterError, printRaw } from '../services/qzPrinter';
+import {
+  classifyPrinterError,
+  configureEpsonPaperWidth,
+  getPrinterName,
+  isEpsonPaperWidthSynced,
+  printRaw,
+} from '../services/qzPrinter';
 import { renderTicket, ticketPng } from '../services/ticketRaster';
 import { rasterEscPos } from '../services/ticketEscpos';
 import { documentPrintApi } from '../services/api';
@@ -87,11 +93,17 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
   const blockMm = ticketPaper[profile].width * 25.4 / 203;
   const printing = useRef(false);
   const [busy, setBusy] = React.useState(false);
+  const [configuringHw, setConfiguringHw] = React.useState(false);
+  const [hwSynced, setHwSynced] = React.useState(() => isEpsonPaperWidthSynced(getPaperWidth()));
   const printRef = useRef<HTMLDivElement>(null);
   const autoPrintTriggeredRef = useRef(false);
   const [successfulPrints, setSuccessfulPrints] = React.useState(printCount);
   const [printFailure, setPrintFailure] = React.useState<string | null>(null);
   const toast = useToast();
+
+  React.useEffect(() => {
+    setHwSynced(isEpsonPaperWidthSynced(paper));
+  }, [paper]);
   const displayNumero = isVirtuelle && !numero.includes('•') ? `${numero} •` : numero;
   const duplicate = successfulPrints > 0;
   const ticket = React.useMemo(() => {
@@ -189,6 +201,8 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
     const clone = ticketDiv.cloneNode(true) as HTMLElement;
     clone.style.maxWidth = '100%';
     clone.style.width = `${blockMm}mm`;
+    clone.style.margin = '0 auto';
+    clone.style.display = 'block';
 
     // Iframe isolé : son propre document = @page appliqué sans conflit
     // avec la page React (pas de modal position:fixed, pas de A4 par défaut)
@@ -202,7 +216,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
     doc.open();
     doc.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>'
       + '@page{size:auto;margin:0}'
-      + 'body{margin:0;padding:3mm;background:#fff;box-sizing:border-box}'
+      + 'body{margin:0;padding:2mm 0;background:#fff;box-sizing:border-box;display:flex;justify-content:center}'
       + '</style></head><body></body></html>');
     doc.close();
     doc.body.appendChild(clone);
@@ -301,6 +315,30 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
     } finally {
       printing.current = false;
       setBusy(false);
+    }
+  };
+
+  const handleUnlockAndPrint = async () => {
+    if (!ticket || printing.current) return;
+    printing.current = true;
+    setBusy(true);
+    setConfiguringHw(true);
+    setPrintFailure(null);
+    try {
+      const configuredPrinter = await configureEpsonPaperWidth(paper);
+      setHwSynced(true);
+      const printer = await printRaw(rasterEscPos(ticket.raster, ticketPaper[profile].left));
+      await recordPrintAttempt('SUCCESS', printer || configuredPrinter);
+      toast.success(`Mémoire Epson configurée en ${paper} mm et ticket centré envoyé à ${printer}.`);
+    } catch (e) {
+      const printerError = classifyPrinterError(e);
+      await recordPrintAttempt('FAILED', getPrinterName() || undefined, printerError.code);
+      setPrintFailure(printerError.message);
+      toast.error(printerError.message);
+    } finally {
+      printing.current = false;
+      setBusy(false);
+      setConfiguringHw(false);
     }
   };
 
@@ -681,21 +719,54 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
           {printFailure && <div role="alert" className="no-print border-x border-red-200 bg-red-50 p-4 text-sm text-red-800"><p className="font-bold">Impression non terminée</p><p className="mt-1">{printFailure} La vente et ce document restent enregistrés.</p><div className="mt-3 flex flex-wrap gap-2"><button disabled={busy} onClick={handlePrint} className="min-h-11 rounded-lg bg-red-700 px-4 font-bold text-white">Réessayer</button><button onClick={handleExportPDF} className="min-h-11 rounded-lg bg-white px-4 font-bold text-slate-700 ring-1 ring-red-200">Ouvrir le document existant</button><button onClick={onClose} className="min-h-11 rounded-lg px-4 font-bold text-red-800">Continuer sans imprimer</button></div></div>}
 
           {ticket && (
-            <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-800">
-              <span className="font-semibold">Ticket V3 · {Math.round(blockMm)} mm imprimés</span>
-              <label className="flex items-center gap-2">
-                Rouleau
-                <select disabled={busy} value={paper}
-                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 font-semibold focus-visible:ring-2 focus-visible:ring-primary"
-                  onChange={event => {
-                    const width = event.target.value === '58' ? 58 : 80;
-                    setPaperWidth(width);
-                    setPaper(width);
-                  }}>
-                  <option value={80}>80 mm</option>
-                  <option value={58}>58 mm</option>
-                </select>
-              </label>
+            <div className="no-print border-b border-slate-200 bg-slate-50 text-sm text-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+                <span className="font-semibold">Ticket V4 · {Math.round(blockMm)} mm centrés</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleUnlockAndPrint()}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60"
+                  >
+                    {configuringHw ? (
+                      <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                    ) : (
+                      <SlidersHorizontal size={14} aria-hidden="true" />
+                    )}
+                    {configuringHw ? 'Configuration Epson…' : `Calibrer Epson ${paper} mm`}
+                  </button>
+                  <label className="flex items-center gap-2">
+                    Rouleau
+                    <select disabled={busy} value={paper}
+                      className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      onChange={event => {
+                        const width = event.target.value === '58' ? 58 : 80;
+                        setPaperWidth(width);
+                        setPaper(width);
+                      }}>
+                      <option value={80}>80 mm</option>
+                      <option value={58}>58 mm</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              {paper === 80 && !hwSynced && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                  <p className="min-w-0 flex-1">
+                    Ticket coupé à droite ou décalé à gauche ? Débloquez une seule fois la mémoire 80 mm de l’imprimante Epson pour centrer tous les tickets sur le rouleau.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleUnlockAndPrint()}
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-amber-900 px-4 py-2 font-bold text-white transition-colors hover:bg-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-1 disabled:opacity-60"
+                  >
+                    {configuringHw && <Loader2 size={15} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                    {configuringHw ? 'Déblocage en cours…' : 'Débloquer & centrer l’Epson en 80 mm'}
+                  </button>
+                </div>
+              )}
             </div>
           )}
           {ticket && <span className="sr-only">{printModeLabel}</span>}
