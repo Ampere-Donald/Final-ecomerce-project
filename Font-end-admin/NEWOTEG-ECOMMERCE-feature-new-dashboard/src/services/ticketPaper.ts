@@ -1,11 +1,15 @@
-// En 80 mm calibré, compensation des marges mécaniques à 203 dpi.
-// Le format étroit est centré par la tête sur la largeur réellement disponible.
+// TM-T20II à 203 dpi, guide technique p. 22 et 26. Sur le rouleau de 79,5 mm,
+// le centre est à 294 points du début de la tête (3 mm de marge mécanique).
+// La dernière colonne, arrondie à l’octet, doit tenir en mode 42 colonnes
+// (546 / 378 points). La règle valide le mode standard plus large.
 export const ticketPaper = {
-  80: { width: 528, left: 30 },
-  58: { width: 352, left: 0 },
+  80: { width: 496, left: 46 },
+  '80-wide': { width: 528, left: 30 },
+  58: { width: 352, left: 24 },
 } as const;
 
-export type PaperWidth = keyof typeof ticketPaper;
+export type PaperWidth = 58 | 80;
+export type PrintProfile = keyof typeof ticketPaper;
 const key = 'newoteg_ticket_paper_mm';
 let memoryWidth: PaperWidth = 80;
 
@@ -47,6 +51,6 @@ export function confirmWide(value: boolean) {
   return true;
 }
 
-export function printWidth(): PaperWidth {
-  return getPaperWidth() === 80 && isWideConfirmed() ? 80 : 58;
+export function getPrintProfile(paper = getPaperWidth()): PrintProfile {
+  return paper === 80 && isWideConfirmed() ? '80-wide' : paper;
 }

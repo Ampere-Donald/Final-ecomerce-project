@@ -77,10 +77,11 @@ describe('CaisseJour', () => {
     apiMocks.fermer.mockResolvedValue({ id: 'day-1', statut: 'FERMEE' });
   });
 
-  it.each([80, 58] as const)('réimprime le même ticket ESC/POS depuis le compte caissier en %i mm', async paper => {
+  it.each([80, 58, '80-wide'] as const)('réimprime le même ticket ESC/POS en profil %s', async profile => {
+    const paper = profile === '80-wide' ? 80 : profile;
     setPaperWidth(paper);
     localStorage.setItem('newoteg_printer_name','EPSON TM-T20II');
-    confirmWide(paper === 80);
+    confirmWide(profile === '80-wide');
     const user = userEvent.setup();
     const dateVente = '2026-07-24T10:00:00.000Z';
     const lignes = [
@@ -112,12 +113,32 @@ describe('CaisseJour', () => {
     for (const [index, duplicate] of [false, true].entries()) {
       const payload = apiMocks.print.mock.calls[index][1][0].data;
       const expected = buildTicketEscPos({lignes, montantTotal:1237560, dateVente, numero:'T-001',
-        vendeur:'Paul', methodePaiement:'Espèces', duplicate}, paper);
+        vendeur:'Paul', methodePaiement:'Espèces', duplicate}, profile);
       expect(payload === Buffer.from(expected).toString('base64')).toBe(true);
     }
     const [job] = apiMocks.print.mock.calls[1][1];
     expect(job).toMatchObject({ type: 'raw', format: 'command', flavor: 'base64' });
     expect(screen.getAllByText('2').length).toBeGreaterThan(0);
+  });
+
+  it('corrige un ancien réglage 58 mm dans le duplicata sans lancer un deuxième envoi', async () => {
+    const user = userEvent.setup();
+    setPaperWidth(58);
+    confirmWide(false);
+    apiMocks.record.mockResolvedValueOnce({ printCount: 3, mode: 'DUPLICATA' });
+    render(<ReceiptGenerator type="ticket" documentId="t31" numero="TIC-2026-0031" printCount={2}
+      lignes={[{ nomProduit: 'Crochet à vis métallique', quantite: 1, prixUnitaire: 800, sousTotal: 800 },
+        { nomProduit: 'GRAISSE A DESSOUDER JYD 80g PM', quantite: 1, prixUnitaire: 500, sousTotal: 500 },
+        { nomProduit: 'BOUGIE COLLE GM', quantite: 1, prixUnitaire: 200, sousTotal: 200 }]}
+      montantTotal={1500} methodePaiement="ESPECES" onClose={vi.fn()} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Rouleau' }), '80');
+    expect(screen.getByText(/Ticket V3 · 62 mm/)).toBeTruthy();
+    expect(apiMocks.print).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Imprimer' }));
+    await waitFor(() => expect(apiMocks.print).toHaveBeenCalledTimes(1));
+    const bytes = Buffer.from(apiMocks.print.mock.calls[0][1][0].data, 'base64');
+    expect(bytes.readUInt16LE(13)).toBe(544);
+    expect(localStorage.getItem('newoteg_ticket_paper_mm')).toBe('80');
   });
 
   it('ne duplique pas une tâche hors ligne et permet la reprise après reconnexion', async () => {

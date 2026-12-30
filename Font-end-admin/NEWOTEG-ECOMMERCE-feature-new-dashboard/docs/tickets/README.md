@@ -2,12 +2,12 @@
 
 ## Sur le poste Windows de la caisse
 
-1. Terminer la vente en cours. Dans Newoteg Admin connecté au réseau, choisir « Actualiser l’application ». Dans Paramètres → Imprimante tickets, vérifier la présence de « Ticket graphique V2 ».
-2. Lancer QZ Tray et sélectionner la file USB de la TM-T20II. Dans Epson TM-T20II Utility, lire la largeur papier et le mode de colonnes de l'imprimante. Pour un rouleau de 80 mm, la cible est 80 mm et mode standard. Aligner le format du pilote Windows pour l’impression de secours. Si un guide 58 mm a été installé et utilisé, consulter le SAV Epson avant toute conversion inverse.
-3. Sélectionner le rouleau physique. Pour 80 mm, imprimer la règle. Elle doit mesurer environ 70 mm, avec deux barres épaisses, une à chaque extrémité. Si la partie droite manque, laisser la case décochée et vérifier les paramètres matériels. Le format réduit évite de placer des montants en dehors de la zone disponible. La validation reste locale à la file et au poste.
-4. Si les deux barres sont visibles, cocher la confirmation. Cliquer sur « Imprimer un test ». Comparer le papier au PDF correspondant à la largeur validée. Les deux montants 1 234 560 et 3 000 doivent se terminer sur le même axe. Le total doit être 1 237 560 FCFA en une seule ligne. Vérifier le téléphone, les accents, la continuité des traits, les deux marges et la coupe.
-5. Au prochain encaissement réel, contrôler le premier ticket puis ouvrir le même numéro depuis Encaissements du jour → Imprimer. Vérifier le duplicata, le numéro, les articles, les quantités et le compteur. Ne pas créer une seconde vente. Après une interruption, contrôler la file Windows avant de relancer.
-6. Pour revenir en largeur réduite sur un poste 80 mm, décocher la confirmation. Une réussite QZ indique que le travail a été transmis, sans attester la sortie physique.
+1. Terminer la vente en cours, puis choisir « Actualiser l’application ». Dans Paramètres → Imprimante tickets, vérifier la mention « Ticket V3 ».
+2. Lancer QZ Tray, sélectionner la file USB de la TM-T20II et choisir la largeur du rouleau installé. Vérifier dans Epson TM-T20II Utility que la largeur du papier correspond. Aligner aussi le pilote Windows pour l’impression de secours. Si le guide 58 mm a été installé et utilisé, consulter le SAV Epson avant toute conversion inverse.
+3. Cliquer sur « Imprimer un test ». La ligne « TEST V3 » doit indiquer la largeur choisie. Le réglage 80 mm imprime directement sur 62 mm et le réglage 58 mm sur 44 mm. Comparer au PDF correspondant. Vérifier les deux marges, le téléphone, les accents, les traits et la coupe. Les montants 1 234 560 et 3 000 doivent être alignés à droite et le total de 1 237 560 FCFA doit tenir sur une seule ligne.
+4. Pour passer de 62 à 66 mm sur un rouleau de 80 mm, imprimer la règle. Cocher la confirmation uniquement si les deux barres épaisses sont visibles. Vérifier la mention « TEST V3 - 80 mm large » sur le test suivant. Décocher pour revenir au format standard. Ce choix est propre à la file et au poste.
+5. Pour réimprimer une vente existante, ouvrir Encaissements du jour → Imprimer. Le sélecteur « Rouleau » permet de corriger un ancien réglage 58 mm et mémorise la largeur sur le poste. Vérifier le numéro, les articles, le total et la mention DUPLICATA avant de cliquer sur Imprimer.
+6. Une réussite QZ indique que le travail a été transmis. Contrôler la sortie sur papier et vérifier la file Windows avant toute nouvelle tentative.
 
 ## Essai USB direct sur Linux
 

@@ -1,7 +1,7 @@
 import { encode } from 'fast-png';
 import { characters, regular, heavy, small } from './ticketFont';
 import { brand } from '../config/brand';
-import { ticketPaper, type PaperWidth } from './ticketPaper';
+import { ticketPaper, type PrintProfile } from './ticketPaper';
 import type { TicketData } from './ticketEscpos';
 
 export interface Raster {
@@ -39,7 +39,7 @@ interface Run {
   scale: number;
 }
 
-export function layoutTicket(data: TicketData, paper: PaperWidth) {
+export function layoutTicket(data: TicketData, paper: PrintProfile) {
   const { width } = ticketPaper[paper];
   const runs: Run[] = [];
   const rules: { y: number; dashed: boolean }[] = [];
@@ -74,13 +74,13 @@ export function layoutTicket(data: TicketData, paper: PaperWidth) {
     y += 12;
   }
 
-  line(brand.legalName, 'center', 'heavy', paper === 80 ? 3 : 2);
+  line(brand.legalName, 'center', 'heavy', paper !== 58 ? 3 : 2);
   line(brand.branchName, 'center', 'heavy', 2);
   line(brand.branchDescription, 'center');
   line(brand.city, 'center');
   line('Tél. ' + brand.phone, 'center');
   rule();
-  line('TICKET DE CAISSE', 'center', paper === 80 ? 'heavy' : 'small', 2);
+  line('TICKET DE CAISSE', 'center', paper !== 58 ? 'heavy' : 'small', 2);
   if (data.duplicate) line('DUPLICATA', 'center', 'heavy');
   y += 7;
   const date = new Date(data.dateVente ?? Date.now());
@@ -98,7 +98,7 @@ export function layoutTicket(data: TicketData, paper: PaperWidth) {
     pair(`${item.quantite} x ${money(item.prixUnitaire)}`, money(item.sousTotal));
   }
   rule(false, true);
-  pair('TOTAL', money(data.montantTotal) + ' FCFA', paper === 80 ? 'small' : 'heavy', 2);
+  pair('TOTAL', money(data.montantTotal) + ' FCFA', paper !== 58 ? 'small' : 'heavy', 2);
   rule();
   pair('Paiement', data.methodePaiement);
   y += 32;
@@ -107,7 +107,7 @@ export function layoutTicket(data: TicketData, paper: PaperWidth) {
 }
 
 // Même fonte bitmap et mêmes pixels sur Windows, Linux et dans le PDF.
-export function renderTicket(data: TicketData, paper: PaperWidth): Raster {
+export function renderTicket(data: TicketData, paper: PrintProfile): Raster {
   const { width, height, runs, rules } = layoutTicket(data, paper);
   const bits = new Uint8Array(width / 8 * height);
   function dot(x: number, y: number) {

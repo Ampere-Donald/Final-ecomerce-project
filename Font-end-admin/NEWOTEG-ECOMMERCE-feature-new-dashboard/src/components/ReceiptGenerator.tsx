@@ -1,4 +1,4 @@
-import { getPaperWidth, printWidth, ticketPaper } from '../services/ticketPaper';
+import { getPaperWidth, getPrintProfile, setPaperWidth, ticketPaper } from '../services/ticketPaper';
 import React, { useRef } from 'react';
 import { Printer, FileText, X, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -82,8 +82,8 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
 
   const [activeType, setActiveType] = React.useState<'ticket' | 'facture' | 'bonVente' | 'proforma'>(initialType === 'factureVirtuelle' ? 'facture' : initialType);
   const isVirtuelle = initialType === 'factureVirtuelle';
-  const paper = getPaperWidth();
-  const profile = printWidth();
+  const [paper, setPaper] = React.useState(getPaperWidth);
+  const profile = getPrintProfile(paper);
   const blockMm = ticketPaper[profile].width * 25.4 / 203;
   const printing = useRef(false);
   const [busy, setBusy] = React.useState(false);
@@ -609,16 +609,16 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
       >
         <motion.div
           key="receipt-content"
-          className="my-8 relative"
+          className={ticket ? 'my-4 relative w-full max-w-xl' : 'my-8 relative'}
           initial={{ opacity: 0, y: 30, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 30, scale: 0.97 }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
         >
           {/* Toolbar */}
-          <div className="no-print flex items-center justify-between bg-gray-900 text-white rounded-t-xl px-4 py-3 gap-3">
+          <div className="no-print flex flex-wrap items-center justify-between bg-gray-900 text-white rounded-t-xl px-4 py-3 gap-3">
             {/* Toggle */}
-            <div className="flex bg-gray-800 rounded-lg overflow-hidden text-sm">
+            <div className="flex flex-wrap bg-gray-800 rounded-lg overflow-hidden text-sm max-sm:[&>button]:px-2">
               <button
                 onClick={() => setActiveType('ticket')}
                 className={`px-3 py-1.5 transition-colors ${
@@ -669,6 +669,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
                 PDF
               </button>
               <button
+                aria-label="Fermer le document"
                 onClick={onClose}
                 className="p-1.5 rounded-lg hover:bg-gray-700 transition-colors"
               >
@@ -679,10 +680,23 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
 
           {printFailure && <div role="alert" className="no-print border-x border-red-200 bg-red-50 p-4 text-sm text-red-800"><p className="font-bold">Impression non terminée</p><p className="mt-1">{printFailure} La vente et ce document restent enregistrés.</p><div className="mt-3 flex flex-wrap gap-2"><button disabled={busy} onClick={handlePrint} className="min-h-11 rounded-lg bg-red-700 px-4 font-bold text-white">Réessayer</button><button onClick={handleExportPDF} className="min-h-11 rounded-lg bg-white px-4 font-bold text-slate-700 ring-1 ring-red-200">Ouvrir le document existant</button><button onClick={onClose} className="min-h-11 rounded-lg px-4 font-bold text-red-800">Continuer sans imprimer</button></div></div>}
 
-          {ticket && profile !== paper && (
-            <p className="no-print bg-amber-50 px-4 py-2 text-sm text-amber-900">
-              Ticket étroit centré. Pour utiliser toute la largeur du rouleau, imprimez et validez la règle 80 mm dans Paramètres → Imprimante tickets.
-            </p>
+          {ticket && (
+            <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-800">
+              <span className="font-semibold">Ticket V3 · {Math.round(blockMm)} mm imprimés</span>
+              <label className="flex items-center gap-2">
+                Rouleau
+                <select disabled={busy} value={paper}
+                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 font-semibold focus-visible:ring-2 focus-visible:ring-primary"
+                  onChange={event => {
+                    const width = event.target.value === '58' ? 58 : 80;
+                    setPaperWidth(width);
+                    setPaper(width);
+                  }}>
+                  <option value={80}>80 mm</option>
+                  <option value={58}>58 mm</option>
+                </select>
+              </label>
+            </div>
           )}
           {ticket && <span className="sr-only">{printModeLabel}</span>}
           {/* Receipt area */}
@@ -690,11 +704,11 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
             id="receipt-print-zone"
             ref={printRef}
             className="bg-white rounded-b-xl shadow-2xl overflow-auto"
-            style={{ maxHeight: 'calc(100vh - 120px)' }}
+            style={{ maxHeight: ticket ? 'calc(100dvh - 210px)' : 'calc(100vh - 120px)' }}
           >
             {ticket ? (
               <img alt={`Ticket ${displayNumero} · ${printModeLabel} · ${fmt(montantTotal)} FCFA`}
-                src={ticket.image} style={{ width: '100%', maxWidth: ticket.raster.width,
+                src={ticket.image} style={{ width: `${100 * blockMm / paper}%`, maxWidth: ticket.raster.width,
                   display: 'block', margin: '0 auto', height: 'auto' }} />
             ) : <FacturePro />}
           </div>

@@ -1,4 +1,4 @@
-import { confirmWide, isWideConfirmed, printWidth, getPaperWidth, setPaperWidth, type PaperWidth } from '../services/ticketPaper';
+import { confirmWide, isWideConfirmed, getPrintProfile, getPaperWidth, setPaperWidth, type PaperWidth } from '../services/ticketPaper';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -185,8 +185,8 @@ export function PrinterSettings() {
     setFeedback(null);
     try {
       setPrinterName(selected);
-      const profile = printWidth();
-      const queue = await printRaw(rule ? calibrationEscPos() : buildTicketEscPos(diagnosticTicket(paper), profile));
+      const profile = getPrintProfile(paper);
+      const queue = await printRaw(rule ? calibrationEscPos() : buildTicketEscPos(diagnosticTicket(profile), profile));
       if (rule) setRuleSent(queue === selected);
       const current = await inspectPrinterStatus(selected);
       setReadiness(current);
@@ -195,7 +195,7 @@ export function PrinterSettings() {
         text: current.state === 'PAPER_OUT' || current.state === 'QUEUE_BLOCKED'
           ? current.message
           : rule ? 'Règle envoyée. Vérifiez les deux barres verticales sur le papier.'
-          : 'Ticket de test envoyé. Confirmez maintenant la sortie physique, la coupe et la lisibilité.',
+          : 'Vérifiez la ligne TEST V3, les deux marges et le total de 1 237 560 FCFA sur le papier.',
       });
     } catch (error) {
       setFeedback({ kind: 'error', text: friendlyConnectionError(error) });
@@ -220,7 +220,7 @@ export function PrinterSettings() {
           <div>
             <h3 className="text-lg font-bold">Impression des tickets</h3>
             <p className="mt-1 max-w-2xl text-sm text-slate-300">
-              Epson TM-T20II · Mode standard · Papier thermique {paper} mm.
+              Ticket V3 · Epson TM-T20II · Rouleau de {paper} mm
             </p>
           </div>
         </div>
@@ -398,7 +398,7 @@ export function PrinterSettings() {
 
         <label className="block space-y-2 text-sm font-semibold text-slate-700">
           Largeur du rouleau sur ce poste
-          <select className="block rounded-lg border border-slate-300 px-3 py-2" value={paper}
+          <select className="block min-h-11 rounded-lg border border-slate-300 px-3 py-2 focus-visible:ring-2 focus-visible:ring-primary" value={paper}
             disabled={testing} onChange={(event) => {
               const width = Number(event.target.value) as PaperWidth;
               setPaperWidth(width);
@@ -412,11 +412,11 @@ export function PrinterSettings() {
 
         {paper === 80 && state === 'ready' && (
           <div className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm text-slate-800">
-            <strong>Ticket graphique V2 · {confirmed ? '80 mm validé' : 'Ticket étroit centré · 80 mm à valider'}</strong>
-            <p>La règle doit avoir une barre verticale épaisse à chaque extrémité. Si celle de droite manque, vérifiez la largeur papier et le mode standard dans Epson TM-T20II Utility.</p>
+            <strong>{confirmed ? 'Impression large · 66 mm' : 'Impression centrée · 62 mm'}</strong>
+            <p>Le format 80 mm est actif. Pour élargir encore le ticket, imprimez la règle et vérifiez les deux barres aux extrémités.</p>
             <button type="button" disabled={testing || !selected} onClick={() => void testPrinter(true)}
-              className="rounded-lg border border-slate-400 px-3 py-2 font-semibold">Imprimer la règle 80 mm</button>
-            <label className="flex items-center gap-2">
+              className="min-h-11 rounded-lg border border-slate-400 px-3 py-2 font-semibold focus-visible:ring-2 focus-visible:ring-primary">Imprimer la règle 80 mm</button>
+            <label className="flex min-h-11 items-center gap-2">
               <input type="checkbox" checked={confirmed} disabled={testing || (!confirmed && !ruleSent)}
                 onChange={event => {
                   const value = event.target.checked;

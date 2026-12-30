@@ -5,6 +5,13 @@ import { jsPDF } from 'jspdf';
 import { buildTicketEscPos, calibrationEscPos, diagnosticTicket } from './ticketEscpos';
 import { layoutTicket, renderTicket, ticketPng, wrapTicketText } from './ticketRaster';
 
+test('Le ticket de 80 mm sans calibration utilise la largeur du rouleau', () => {
+  const job = buildTicketEscPos(diagnosticTicket(80));
+  const width = job[13] + 256 * job[14];
+  assert.equal(width, 544);
+  assert.deepEqual([...job.slice(0, 5)], [27, 64, 29, 40, 76]);
+});
+
 test('La règle 80 mm comporte ses deux barres à 560 points', () => {
   const job = calibrationEscPos();
   assert.deepEqual([...job.slice(13,17)], [48,2,80,0]);
@@ -17,10 +24,11 @@ test('Les désignations se coupent aux espaces et les longues références reste
   assert.equal(wrapTicketText('A'.repeat(112), 27).join(''), 'A'.repeat(112));
 });
 
-for (const paper of [80,58] as const) {
+for (const profile of [80, 58, '80-wide'] as const) {
+  const paper = profile === '80-wide' ? 80 : profile;
   for (const n of [1, 2, 10, 30, 100]) {
-    test(`TM-T20II ${paper} mm, ${n} articles : pixels ESC/POS, aperçu et PDF`, () => {
-      const data = diagnosticTicket(paper);
+    test(`TM-T20II ${profile}, ${n} articles : pixels ESC/POS, aperçu et PDF`, () => {
+      const data = diagnosticTicket(profile);
       data.dateVente = '2026-12-29T16:06:00+01:00';
       if (n !== 2) {
         data.lignes = Array.from({ length:n }, () => ({
@@ -29,7 +37,7 @@ for (const paper of [80,58] as const) {
         }));
         data.montantTotal = 125000000;
       }
-      const layout = layoutTicket(data,paper);
+      const layout = layoutTicket(data,profile);
       const runs = layout.runs;
       for (const run of runs) {
         const end = run.x + run.text.length * (run.style === 'small' ? 11 : 13) * run.scale;
@@ -41,14 +49,19 @@ for (const paper of [80,58] as const) {
       const total = runs.find(r => r.text === 'TOTAL')!;
       assert.equal(runs.find(r => r.text === (n === 2 ? '1 237 560 FCFA' : '125 000 000 FCFA'))?.y, total.y);
       assert.equal(runs.filter(r=>r.text.includes(' x ')).length,n);
-      const raster = renderTicket(data,paper);
+      const raster = renderTicket(data,profile);
       const png = ticketPng(raster);
       const preview = decode(Buffer.from(png.split(',')[1], 'base64'));
       assert.deepEqual(new Uint8Array(preview.data), raster.bits.map(x => x ^ 255));
-      const job = buildTicketEscPos(data,paper);
-      const offset = paper === 80 ? 30 : 0;
-      const stride = paper === 80 ? 70 : 44;
-      const header = paper === 80 ? [27, 64] : [27, 64, 27, 97, 1];
+      const job = buildTicketEscPos(data,profile);
+      const offset = profile === 58 ? 24 : profile === '80-wide' ? 30 : 46;
+      const stride = profile === 58 ? 47 : profile === '80-wide' ? 70 : 68;
+      const header = [27, 64];
+      // 3 mm de marge mécanique gauche. Mesurer l'encre sur le rouleau complet.
+      const left = 24 + offset;
+      const right = (paper === 80 ? 636 : 460) - left - raster.width;
+      assert.ok(Math.abs(left - right) <= (paper === 80 ? 1 : 12));
+      if (profile !== '80-wide') assert.ok(stride * 8 <= (paper === 80 ? 546 : 378));
       assert.deepEqual([...job.slice(0, header.length)], header);
       let cursor = header.length, lines = 0;
       const pixels = new Uint8Array(raster.bits.length);
