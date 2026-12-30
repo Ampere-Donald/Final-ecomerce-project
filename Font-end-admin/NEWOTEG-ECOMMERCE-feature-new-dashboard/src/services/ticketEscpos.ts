@@ -29,7 +29,7 @@ export function diagnosticTicket(profile: PrintProfile): TicketData {
     ],
     montantTotal: 1237560,
     methodePaiement: 'TEST',
-    numero: `TEST V4 - ${format}`,
+    numero: `TEST V5 - ${format}`,
   };
 }
 

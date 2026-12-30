@@ -204,7 +204,7 @@ export function PrinterSettings() {
         kind: current.state === 'PAPER_OUT' || current.state === 'QUEUE_BLOCKED' ? 'error' : 'success',
         text: current.state === 'PAPER_OUT' || current.state === 'QUEUE_BLOCKED'
           ? current.message
-          : `Mémoire interne de l’Epson réglée sur ${paper} mm et ticket TEST V4 envoyé. Vérifiez que NEWOTEG SARL et le total s’affichent en entier au centre du rouleau.`,
+          : `Mémoire interne de l’Epson réglée sur ${paper} mm et ticket TEST V5 envoyé. Vérifiez que NEWOTEG SARL et le total s’affichent en entier au centre du rouleau.`,
       });
     } catch (error) {
       setFeedback({ kind: 'error', text: friendlyConnectionError(error) });
@@ -230,7 +230,7 @@ export function PrinterSettings() {
         text: current.state === 'PAPER_OUT' || current.state === 'QUEUE_BLOCKED'
           ? current.message
           : rule ? 'Règle envoyée. Vérifiez les deux barres verticales sur le papier.'
-          : 'Vérifiez la ligne TEST V4, les deux marges et le total de 1 237 560 FCFA sur le papier.',
+          : 'Vérifiez la ligne TEST V5, les deux marges et le total de 1 237 560 FCFA sur le papier.',
       });
     } catch (error) {
       setFeedback({ kind: 'error', text: friendlyConnectionError(error) });
@@ -255,7 +255,7 @@ export function PrinterSettings() {
           <div>
             <h3 className="text-lg font-bold">Impression des tickets</h3>
             <p className="mt-1 max-w-2xl text-sm text-slate-300">
-              Ticket V4 · Epson TM-T20II · Rouleau de {paper} mm
+              Ticket V5 · Epson TM-T20II · Rouleau de {paper} mm
             </p>
           </div>
         </div>
@@ -472,8 +472,8 @@ export function PrinterSettings() {
 
         {paper === 80 && state === 'ready' && (
           <div className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm text-slate-800">
-            <strong>{confirmed ? 'Impression large · 66 mm' : 'Impression centrée · 62 mm'}</strong>
-            <p>Le format 80 mm est actif. Pour élargir encore le ticket, imprimez la règle et vérifiez les deux barres aux extrémités.</p>
+            <strong>{confirmed ? 'Impression large · 66 mm' : 'Impression sûre · 44 mm centrés'}</strong>
+            <p>Le ticket V5 s’imprime sans coupure même sur une Epson limitée à 58 mm. Pour élargir à 66 mm après déblocage matériel, imprimez la règle et vérifiez les deux barres.</p>
             <button type="button" disabled={testing || !selected} onClick={() => void testPrinter(true)}
               className="min-h-11 rounded-lg border border-slate-400 px-3 py-2 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Imprimer la règle 80 mm</button>
             <label className="flex min-h-11 items-center gap-2">

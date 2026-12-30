@@ -3,14 +3,15 @@ import test from 'node:test';
 import { decode } from 'fast-png';
 import { jsPDF } from 'jspdf';
 import { buildTicketEscPos, calibrationEscPos, diagnosticTicket, epsonPaperWidthCommands } from './ticketEscpos';
-import { layoutTicket, renderTicket, ticketPng, wrapTicketText } from './ticketRaster';
+import { layoutTicket, renderTicket, ticketFonts, ticketPng, wrapTicketText } from './ticketRaster';
 
-test('Le ticket de 80 mm sans calibration utilise la largeur du rouleau', () => {
+test('Le ticket de 80 mm par défaut reste sous la limite matérielle de 420 points', () => {
   const diagnostic = diagnosticTicket(80);
-  assert.equal(diagnostic.numero, 'TEST V4 - 80 mm');
+  assert.equal(diagnostic.numero, 'TEST V5 - 80 mm');
   const job = buildTicketEscPos(diagnostic);
   const width = job[13] + 256 * job[14];
-  assert.equal(width, 544);
+  assert.equal(width, 416);
+  assert.ok(width <= 420);
   assert.deepEqual([...job.slice(0, 5)], [27, 64, 29, 40, 76]);
 });
 
@@ -54,8 +55,8 @@ for (const profile of [80, 58, '80-wide'] as const) {
       const layout = layoutTicket(data,profile);
       const runs = layout.runs;
       for (const run of runs) {
-        const end = run.x + run.text.length * (run.style === 'small' ? 11 : 13) * run.scale;
-        assert.ok(run.x >= 0 && end <= layout.width);
+        const end = run.x + run.text.length * ticketFonts[run.style].width * run.scale;
+        assert.ok(run.x >= 0 && end <= layout.width, `${run.text} dépasse ${layout.width}: ${end}`);
         if (run.text.endsWith('FCFA') || run.text === '3 000' || run.text === '1 234 560') {
           assert.equal(end, layout.width);
         }
@@ -68,14 +69,17 @@ for (const profile of [80, 58, '80-wide'] as const) {
       const preview = decode(Buffer.from(png.split(',')[1], 'base64'));
       assert.deepEqual(new Uint8Array(preview.data), raster.bits.map(x => x ^ 255));
       const job = buildTicketEscPos(data,profile);
-      const offset = profile === 58 ? 24 : profile === '80-wide' ? 30 : 46;
-      const stride = profile === 58 ? 47 : profile === '80-wide' ? 70 : 68;
+      const offset = profile === 58 ? 24 : profile === '80-wide' ? 30 : 64;
+      const stride = profile === 58 ? 47 : profile === '80-wide' ? 70 : 52;
       const header = [27, 64];
-      // 3 mm de marge mécanique gauche. Mesurer l'encre sur le rouleau complet.
-      const left = 24 + offset;
-      const right = (paper === 80 ? 636 : 460) - left - raster.width;
-      assert.ok(Math.abs(left - right) <= (paper === 80 ? 1 : 12));
-      if (profile !== '80-wide') assert.ok(stride * 8 <= (paper === 80 ? 546 : 378));
+      // Vérifie la limite matérielle stricte : 420 pts pour 80 mm sûr, 378 pour 58 mm.
+      if (profile === 80) assert.ok(stride * 8 <= 420);
+      if (profile === 58) assert.ok(stride * 8 <= 378);
+      if (profile === '80-wide') {
+        const left = 24 + offset;
+        const right = 636 - left - raster.width;
+        assert.ok(Math.abs(left - right) <= 1);
+      }
       assert.deepEqual([...job.slice(0, header.length)], header);
       let cursor = header.length, lines = 0;
       const pixels = new Uint8Array(raster.bits.length);

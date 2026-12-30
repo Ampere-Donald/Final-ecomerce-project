@@ -49,10 +49,10 @@ describe('PrinterSettings', () => {
     const select = await screen.findByRole('combobox', { name: /Largeur du rouleau/ });
     expect(getPaperWidth()).toBe(80);
     expect(getPrintProfile()).toBe(80);
-    expect(screen.getByText(/Ticket V4/)).toBeTruthy();
+    expect(screen.getByText(/Ticket V5/)).toBeTruthy();
     await user.click(await screen.findByRole('button', { name: 'Imprimer un test' }));
     const standard = vi.mocked(printRaw).mock.calls[0][0];
-    expect(standard[13] + standard[14] * 256).toBe(544);
+    expect(standard[13] + standard[14] * 256).toBe(416);
     vi.mocked(printRaw).mockClear();
     await user.selectOptions(select, '58');
     await user.click(await screen.findByRole('button', { name: 'Imprimer un test' }));
@@ -70,7 +70,7 @@ describe('PrinterSettings', () => {
     expect(getPrintProfile()).toBe(80);
   });
 
-  it('débloque la mémoire Epson en 80 mm puis imprime un ticket TEST V4 centré', async () => {
+  it('débloque la mémoire Epson en 80 mm puis imprime un ticket TEST V5 centré', async () => {
     const user = userEvent.setup();
     localStorage.clear();
     setPaperWidth(80);
@@ -86,7 +86,7 @@ describe('PrinterSettings', () => {
     expect(configureEpsonPaperWidth).toHaveBeenCalledWith(80);
     expect(printRaw).toHaveBeenCalledTimes(1);
     const bytes = vi.mocked(printRaw).mock.calls[0][0];
-    expect(bytes[13] + bytes[14] * 256).toBe(544);
+    expect(bytes[13] + bytes[14] * 256).toBe(416);
     expect(vi.mocked(configureEpsonPaperWidth).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(printRaw).mock.invocationCallOrder[0],
     );

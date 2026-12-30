@@ -1,9 +1,10 @@
-// TM-T20II à 203 dpi, guide technique p. 22 et 26. Sur le rouleau de 79,5 mm,
-// le centre est à 294 points du début de la tête (3 mm de marge mécanique).
-// La dernière colonne, arrondie à l’octet, doit tenir en mode 42 colonnes
-// (546 / 378 points). La règle valide le mode standard plus large.
+// TM-T20II à 203 dpi. Par défaut, le profil 80 tient intégralement sous
+// 420 points (left 64 + width 352 = 416 pts), afin d'éviter toute coupure à
+// droite même si la mémoire interne de l'imprimante reste réglée sur 58 mm.
+// Le profil 80-wide (528 + 30 = 558 pts) s'active uniquement après validation
+// visuelle des deux barres de la règle 560 points.
 export const ticketPaper = {
-  80: { width: 496, left: 46 },
+  80: { width: 352, left: 64 },
   '80-wide': { width: 528, left: 30 },
   58: { width: 352, left: 24 },
 } as const;
