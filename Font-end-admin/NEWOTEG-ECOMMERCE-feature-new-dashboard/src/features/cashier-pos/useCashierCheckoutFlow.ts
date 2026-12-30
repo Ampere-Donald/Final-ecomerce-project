@@ -36,23 +36,26 @@ export function useCashierCheckoutFlow() {
     setSelected((current) => current ? (pending || []).find((item) => item.id === current.id) || current : null);
   }, []);
 
+  const pendingRequest = useRef(0);
   const refreshPendingTickets = useCallback(async () => {
+    const request = ++pendingRequest.current;
     try {
-      applyPendingTickets(await bonVenteApi.pending());
+      const pending = await bonVenteApi.pending();
+      if (request === pendingRequest.current) applyPendingTickets(pending);
     } catch {
-      // La connexion SSE retentera automatiquement. Ne pas masquer l'écran
-      // courant pour un rafraîchissement silencieux de la file.
+      // Conserver le paiement en cours. Le contrôle périodique réessaiera.
     }
   }, [applyPendingTickets]);
 
   const load = useCallback(async (preserveCurrentError = false) => {
+    const request = ++pendingRequest.current;
     if (!preserveCurrentError) setError(null);
     try {
       const [pending, day] = await Promise.all([
         bonVenteApi.pending(),
         caisseJourApi.aujourdhui().catch(() => null),
       ]);
-      applyPendingTickets(pending || []);
+      if (request === pendingRequest.current) applyPendingTickets(pending || []);
       setCaisse(day);
     } catch (cause: any) {
       if (!preserveCurrentError) setError(cause?.response?.data?.message || 'La file ne peut pas être chargée. Réessayez.');
@@ -68,7 +71,19 @@ export function useCashierCheckoutFlow() {
       if (refreshTimer) window.clearTimeout(refreshTimer);
       refreshTimer = window.setTimeout(() => void refreshPendingTickets(), 180);
     });
+    // Un flux interrompu peut ne plus signaler les nouveaux tickets.
+    const catchUp = () => {
+      if (document.visibilityState === 'visible' && !checkoutInFlight.current) {
+        void refreshPendingTickets();
+      }
+    };
+    const interval = window.setInterval(catchUp, 15_000);
+    document.addEventListener('visibilitychange', catchUp);
+    window.addEventListener('online', catchUp);
     return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', catchUp);
+      window.removeEventListener('online', catchUp);
       if (refreshTimer) window.clearTimeout(refreshTimer);
       unsubscribe();
     };

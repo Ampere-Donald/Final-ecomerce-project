@@ -46,9 +46,11 @@ for (const paper of [80,58] as const) {
       const preview = decode(Buffer.from(png.split(',')[1], 'base64'));
       assert.deepEqual(new Uint8Array(preview.data), raster.bits.map(x => x ^ 255));
       const job = buildTicketEscPos(data,paper);
-      const offset = paper === 80 ? 30 : 24;
-      const stride = paper === 80 ? 70 : 47;
-      let cursor=2, lines=0;
+      const offset = paper === 80 ? 30 : 0;
+      const stride = paper === 80 ? 70 : 44;
+      const header = paper === 80 ? [27, 64] : [27, 64, 27, 97, 1];
+      assert.deepEqual([...job.slice(0, header.length)], header);
+      let cursor = header.length, lines = 0;
       const pixels = new Uint8Array(raster.bits.length);
       while (lines < raster.height) {
         assert.deepEqual([...job.slice(cursor,cursor+3)],[29,40,76]);

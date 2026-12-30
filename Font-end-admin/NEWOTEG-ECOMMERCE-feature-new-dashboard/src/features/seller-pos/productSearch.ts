@@ -96,6 +96,7 @@ export const sellerProductSearchScore = (
   const brand = normalizeProductSearch(product.marque);
   const code = normalizeProductSearch(product.code);
   const family = normalizeProductSearch(product.codeFamille);
+  if (query.length === 1) return code === query ? 2 : name === query || englishName === query ? 1 : 0;
   const words = productWords(product);
   const termScores = terms.map(term => closeWordScore(term, words));
   if (termScores.some(score => score === 0)) return 0;

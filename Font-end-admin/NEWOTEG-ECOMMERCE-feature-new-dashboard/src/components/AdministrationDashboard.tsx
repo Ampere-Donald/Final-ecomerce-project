@@ -16,6 +16,7 @@ import {
   WalletCards,
   type LucideIcon,
 } from 'lucide-react';
+import { DashboardCashReport } from './DailyCashReport';
 import { Link } from 'react-router-dom';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { PricingProgressCard } from './PricingProgressCard';
@@ -169,10 +170,16 @@ const SuperAdminOverview = () => {
       severity: 'critical',
       priority: 100,
     } : null,
-    operations.cashSessionStatus !== 'OUVERTE' ? {
+    operations.pendingTickets.length > 0 ? {
+      id: 'pending-sales', title: 'Vérifier les tickets en attente',
+      detail: 'Vérifiez les ventes à encaisser avant la clôture.',
+      path: '/file-caissier', icon: ReceiptText, severity: 'attention',
+      value: String(operations.pendingTickets.length), priority: 90,
+    } : null,
+    operations.cashSessionStatus === 'ABSENTE' ? {
       id: 'cash-session',
-      title: operations.cashSessionStatus === 'FERMEE' ? 'Contrôler la caisse fermée' : 'Faire ouvrir la caisse du jour',
-      detail: 'La boutique ne peut pas encaisser normalement tant que la session n’est pas opérationnelle.',
+      title: 'Vérifier l’accès à la caisse du jour',
+      detail: 'La dernière vérification de la session a échoué.',
       path: '/finance?tab=caisse-jour',
       icon: WalletCards,
       severity: 'critical',
@@ -215,19 +222,19 @@ const SuperAdminOverview = () => {
       <PageIntro
         eyebrow="Superadministrateur · contrôle central"
         title="Vue d’ensemble"
-        description="Les décisions qui protègent la boutique, classées avant les chiffres. Vous gardez la main sans traverser chaque module."
+        description="X-electronic · Suivi de la caisse et des opérations de la boutique"
         onRefresh={operations.refresh}
         refreshing={operations.loading}
       />
       {operations.partialError && <p className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800"><AlertTriangle size={17} /> Certaines données n’ont pas répondu. Les informations disponibles restent affichées.</p>}
 
-      <PricingProgressCard />
+      <DashboardCashReport refreshed={operations.lastUpdated} />
       <section aria-labelledby="super-decisions-title" className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div><p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Ordre de décision</p><h2 id="super-decisions-title" className="font-display text-xl font-bold text-[#0B1636]">À décider maintenant</h2></div>
           <Link to="/a-valider" className="hidden text-sm font-bold text-primary hover:underline sm:inline">Centre de validation</Link>
         </div>
-        <PriorityList tasks={tasks} emptyLabel="Aucune décision sensible ni alerte majeure ne requiert votre intervention immédiate." />
+        {(!operations.partialError || tasks.length > 0) && <PriorityList tasks={tasks} emptyLabel="Aucune décision sensible ni alerte majeure ne requiert votre intervention immédiate." />}
       </section>
 
       <section aria-labelledby="super-signals-title" className="space-y-3">
@@ -240,6 +247,7 @@ const SuperAdminOverview = () => {
         </div>
       </section>
 
+      <PricingProgressCard />
       <section aria-labelledby="super-access-title" className="space-y-3">
         <h2 id="super-access-title" className="font-display text-xl font-bold text-[#0B1636]">Espaces de contrôle</h2>
         <div className="grid gap-3 md:grid-cols-3">

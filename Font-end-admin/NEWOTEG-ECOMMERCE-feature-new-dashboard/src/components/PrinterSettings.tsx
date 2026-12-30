@@ -412,7 +412,7 @@ export function PrinterSettings() {
 
         {paper === 80 && state === 'ready' && (
           <div className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm text-slate-800">
-            <strong>Ticket graphique V2 · {confirmed ? '80 mm validé' : 'Largeur réduite de sécurité'}</strong>
+            <strong>Ticket graphique V2 · {confirmed ? '80 mm validé' : 'Ticket étroit centré · 80 mm à valider'}</strong>
             <p>La règle doit avoir une barre verticale épaisse à chaque extrémité. Si celle de droite manque, vérifiez la largeur papier et le mode standard dans Epson TM-T20II Utility.</p>
             <button type="button" disabled={testing || !selected} onClick={() => void testPrinter(true)}
               className="rounded-lg border border-slate-400 px-3 py-2 font-semibold">Imprimer la règle 80 mm</button>

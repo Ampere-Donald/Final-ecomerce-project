@@ -47,6 +47,15 @@ describe('useCashierCheckoutFlow', () => {
     mocks.valider.mockResolvedValue(checkoutResponse);
   });
 
+  it('rattrape un ticket au retour du réseau sans événement temps réel', async () => {
+    mocks.pending.mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useCashierCheckoutFlow());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.tickets).toHaveLength(0);
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await waitFor(() => expect(result.current.tickets).toHaveLength(1));
+  });
+
   it('confirme le paiement sans attendre le rechargement de la file', async () => {
     const neverReloads = new Promise<never>(() => undefined);
     mocks.pending.mockResolvedValueOnce([ticket]).mockReturnValueOnce(neverReloads);

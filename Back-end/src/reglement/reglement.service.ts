@@ -100,6 +100,7 @@ export class ReglementService {
     }
 
     const result = await this.db.$transaction(async (tx: any) => {
+      await this.caisseJour.lockOpenDay(tx, cj.id);
       const reglement = await tx.reglement.create({
         data: {
           venteId: dto.venteId,

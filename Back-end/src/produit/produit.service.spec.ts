@@ -13,6 +13,17 @@ describe('ProduitService pagination', () => {
     return { service, db };
   };
 
+  it('retrouve A par nom exact sans renvoyer tout le catalogue', async () => {
+    const { db, service } = build();
+    db.produit.findMany.mockResolvedValueOnce([{ id: 'article-a' }]);
+    await service.findAll({ salesSearch: true, search: 'A', categoryId: 'elec' });
+    expect(db.produit.findMany.mock.calls[0][0].where).toMatchObject({
+      estActif: true, categorieId: 'elec',
+      OR: expect.arrayContaining([{ nomProduit: { equals: 'a', mode: 'insensitive' } }]),
+    });
+    expect(db.produit.findMany.mock.calls[1][0].where.id.in).toEqual(['article-a']);
+  });
+
   it('plafonne la taille des pages et normalise une page invalide', async () => {
     const { service, db } = build();
 

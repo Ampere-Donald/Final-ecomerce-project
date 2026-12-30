@@ -29,14 +29,8 @@ import { Proformas } from './Proformas';
 import { Invoices } from './Invoices';
 import { CashierDesktopTopBar } from '../features/cashier-pos/CashierDesktopShell';
 
-interface Operation {
-  id: string;
-  dateOperation: string;
-  typeOperation: 'ENTREE' | 'SORTIE';
-  montant: string | number;
-  motif: string;
-  annulee: boolean;
-}
+import { DailyCashReport } from './DailyCashReport';
+import { doualaDay, type Movement as Operation } from './dailyReport';
 
 interface CaisseJourData {
   id: string;
@@ -99,11 +93,13 @@ export const CaisseJour = () => {
   const { admin } = useAdminAuth();
   const isCashier = admin?.role === 'CAISSIER';
   const [cj, setCj] = useState<CaisseJourData | null>(null);
+  const [pending, setPending] = useState<number | null>(null);
+  const [sales, setSales] = useState<{ count: number; total: number }>();
   const [operations, setOperations] = useState<Operation[]>([]);
   const [facturesJour, setFacturesJour] = useState<FactureJour[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'encaisser' | 'encaissements' | 'mouvements' | 'proformas' | 'factures'>(
+  const [activeTab, setActiveTab] = useState<'encaisser' | 'encaissements' | 'mouvements' | 'rapport' | 'proformas' | 'factures'>(
     isCashier ? 'encaissements' : 'encaisser',
   );
   const [searchFacture, setSearchFacture] = useState('');
@@ -137,19 +133,24 @@ export const CaisseJour = () => {
 
   const toast = useToast();
 
+  const requestId = React.useRef(0);
   const charger = async () => {
+    const request = ++requestId.current;
     setError(null);
     try {
       const data = await caisseJourApi.aujourdhui();
-      setCj(data);
-      if (data?.id) {
-        const detail = await caisseJourApi.getOne(data.id);
-        setOperations(detail.operations || []);
-      }
-      const [factures, coffreData] = await Promise.all([
-        factureApi.getAll(),
+      const [detail, factures, coffreData] = await Promise.all([
+        caisseJourApi.getOne(data.id),
+        factureApi.getAll({ jour: data.date.slice(0, 10) }).catch(() => null),
         coffreApi.getAll().catch(() => []),
       ]);
+      if (request !== requestId.current) return;
+      setCj({ ...data, ...detail.caisseJour, solde: detail.solde ?? data.solde,
+        destination: detail.destination ?? data.destination });
+      setOperations(detail.operations);
+      setSales(detail.sales);
+      setPending(detail.pending ?? null);
+      if (!Array.isArray(factures)) setError('Liste des factures indisponible. Rafraîchissez la session.');
       setFacturesJour(Array.isArray(factures) ? factures : []);
       setCoffres(
         Array.isArray(coffreData)
@@ -157,16 +158,18 @@ export const CaisseJour = () => {
           : [],
       );
     } catch (e: any) {
+      if (request !== requestId.current) return;
+      setCj(null);
       setError(getApiErrorMessage(e, 'Erreur de chargement.'));
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     charger();
     const id = setInterval(charger, 15000);
-    return () => clearInterval(id);
+    return () => { clearInterval(id); requestId.current++; };
   }, []);
 
   const { entrees, sorties } = useMemo(() => {
@@ -183,8 +186,8 @@ export const CaisseJour = () => {
 
   const encaissementsDuJour = useMemo(() => {
     if (!cj?.date) return [];
-    const target = new Date(cj.date).toDateString();
-    return facturesJour.filter((f) => new Date(f.dateEmission).toDateString() === target);
+    const target = cj.date.slice(0, 10);
+    return facturesJour.filter((f) => doualaDay(new Date(f.dateEmission)) === target);
   }, [cj?.date, facturesJour]);
 
   const encaissementsFiltres = useMemo(() => {
@@ -249,6 +252,7 @@ export const CaisseJour = () => {
         note: fermerNote.trim() || undefined,
         coffreId: fermerCoffreId || undefined,
       });
+      setActiveTab('rapport');
       setShowFermer(false);
       setFermerNote('');
       setFermerCoffreId('');
@@ -294,7 +298,8 @@ export const CaisseJour = () => {
           </Link>
         )}
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-          Caisse du jour indisponible.
+          <p role="alert">{error || 'Caisse du jour indisponible.'}</p>
+          <button type="button" className="min-h-11 font-bold text-primary" onClick={charger}>Réessayer</button>
         </div>
       </div>
     );
@@ -305,6 +310,7 @@ export const CaisseJour = () => {
     ? ([
         ['encaissements', 'Encaissements du jour'],
         ['mouvements', 'Mouvements'],
+        ['rapport', 'Rapport du jour'],
         ['proformas', 'Proformas'],
         ['factures', 'Factures'],
       ] as const)
@@ -312,6 +318,7 @@ export const CaisseJour = () => {
         ['encaisser', 'À encaisser'],
         ['encaissements', 'Encaissements'],
         ['mouvements', 'Mouvements'],
+        ['rapport', 'Rapport du jour'],
         ['proformas', 'Proformas'],
         ['factures', 'Factures'],
       ] as const);
@@ -396,7 +403,7 @@ export const CaisseJour = () => {
       {!ouverte && (
         <div className="flex items-center gap-2 p-4 rounded-xl bg-slate-100 text-slate-700">
           <Lock size={18} />
-          <span>
+          {Number(cj.soldeCloture ?? cj.solde) === 0 ? <span>Caisse fermée · solde nul.</span> : <span>
             Caisse fermée. Solde de clôture transféré vers{' '}
             <strong>
               {cj.destination?.type === 'COFFRE'
@@ -405,7 +412,7 @@ export const CaisseJour = () => {
             </strong>
             {' : '}
             <strong>{fmtFCFA(cj.soldeCloture ?? cj.solde)}</strong>
-          </span>
+          </span>}
         </div>
       )}
 
@@ -413,6 +420,7 @@ export const CaisseJour = () => {
         {tabs.map(([key, label]) => (
           <button
             key={key}
+            aria-pressed={activeTab === key}
             onClick={() => setActiveTab(key)}
             className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
               activeTab === key ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-100'
@@ -423,11 +431,13 @@ export const CaisseJour = () => {
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 sm:gap-4">
+      {activeTab === 'rapport' ? (
+        <DailyCashReport data={{ caisseJour: cj, operations, destination: cj.destination, sales, pending }} expanded />
+      ) : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 sm:gap-4">
         <div className="col-span-2 md:col-span-1 bg-white p-5 rounded-2xl border border-slate-200">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Wallet size={16} className="text-primary" />
-            Solde courant
+            Solde tous modes
           </div>
           <p className="text-3xl font-bold text-primary">{fmtFCFA(cj.solde)}</p>
         </div>
@@ -445,7 +455,7 @@ export const CaisseJour = () => {
           </div>
           <p className="break-words text-xl sm:text-2xl font-bold text-red-600">−{fmtFCFA(sorties)}</p>
         </div>
-      </div>
+      </div>}
 
       {activeTab === 'encaisser' && !isCashier && (
         <FileCaissier />
@@ -666,7 +676,7 @@ export const CaisseJour = () => {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl max-w-md w-full"
+              className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex items-center justify-between p-5 border-b border-slate-100">
                 <h3 className="font-bold text-lg text-slate-900">
@@ -711,6 +721,8 @@ export const CaisseJour = () => {
                   </label>
                   <input
                     type="number"
+                    aria-label="Montant en FCFA"
+                    inputMode="numeric"
                     value={addMontant}
                     onChange={(e) => setAddMontant(e.target.value)}
                     min={1}
@@ -724,12 +736,21 @@ export const CaisseJour = () => {
                   </label>
                   <input
                     type="text"
+                    aria-label="Motif"
+                    list="motifs-caisse"
                     value={addMotif}
                     onChange={(e) => setAddMotif(e.target.value)}
                     maxLength={255}
                     className="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                     placeholder="Ex : Achat fournitures bureau"
                   />
+                  <datalist id="motifs-caisse">
+                    {(addType === 'ENTREE'
+                      ? ['Report de caisse', 'Apport', 'Retour d’avance', 'Emprunt']
+                      : ['Achat de marchandises', 'Transport', 'Dépôt banque', 'Épargne', 'Frais de transfert', 'Remise au responsable']
+                    ).map(label => <option key={label} value={label} />)}
+                  </datalist>
+                  <p className="mt-2 text-xs text-slate-600">Précisez le bénéficiaire et le moyen de paiement. Les ventes encaissées sont déjà enregistrées.</p>
                 </div>
                 {addError && (
                   <div className="flex items-center gap-2 p-2 rounded bg-red-50 text-red-700 text-sm border border-red-200">
@@ -774,7 +795,7 @@ export const CaisseJour = () => {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl max-w-md w-full"
+              className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex items-center justify-between p-5 border-b border-slate-100">
                 <h3 className="font-bold text-lg text-slate-900">
@@ -789,8 +810,11 @@ export const CaisseJour = () => {
               </div>
               <div className="p-5 space-y-4">
                 <div className="p-3 bg-amber-50 rounded-lg text-amber-900 text-sm">
+                  {pending != null && pending > 0 && (
+                    <Link to="/file-caissier" className="mb-2 block font-bold underline">{pending} ticket(s) à vérifier avant de fermer</Link>
+                  )}
                   <p>
-                    Vous êtes sur le point de fermer la caisse. Le solde de{' '}
+                    Vérifiez les tickets en attente, les espèces et les paiements mobiles. Le solde tous modes de{' '}
                     <strong>{fmtFCFA(cj.solde)}</strong> sera transféré vers{' '}
                     <strong>
                       {fermerCoffreId
@@ -868,11 +892,12 @@ export const CaisseJour = () => {
                   </label>
                   <input
                     type="text"
+                    aria-label="Note de clôture"
                     value={fermerNote}
                     onChange={(e) => setFermerNote(e.target.value)}
-                    maxLength={255}
+                    maxLength={140}
                     className="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
-                    placeholder="Ex : Journée calme, RAS"
+                    placeholder="Espèces comptées, écart ou observation"
                   />
                 </div>
                 {fermerError && (
@@ -919,7 +944,7 @@ export const CaisseJour = () => {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl max-w-md w-full"
+              className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex items-center justify-between p-5 border-b border-slate-100">
                 <h3 className="font-bold text-lg text-slate-900">

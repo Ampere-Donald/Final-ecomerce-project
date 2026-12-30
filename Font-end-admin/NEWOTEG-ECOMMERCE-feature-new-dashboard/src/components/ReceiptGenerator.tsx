@@ -681,7 +681,7 @@ export const ReceiptGenerator: React.FC<ReceiptProps> = (props) => {
 
           {ticket && profile !== paper && (
             <p className="no-print bg-amber-50 px-4 py-2 text-sm text-amber-900">
-              Impression étroite de sécurité. Validez la règle 80 mm dans Paramètres → Imprimante tickets.
+              Ticket étroit centré. Pour utiliser toute la largeur du rouleau, imprimez et validez la règle 80 mm dans Paramètres → Imprimante tickets.
             </p>
           )}
           {ticket && <span className="sr-only">{printModeLabel}</span>}

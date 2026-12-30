@@ -33,13 +33,15 @@ export function diagnosticTicket(paper: PaperWidth): TicketData {
 }
 
 // Epson GS ( L fonctions 112 et 50. Une seule tâche QZ, sans saut de ligne
-// entre les bandes. Les marges font partie des pixels, indépendamment du pilote.
+// entre les bandes. ESC a 1 centre le profil étroit sur 58 ou 80 mm.
+// La règle doit rester ancrée à gauche pour détecter une tête trop étroite.
 export function rasterEscPos({ width, height, bits }: Raster, left: number): Uint8Array {
   const stride = Math.ceil((width + left) / 8);
   const rows = 128;
-  const bytes = new Uint8Array(2 + height * stride + Math.ceil(height / rows) * 22 + 6);
-  bytes.set([27, 64]);
-  let cursor = 2;
+  const header = width === ticketPaper[58].width ? [27, 64, 27, 97, 1] : [27, 64];
+  const bytes = new Uint8Array(header.length + height * stride + Math.ceil(height / rows) * 22 + 6);
+  bytes.set(header);
+  let cursor = header.length;
   for (let y = 0; y < height; y += rows) {
     const count = Math.min(rows, height - y);
     const length = 10 + count * stride;

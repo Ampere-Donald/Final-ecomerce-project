@@ -28,6 +28,17 @@ describe('recherche rapide du parcours vendeur', () => {
     localStorage.clear();
   });
 
+  it('ajoute A avec Entrée sans sélectionner un autre article contenant a', () => {
+    const item = { ...preview.products[0], id: 'a', nomProduit: 'A', code: '0000812' };
+    render(<MemoryRouter><POSVendeur preview={{ ...preview, products: [...preview.products, item] }} /></MemoryRouter>);
+    const search = screen.getByPlaceholderText('Nom, marque, code-barres ou référence…');
+    fireEvent.change(search, { target: { value: 'A' } });
+    expect(screen.queryByText('Fer à souder 40W original')).toBeNull();
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect((search as HTMLInputElement).value).toBe('');
+    expect(screen.getAllByText('A').length).toBeGreaterThan(1);
+  });
+
   it('filtre immédiatement plusieurs mots puis ajoute le premier résultat avec Entrée', () => {
     render(<MemoryRouter><POSVendeur preview={preview} /></MemoryRouter>);
 

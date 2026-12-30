@@ -4,7 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { TypeOperation } from '@prisma/client';
+import { Prisma, TypeOperation } from '@prisma/client';
 import { DatabaseService } from 'src/database/database.service';
 import { NotificationService } from 'src/notification/notification.service';
 
@@ -72,6 +72,14 @@ export class CaisseJourService {
     return cj;
   }
 
+  // Sérialise les écritures du jour avec la clôture, même sur deux postes.
+  async lockOpenDay(tx: Prisma.TransactionClient, id: string) {
+    const rows = await tx.$queryRaw<Array<{ statut: string }>>`SELECT statut FROM caisse_jour WHERE id = ${id} FOR UPDATE`;
+    if (rows[0]?.statut !== 'OUVERTE') {
+      throw new BadRequestException('La caisse est déjà fermée. Actualisez la session.');
+    }
+  }
+
   /** Calcule le solde courant d'une caisse du jour (somme entrées - sorties, hors annulées). */
   async getSoldeJour(caisseJourId: string, client: any = this.db): Promise<number> {
     const ops = await client.caisse.findMany({
@@ -107,9 +115,11 @@ export class CaisseJourService {
     });
 
     if (!operation) return null;
-    return operation.coffre
-      ? { type: 'COFFRE', coffre: operation.coffre }
-      : { type: 'CAISSE_GLOBALE', coffre: null };
+    return {
+      type: operation.coffre ? 'COFFRE' : 'CAISSE_GLOBALE',
+      coffre: operation.coffre,
+      note: operation.motif.split(' — ').slice(2).join(' — '),
+    };
   }
 
   /** Opérations détaillées d'une caisse du jour (ordre antéchronologique). */
@@ -122,10 +132,34 @@ export class CaisseJourService {
     }
     const operations = await this.db.caisse.findMany({
       where: { caisseJourId },
-      orderBy: { dateOperation: 'desc' },
+      orderBy: [{ dateOperation: 'desc' }, { id: 'desc' }],
+      include: {
+        vente: { select: { methodePaiement: true } },
+        reglement: { select: { methodePaiement: true } },
+        operateur: { select: { nom: true } },
+      },
     });
-    const solde = await this.getSoldeJour(caisseJourId);
-    return { caisseJour: cj, operations, solde };
+    const solde = operations.reduce((sum, op) => op.annulee ? sum
+      : sum + (op.typeOperation === 'ENTREE' ? 1 : -1) * Number(op.montant), 0);
+    const start = cj.date.getTime() - 3_600_000; // Minuit à Douala.
+    const [destination, tickets, pending] = await Promise.all([
+      cj.statut === 'FERMEE' ? this.getClosureDestination(cj.id) : null,
+      this.db.ticketVente.aggregate({
+        where: {
+          statut: 'ENCAISSE',
+          encaisseAt: { gte: new Date(start), lt: new Date(start + 86_400_000) },
+        },
+        _count: true,
+        _sum: { montantTotal: true },
+      }),
+      cj.statut === 'OUVERTE' && cj.date.getTime() === this.getDateDouala().getTime()
+        ? this.db.ticketVente.count({ where: { statut: 'EN_ATTENTE', expiresAt: { gt: new Date() } } })
+        : null,
+    ]);
+    return {
+      caisseJour: cj, operations, solde, destination, pending,
+      sales: { count: tickets._count, total: Number(tickets._sum.montantTotal ?? 0) },
+    };
   }
 
   /**
@@ -159,14 +193,11 @@ export class CaisseJourService {
       throw new BadRequestException('Le motif est obligatoire pour la traçabilité.');
     }
 
-    const op = await this.db.caisse.create({
-      data: {
-        typeOperation,
-        montant,
-        motif: motif.trim(),
-        caisseJourId,
-        effectueePar: actorId,
-      },
+    const op = await this.db.$transaction(async (tx) => {
+      await this.lockOpenDay(tx, caisseJourId);
+      return tx.caisse.create({
+        data: { typeOperation, montant, motif: motif.trim(), caisseJourId, effectueePar: actorId },
+      });
     });
 
     this.notifications
@@ -309,6 +340,7 @@ export class CaisseJourService {
     }
 
     const result = await this.db.$transaction(async (tx: any) => {
+      await this.lockOpenDay(tx, caisseJourId);
       const solde = await this.getSoldeJour(caisseJourId, tx);
       const coffre = coffreId
         ? await tx.coffre.findUnique({ where: { id: coffreId } })

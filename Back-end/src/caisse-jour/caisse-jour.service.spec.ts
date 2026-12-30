@@ -8,6 +8,7 @@ describe('CaisseJourService', () => {
 
   beforeEach(() => {
     const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ statut: 'OUVERTE' }]),
       caisseJour: {
         update: jest.fn().mockResolvedValue({
           id: 'jour-1',
@@ -51,6 +52,12 @@ describe('CaisseJourService', () => {
     };
     notifications = { create: jest.fn().mockResolvedValue({}) };
     service = new CaisseJourService(db, notifications);
+  });
+
+  it('refuse une seconde clôture après attente sur le verrou', async () => {
+    db.__tx.$queryRaw.mockResolvedValue([{ statut: 'FERMEE' }]);
+    await expect(service.fermer('jour-1', 'caissier-1')).rejects.toThrow('déjà fermée');
+    expect(db.__tx.caisse.create).not.toHaveBeenCalled();
   });
 
   it('ferme la caisse et transfère le solde vers le coffre choisi', async () => {

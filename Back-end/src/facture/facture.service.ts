@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { TypeFacture } from '@prisma/client';
 import { DatabaseService } from 'src/database/database.service';
 import { RecordPrintDto } from './dto/record-print.dto';
@@ -7,6 +7,7 @@ type FactureFilters = {
   type?: TypeFacture;
   vendeurId?: string;
   periode?: string;
+  jour?: string;
 };
 
 @Injectable()
@@ -18,7 +19,17 @@ export class FactureService {
 
     if (filters.type) where.type = filters.type;
     if (filters.vendeurId) where.vendeurId = filters.vendeurId;
-    if (filters.periode) {
+    if (filters.jour) {
+      const day = filters.jour;
+      const midnight = Date.parse(day + 'T00:00:00Z');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(midnight)
+        || new Date(midnight).toISOString().slice(0, 10) !== day) {
+        throw new BadRequestException('Jour de caisse invalide.');
+      }
+      // Douala est à UTC+1 toute l’année.
+      const start = midnight - 3_600_000;
+      where.dateEmission = { gte: new Date(start), lt: new Date(start + 86_400_000) };
+    } else if (filters.periode) {
       const [year, month] = filters.periode.split('-').map(Number);
       if (year && month) {
         const start = new Date(year, month - 1, 1);

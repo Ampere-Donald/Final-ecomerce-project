@@ -49,7 +49,9 @@ describe('PrinterSettings', () => {
     expect(printWidth()).toBe(58);
     await user.selectOptions(select, '58');
     await user.click(await screen.findByRole('button', { name: 'Imprimer un test' }));
-    expect(vi.mocked(printRaw).mock.calls[0][0][13]).toBe(376 & 255);
+    const narrow = vi.mocked(printRaw).mock.calls[0][0];
+    expect([...narrow.slice(0, 5)]).toEqual([27, 64, 27, 97, 1]);
+    expect(narrow[16] + narrow[17] * 256).toBe(352);
     await user.selectOptions(select, '80');
     await user.click(await screen.findByRole('button', { name: 'Imprimer la règle 80 mm' }));
     expect(vi.mocked(printRaw).mock.calls[1][0]).toEqual(calibrationEscPos());

@@ -27,8 +27,9 @@ export class FactureController {
     @Query('type') type?: TypeFacture,
     @Query('vendeurId') vendeurId?: string,
     @Query('periode') periode?: string,
+    @Query('jour') jour?: string,
   ) {
-    return this.factureService.findAll({ type, vendeurId, periode });
+    return this.factureService.findAll({ type, vendeurId, periode, jour });
   }
 
   @Roles('SUPER_ADMIN', 'ADMIN', 'CAISSIER', 'VENDEUR')

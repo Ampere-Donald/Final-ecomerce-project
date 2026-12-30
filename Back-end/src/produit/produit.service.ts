@@ -104,6 +104,23 @@ export class ProduitService {
     publicView = false,
   ): Promise<string[]> {
     const normalizedQuery = normalizeSalesSearch(query);
+    if (!normalizedQuery) return [];
+    if (normalizedQuery.length === 1 && !publicView) {
+      // Une lettre seule doit identifier un article précis, sans balayer toutes les descriptions.
+      const exact = { equals: normalizedQuery, mode: 'insensitive' as const };
+      const matches = await this.db.produit.findMany({
+        where: {
+          estActif: true,
+          ...(categoryId ? { categorieId: categoryId } : {}),
+          ...(inStock ? { quantiteStock: { gt: 0 } } : {}),
+          OR: [{ nomProduit: exact }, { designationEn: exact }, { code: exact }],
+        },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+        take: limit,
+      });
+      return matches.map(({ id }) => id);
+    }
     if (normalizedQuery.length < 2) return [];
     const rows = await this.db.$queryRawUnsafe<Array<{ id: string }>>(
       `

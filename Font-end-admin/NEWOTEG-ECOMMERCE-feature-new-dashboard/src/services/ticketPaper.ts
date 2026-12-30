@@ -1,7 +1,8 @@
-// Mode standard 203 dpi. Compensation des marges mécaniques 3/4,5 et 3/2 mm.
+// En 80 mm calibré, compensation des marges mécaniques à 203 dpi.
+// Le format étroit est centré par la tête sur la largeur réellement disponible.
 export const ticketPaper = {
   80: { width: 528, left: 30 },
-  58: { width: 352, left: 24 },
+  58: { width: 352, left: 0 },
 } as const;
 
 export type PaperWidth = keyof typeof ticketPaper;

@@ -360,6 +360,7 @@ export class TicketVenteService {
     }
 
     const result = await this.db.$transaction(async (tx: any) => {
+      await this.caisseJour.lockOpenDay(tx, cj.id);
       // Un encaissement et un nouvel envoi vendeur ne peuvent plus promettre
       // simultanément les dernières pièces du même produit.
       await lockTicketStock(tx, ticket.lignes.map((line) => line.produitId));
