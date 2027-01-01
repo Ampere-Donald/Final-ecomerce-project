@@ -1,0 +1,48 @@
+{
+  "batch": "visual-batch-lot2-final6-2026-12-26",
+  "generatedAt": "2026-12-26T04:40:00+01:00",
+  "replacements": [
+    {
+      "id": "dd6fd387-e669-4e8b-a26a-150e504b0af6",
+      "code": "0000735",
+      "nomProduit": "Batterie rechargeable à cosses, modèle à identifier",
+      "previousImageUrl": "https://raw.githubusercontent.com/Ampere-Donald/Final-ecomerce-project/ee2bd5f6b48da58b05ca6ef36ea0d521a076f4bf/Font-end/public/product-images/arrivage-20261128-bc28-02.webp",
+      "localWebpFilename": "0000735.webp"
+    },
+    {
+      "id": "34176cd2-b1c9-44e4-82be-1e7506f0db28",
+      "code": "111016",
+      "nomProduit": "1N4001 – Diode redresseuse axiale, série 1n400x",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790435589/produits/eq95gzd2zyfgtrrcud9r.webp",
+      "localWebpFilename": "111016.webp"
+    },
+    {
+      "id": "f28d9da2-0568-473b-b04b-08c6f1f8beed",
+      "code": "111019",
+      "nomProduit": "1N4007 – Diode redresseuse axiale, série 1n400x",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790435592/produits/xwi6dznqcbez7qvzviqw.webp",
+      "localWebpFilename": "111019.webp"
+    },
+    {
+      "id": "8acc236c-d6db-496c-ae95-3e333a2b172d",
+      "code": "111021",
+      "nomProduit": "1N5392 – Diode redresseuse axiale",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790435594/produits/bhi5xnpjmpdywnqswlv0.webp",
+      "localWebpFilename": "111021.webp"
+    },
+    {
+      "id": "e9f93e4d-cff7-48b9-a710-81c29f509706",
+      "code": "1031106",
+      "nomProduit": "Module amplificateur artisanal à 8 transistors A1943 / C5200, 4 paires",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790438029/produits/enjtfvishxvxfvzma47u.webp",
+      "localWebpFilename": "1031106.webp"
+    },
+    {
+      "id": "cd15e565-b0f2-4730-a389-8ef5b605b517",
+      "code": "1031108",
+      "nomProduit": "Module amplificateur local à 2 transistors 2SA1302 / 2SC3281",
+      "previousImageUrl": "https://res.cloudinary.com/dm4ij9sxg/image/upload/v1790438079/produits/bjhhllgfuijoveynxytb.webp",
+      "localWebpFilename": "1031108.webp"
+    }
+  ]
+}
